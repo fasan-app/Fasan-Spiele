@@ -54,6 +54,18 @@ Ziel: fünf Versuche, die die Architektur kippen könnten, bevor das Fundament g
 - Neu: `proben/brett.html` = dasselbe Brett ohne Flutter (Canvas 2D). Cloud: erstes Bild Chromium 0,08 s, Firefox 0,25 s,
   WebKit 0,57 s, 60 Bilder/s. Auf dem Samsung zu messen, als Entscheidungsgrundlage Flutter oder nicht.
 
+### Entscheidungsmessung Flutter oder nicht (Nutzer 21:17–21:18, Samsung)
+
+| Brett | Browser | Erstes Bild | Bilder/s unter Animation |
+| --- | --- | --- | --- |
+| Flutter, JS-Weg | Firefox 160 | 9,1 s erster Besuch, 5,8 s zweiter | 60 |
+| Flutter, Wasm erzwungen | Firefox 160 | 4,2 s | 30–36 |
+| Flutter, Wasm (Standard) | Chrome 158 | 3,2 s erster Besuch | 60 |
+| **Ohne Flutter (Canvas 2D)** | Firefox 160 | **0,7 s erster Besuch** | 60 |
+
+Bildrate unter Last ist in beiden Browsern bei 60 gedeckelt, mit und ohne Flutter (Browser, nicht App). Der Unterschied liegt
+fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung beim Nutzer (Abkehr von „Flutter wie Split“).
+
 ### Für echte Geräte
 
 - Probe-Brett: `https://<pages>/Fasan-Spiele/` → „Leistungstest starten“ → „Bericht kopieren“.
