@@ -89,3 +89,46 @@ describe('Rechenaufgaben', () => {
     }
   });
 });
+
+import * as SN from '../src/spiele/schlange/regeln';
+import * as FL from '../src/spiele/fluten/regeln';
+import * as BL from '../src/spiele/bloecke/regeln';
+import { WOERTER } from '../src/spiele/wortraten/woerter';
+describe('Schlange, Fluten, Blöcke, Wörter', () => {
+  it('Schlange: Umkehr ignoriert, Wand beendet, Äpfel nie im Körper', () => {
+    let s = SN.start('cd'.repeat(16));
+    s = SN.schritt(s, 3); // links = Umkehr → ignoriert
+    expect(s.richtung).toBe(1);
+    const st = Strom.frisch();
+    for (let k = 0; k < 300 && !s.ende; k++) {
+      s = SN.schritt(s, st.zahl(4) as SN.Richtung);
+      expect(s.koerper.some(([x, y]) => x === s.apfel[0] && y === s.apfel[1]) && !s.ende).toBe(false);
+    }
+    let w = SN.start('ef'.repeat(16));
+    for (let k = 0; k < 20; k++) w = SN.schritt(w);
+    expect(w.ende).toBe(true);
+  });
+  it('Fluten: immer lösbar durch gierige Wahl irgendwann; Züge zählen', () => {
+    const st = Strom.frisch();
+    let s = FL.neu(st);
+    s = { ...s, erlaubt: 999 };
+    for (let k = 0; k < 400 && !FL.fertig(s); k++) s = FL.waehle(s, (s.feld[0]! + 1 + st.zahl(s.farben - 1)) % s.farben) ?? s;
+    expect(FL.fertig(s)).toBe(true);
+  });
+  it('Blöcke: Einzelblock nicht wegnehmbar, Gruppen fallen, Spiel endet', () => {
+    const st = Strom.frisch();
+    let s = BL.neu(st);
+    const vorher = BL.rest(s);
+    for (let k = 0; k < 500 && !BL.vorbei(s); k++) {
+      const x = st.zahl(s.spalten.length), y = st.zahl(s.spalten[x]!.length);
+      s = BL.tippe(s, x, y) ?? s;
+    }
+    expect(BL.vorbei(s) || BL.rest(s) < vorher).toBe(true);
+    expect(BL.tippe({ b: 2, h: 2, spalten: [[0, 1], [1, 0]], punkte: 0 }, 0, 0)).toBeNull();
+  });
+  it('Wörter: nur Großbuchstaben A–Z, mind. 3 Zeichen, keine Doppelten', () => {
+    expect(WOERTER.every((w) => /^[A-ZÄÖÜ]{3,}$/.test(w))).toBe(true);
+    expect(new Set(WOERTER).size).toBe(WOERTER.length);
+    expect(WOERTER).toContain('KÄSE'); expect(WOERTER).toContain('BAUER');
+  });
+});

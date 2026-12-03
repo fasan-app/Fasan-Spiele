@@ -10,7 +10,8 @@
 - `konto`: NIP-06 wie Split, Testvektor aus nips/06.md grün.
 - Gestaltung: Ruhe, Spieltisch (dunkel/Filz), Bauhaus; Hell/Dunkel/System; Akzent; weniger Bewegung; Ton (Web Audio, ambient) und
   Vibration (Chromium; iPhone-Umweg über Schalter-Element, ungeprüft ohne iPhone).
-- Spiele (12): Reaktionszeit, Nur bei Grün, Wahlreaktion, Farbwort-Test, Zahlen merken, Leuchtfelder (alle mit Vortest/Training/
+- Spiele (25): Timing, Ziele antippen, Zahlentafel, Ton-Folge, Zwei zurück (2-Back), Einkaufsliste, Einmaleins, Kopfrechnen, Uhr lesen,
+  Farben fluten, Farbblöcke, Schlange, Wort raten (Ballon statt Galgen, eigene Wortliste, Wort für andere), Reaktionszeit, Nur bei Grün, Wahlreaktion, Farbwort-Test, Zahlen merken, Leuchtfelder (alle mit Vortest/Training/
   Nachtest/Bilanz), Atem-Kreis, Lichter aus, 2048 (Stand über Neuladen), Minensuche (3 Größen, Fahne per langem Drücken/Rechtsklick/
   Schalter, Akkord), Schiebepuzzle (Zeit, Rekorde), **Vier in einer Reihe** (Computer Stufe 1–5 im Worker, Stufe 5 ≤ ~1 s je
   Zug; zu zweit an einem Gerät; Partie über Neuladen erhalten).
