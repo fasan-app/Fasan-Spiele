@@ -22,6 +22,16 @@ export const KATEGORIEN: Record<Kategorie, string> = {
 export const SPIELE: SpielEintrag[] = [
   { id: 'reaktion', name: 'Reaktionszeit', kurz: 'Tippen, sobald die Fläche umschlägt.', spieler: '1', kategorie: 'reaktion',
     farben: ['#C2410C', '#E9B23C'], form: 'kreis', laden: () => import('./reaktion/Ansicht.svelte') },
+  { id: 'gruen', name: 'Nur bei Grün', kurz: 'Bei Grün tippen, bei Rot nicht.', spieler: '1', kategorie: 'reaktion',
+    farben: ['#009E73', '#D55E00'], form: 'kreis', laden: () => import('./gruen/Ansicht.svelte') },
+  { id: 'wahl', name: 'Wahlreaktion', kurz: 'Links oder rechts – so schnell wie möglich.', spieler: '1', kategorie: 'reaktion',
+    farben: ['#0072B2', '#E9B23C'], form: 'balken', laden: () => import('./wahl/Ansicht.svelte') },
+  { id: 'farbwort', name: 'Farbwort-Test', kurz: 'Die Schriftfarbe tippen, nicht das Wort.', spieler: '1', kategorie: 'reaktion',
+    farben: ['#D55E00', '#0072B2'], form: 'quadrat', laden: () => import('./farbwort/Ansicht.svelte') },
+  { id: 'zahlen', name: 'Zahlen merken', kurz: 'Ziffernfolgen behalten, die immer länger werden.', spieler: '1', kategorie: 'gedaechtnis',
+    farben: ['#8E44AD', '#E9B23C'], form: 'quadrat', laden: () => import('./zahlen/Ansicht.svelte') },
+  { id: 'atem', name: 'Atem-Kreis', kurz: 'Langsam atmen mit einem Kreis.', spieler: '1', kategorie: 'ruhe',
+    farben: ['#009E73', '#56B4E9'], form: 'kreis', laden: () => import('./atem/Ansicht.svelte') },
   { id: 'vier', name: 'Vier in einer Reihe', kurz: 'Vier eigene Steine in eine Linie bringen.', spieler: '2', kategorie: 'brett',
     farben: ['#C2410C', '#1D4E89'], form: 'kreis', laden: () => import('./vier/Ansicht.svelte') },
 ];

@@ -8,7 +8,7 @@
 
   let { spiel, massstab, versuche = 5, anleitung, aufgabe }: {
     spiel: string; massstab: Massstab; versuche?: number; anleitung: string;
-    aufgabe: Snippet<[(wert: number | null) => void, number]>;
+    aufgabe: Snippet<[(wert: number | null | undefined) => void, number]>;
   } = $props();
 
   let liste: Ergebnis[] = $state([]);
@@ -27,10 +27,11 @@
   const fmt = (v: number | null) => (v === null ? '–' : `${v.toFixed(massstab.nachkomma ?? 0)} ${massstab.einheit}`);
 
   function starten(a: Art) { art = a; werte = []; fehler = 0; versuch = 0; phase = 'laeuft'; }
-  async function fertig(wert: number | null) {
-    if (wert === null) { fehler++; melde('falsch'); } else { werte.push(wert); melde('gut'); }
+  /// wert: Zahl = Messwert, null = daneben, undefined = richtig ohne Messwert (z. B. bei Rot nicht getippt)
+  async function fertig(wert: number | null | undefined) {
+    if (wert === null) { fehler++; melde('falsch'); } else if (wert !== undefined) { werte.push(wert); melde('gut'); } else melde('tick');
     versuch++;
-    if (werte.length >= versuche || versuch >= versuche * 2) {
+    if (werte.length >= versuche || versuch >= versuche * 3) {
       if (!werte.length) { phase = 'wahl'; return; }
       letztes = { spiel, art, wert: median(werte), zeit: Date.now(), geraet, details: { versuche: werte.length, fehler } };
       liste = await speichern(letztes);
@@ -43,7 +44,7 @@
 {#if phase === 'laeuft'}
   <div class="lauf">
     <p class="leise stand" aria-live="polite">
-      {art === 'vortest' ? 'Vortest' : art === 'nachtest' ? 'Nachtest' : 'Training'} · Versuch {Math.min(werte.length + 1, versuche)} von {versuche}
+      {art === 'vortest' ? 'Vortest' : art === 'nachtest' ? 'Nachtest' : 'Training'}{#if versuche > 1} · Versuch {Math.min(werte.length + 1, versuche)} von {versuche}{/if}
       {#if fehler}· {fehler} daneben{/if}
     </p>
     {#key versuch}{@render aufgabe(fertig, versuch)}{/key}
