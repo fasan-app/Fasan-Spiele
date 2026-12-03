@@ -74,3 +74,18 @@ describe('Schiebepuzzle', () => {
     expect(S.tippe(s, diagonal)).toBeNull();
   });
 });
+
+import { einmaleins, kopfrechnen } from '../src/spiele/rechnen/aufgaben';
+describe('Rechenaufgaben', () => {
+  it('Ergebnisse sind ganze Zahlen ≥ 0 und passen zum Text', () => {
+    const st = Strom.frisch();
+    for (let k = 0; k < 5000; k++) {
+      for (const a of [einmaleins(st), kopfrechnen(st)]) {
+        expect(Number.isInteger(a.loesung) && a.loesung >= 0).toBe(true);
+        const [x, op, y] = a.text.split(' ');
+        const r = op === '+' ? +x! + +y! : op === '−' ? +x! - +y! : op === '·' ? +x! * +y! : +x! / +y!;
+        expect(r).toBe(a.loesung);
+      }
+    }
+  });
+});

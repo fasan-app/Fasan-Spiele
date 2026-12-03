@@ -63,3 +63,13 @@ function vibration(art: Art): void {
 }
 
 export function melde(art: Art): void { ton(art); vibration(art); }
+
+/// Ein einzelner Ton (z. B. für die Ton-Folge). Folgt der Ton-Einstellung.
+export function spieleTon(frequenz: number, dauer = 0.35): void {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = 'triangle'; o.frequency.value = frequenz;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.15, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dauer + 0.02);
+}

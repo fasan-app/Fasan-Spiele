@@ -44,7 +44,7 @@
 {#if phase === 'laeuft'}
   <div class="lauf">
     <p class="leise stand" aria-live="polite">
-      {art === 'vortest' ? 'Vortest' : art === 'nachtest' ? 'Nachtest' : 'Training'}{#if versuche > 1} · Versuch {Math.min(werte.length + 1, versuche)} von {versuche}{/if}
+      {art === 'vortest' ? 'Vortest' : art === 'nachtest' ? 'Nachtest' : 'Training'}{#if versuche > 1}&nbsp;· Versuch {Math.min(werte.length + 1, versuche)} von {versuche}{/if}
       {#if fehler}· {fehler} daneben{/if}
     </p>
     {#key versuch}{@render aufgabe(fertig, versuch)}{/key}
