@@ -31,6 +31,19 @@ Ziel: fünf Versuche, die die Architektur kippen könnten, bevor das Fundament g
 - Mischen: Firefox 59–69 ms je Spieler, austeilen 4 Spieler 494 ms; WebKit 25–42 ms, austeilen 181 ms. Firefox ist bei Kurvenrechnung
   rund 2–3-mal langsamer als Chrome und WebKit.
 
+### Samsung, Firefox 160 Android (Nutzer, 03.12. 20:54)
+
+- **Start 9,1 s** bis zum ersten Bild (JavaScript-Weg, vermutlich erster Besuch mit Download; warmer Start noch zu messen).
+- Bilder: Ruhe 103/s (Bildschirm 120 Hz), unter Animation fest **60/s**, p95 16,7 ms, keine Ausreißer. Wie in Split: Firefox fällt
+  bei Last von 120 auf 60 Hz. Flüssig, aber nicht 120.
+- Mischen: 79–86 ms je Spieler; austeilen 5 Karten, alle Anteile auf einem Gerät gerechnet: 2 Spieler 153 ms, 4 Spieler 647 ms,
+  6 Spieler 1426 ms. Multiplikation 0,44 ms. Machbar; austeilen muss auf die Geräte verteilt und vorab gerechnet werden.
+- **Passkey: kein PRF.** WebAuthn ja, Firefox meldet PRF-Fähigkeit, aber der angelegte Passkey liefert kein PRF. Offen, ob es am
+  Browser oder am Passwortmanager liegt (Gegenprobe in Chrome auf demselben Handy).
+- Bug behoben: `dartStartMs` wurde erst beim Bericht gelesen (Dart-Top-Level ist faul), jetzt in `main`.
+- Neu: `?wasm=1` erlaubt den Wasm-Weg in Firefox und Safari (Flutter 3.47 hat ihn dort aus). Im Cloud-Firefox ohne WebGL bleibt
+  es beim JavaScript-Weg; auf echten Geräten zu prüfen.
+
 ### Für echte Geräte
 
 - Probe-Brett: `https://<pages>/Fasan-Spiele/` → „Leistungstest starten“ → „Bericht kopieren“.

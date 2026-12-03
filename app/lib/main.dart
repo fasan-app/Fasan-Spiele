@@ -18,10 +18,11 @@ const _signal = Color(0xFFC2410C);
 const _blue = Color(0xFF1D4E89);
 const _wasm = bool.fromEnvironment('dart.tool.dart2wasm');
 
-final double startMs = web.window.performance.now();
+late final double startMs;
 double? firstFrameMs;
 
 void main() {
+  startMs = web.window.performance.now(); // Zeit seit Navigationsbeginn, wenn Dart startet
   runApp(const ProbeApp());
   SchedulerBinding.instance.addPostFrameCallback((_) {
     firstFrameMs = web.window.performance.now();
@@ -146,6 +147,10 @@ class _BoardPageState extends State<BoardPage> with TickerProviderStateMixin {
       'probe': 'brett-v1',
       'zeit': DateTime.now().toIso8601String(),
       'wasm': _wasm,
+      'wasmErzwungen': Uri.base.queryParameters['wasm'] == '1',
+      'speicherNeu': web.window.performance.getEntriesByType('navigation').toDart.isNotEmpty
+          ? (web.window.performance.getEntriesByType('navigation').toDart.first as web.PerformanceNavigationTiming).transferSize > 0
+          : null,
       'startBisErstesBildMs': firstFrameMs?.round(),
       'dartStartMs': startMs.round(),
       'browser': web.window.navigator.userAgent,
