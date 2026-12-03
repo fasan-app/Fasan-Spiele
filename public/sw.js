@@ -28,8 +28,8 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? (await caches.match('./')) ?? Response.error()));
+    e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request, { ignoreSearch: true, ignoreVary: true })) ?? (await caches.match('./', { ignoreVary: true })) ?? Response.error()));
     return;
   }
-  e.respondWith((async () => (await caches.match(e.request)) ?? fetch(e.request))());
+  e.respondWith((async () => (await caches.match(e.request, { ignoreVary: true })) ?? fetch(e.request))());
 });
