@@ -1,0 +1,62 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Fasan Spiele – Schiebepuzzle. Tipp auf einen Stein in Reihe/Spalte der Lücke schiebt; Pfeiltasten bewegen den Stein in die Lücke. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { Strom } from '../../kern/zufall';
+  import { geschafft, rekord, zeitText, type Rekord } from '../../kern/rekorde';
+  import { melde } from '../../ui/rueckmeldung';
+  import { N, geloest, neu, tippe, type Schiebe } from './regeln';
+
+  const st = Strom.frisch();
+  let s: Schiebe = $state(neu(st));
+  let rek: Rekord | null = $state(null), fertig = $state(false), start = 0, jetzt = $state(0);
+  const uhr = setInterval(() => { if (start && !fertig) jetzt = Date.now() - start; }, 500);
+  onDestroy(() => clearInterval(uhr));
+  void rekord('schiebe').then((r) => (rek = r));
+
+  async function zug(i: number) {
+    if (fertig) return;
+    const n = tippe(s, i);
+    if (!n) { melde('falsch'); return; }
+    if (!start) start = Date.now();
+    s = n; melde('tick');
+    if (geloest(s)) { fertig = true; jetzt = Date.now() - start; melde('ende'); rek = (await geschafft('schiebe', s.zuege, jetzt)).r; }
+  }
+  function taste(e: KeyboardEvent) {
+    const l = s.feld.indexOf(0);
+    const m: Record<string, number> = { ArrowLeft: l + 1, ArrowRight: l - 1, ArrowUp: l + N, ArrowDown: l - N };
+    const z = m[e.key];
+    if (z === undefined) return;
+    e.preventDefault();
+    if (z >= 0 && z < N * N && (Math.abs(z - l) === N || Math.floor(z / N) === Math.floor(l / N))) void zug(z);
+  }
+  const pos = $derived(Object.fromEntries(s.feld.map((v, i) => [v, i])) as Record<number, number>);
+</script>
+
+<svelte:window onkeydown={taste} />
+<div class="raetsel">
+  <p class="status zahl" aria-live="polite">{fertig ? `Geschafft: ${s.zuege} Züge in ${zeitText(jetzt)}` : `${s.zuege} Züge · ${zeitText(jetzt)}`}</p>
+  <div class="brett">
+    {#each Array(N * N - 1) as _, k (k)}
+      {@const v = k + 1}
+      {@const i = pos[v]!}
+      <button class="stein" class:richtig={i === v - 1} style:transform="translate({(i % N) * 100}%, {Math.floor(i / N) * 100}%)" onclick={() => zug(i)}>{v}</button>
+    {/each}
+  </div>
+  <div class="leiste">
+    <button class="knopf" class:leise={!fertig} onclick={() => { s = neu(st); fertig = false; start = 0; jetzt = 0; }}>Neu mischen</button>
+    {#if rek?.geloest}<span class="leise zahl">{rek.geloest} gelöst · beste {rek.besteZuege} Züge, {zeitText(rek.besteZeit ?? 0)}</span>{/if}
+  </div>
+</div>
+
+<style>
+  .raetsel { display: flex; flex-direction: column; align-items: center; gap: var(--a4); }
+  .status { margin: 0; font-weight: 600; font-size: 18px; }
+  .brett { position: relative; width: min(100%, 440px); aspect-ratio: 1; background: var(--flaeche2); border-radius: var(--r3); padding: 4px; }
+  .stein { position: absolute; left: 4px; top: 4px; width: calc((100% - 8px) / 4); height: calc((100% - 8px) / 4); padding: 3px; border: none; background: none;
+    font-size: clamp(20px, 6vw, 30px); font-weight: 700; cursor: pointer; transition: transform calc(var(--dauer) * 0.6) ease-out; color: var(--text); }
+  .stein::before { content: ''; position: absolute; inset: 3px; border-radius: var(--r2); background: var(--flaeche); z-index: -1; }
+  .stein.richtig::before { background: color-mix(in srgb, var(--akzent) 18%, var(--flaeche)); }
+  .brett { isolation: isolate; }
+  .leiste { display: flex; gap: var(--a3); align-items: center; flex-wrap: wrap; justify-content: center; }
+</style>

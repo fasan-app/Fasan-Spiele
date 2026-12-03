@@ -1,0 +1,88 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Fasan Spiele – Minensuche. Tippen deckt auf; langes Drücken, Rechtsklick oder der Markier-Schalter setzt eine Fahne. Tipp auf eine
+     Zahl mit passenden Fahnen deckt die Nachbarn auf. Drei Größen. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { Strom } from '../../kern/zufall';
+  import { geschafft, rekord, zeitText, type Rekord } from '../../kern/rekorde';
+  import { melde } from '../../ui/rueckmeldung';
+  import { akkord, aufdecken, leer, markieren, zahl, type Minen } from './regeln';
+
+  const GROESSEN = { klein: [9, 9, 10], mittel: [12, 14, 28], gross: [16, 20, 60] } as const;
+  type G = keyof typeof GROESSEN;
+  const st = Strom.frisch();
+  let groesse: G = $state('klein');
+  let s: Minen = $state(leer(9, 9, 10));
+  let modusFahne = $state(false), start = 0, jetzt = $state(0), rek: Rekord | null = $state(null);
+  const uhr = setInterval(() => { if (start && !s.ende) jetzt = Date.now() - start; }, 500);
+  onDestroy(() => clearInterval(uhr));
+  void rekord('minen-klein').then((r) => (rek = r));
+
+  function neu(g: G = groesse) {
+    groesse = g; const [b, h, n] = GROESSEN[g]; s = leer(b, h, n); start = 0; jetzt = 0;
+    void rekord(`minen-${g}`).then((r) => (rek = r));
+  }
+  async function nachher(alt: Minen) {
+    if (s.ende === 'verloren') melde('falsch');
+    else if (s.ende === 'gewonnen') { melde('ende'); jetzt = Date.now() - start; rek = (await geschafft(`minen-${groesse}`, null, jetzt)).r; }
+    else if (s !== alt) melde('tick');
+  }
+  function tippe(i: number) {
+    if (s.ende) return;
+    if (modusFahne) { fahne(i); return; }
+    if (!start) start = Date.now();
+    const alt = s;
+    s = s.offen[i] ? akkord(s, i, st) : aufdecken(s, i, st);
+    void nachher(alt);
+  }
+  function fahne(i: number) { const n = markieren(s, i); if (n !== s) { s = n; melde('setzen'); } }
+
+  let halte: ReturnType<typeof setTimeout> | undefined, gehalten = false;
+  const runter = (i: number, e: PointerEvent) => {
+    if (e.button === 2) return;
+    gehalten = false;
+    halte = setTimeout(() => { gehalten = true; fahne(i); }, 420);
+  };
+  const hoch = (i: number) => { clearTimeout(halte); if (!gehalten) tippe(i); };
+  const fahnen = $derived(s.markiert.filter(Boolean).length);
+  const FARBE = ['', '#0072B2', '#009E73', '#D55E00', '#1D4E89', '#8E44AD', '#00838F', 'var(--text)', 'var(--leise)'];
+</script>
+
+<div class="raetsel">
+  <div class="kopf zahl" aria-live="polite">
+    <span>Minen {s.anzahl - fahnen}</span><span>{zeitText(jetzt)}</span>
+    <span class="ende">{s.ende === 'gewonnen' ? 'Geschafft!' : s.ende === 'verloren' ? 'Mine getroffen' : ''}</span>
+  </div>
+  <div class="brett" role="grid" tabindex="-1" style:grid-template-columns="repeat({s.b}, 1fr)" style:max-width="min({s.b * 44}px, calc((100dvh - 250px) * {s.b / s.h}))" oncontextmenu={(e) => e.preventDefault()}>
+    {#each s.offen as offen, i (i)}
+      {@const z = offen && !s.mine[i] ? zahl(s, i) : 0}
+      <button class="feld" class:offen class:mine={offen && s.mine[i]} aria-label={offen ? (s.mine[i] ? 'Mine' : z ? String(z) : 'leer') : s.markiert[i] ? 'Fahne' : 'verdeckt'}
+        style:color={FARBE[z]} onpointerdown={(e) => runter(i, e)} onpointerup={() => hoch(i)} onpointerleave={() => clearTimeout(halte)}
+        oncontextmenu={(e) => { e.preventDefault(); fahne(i); }}
+        onkeydown={(e) => { if (e.key === 'f' || e.key === 'F') fahne(i); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe(i); } }}>
+        {offen ? (s.mine[i] ? '●' : z || '') : s.markiert[i] ? '⚑' : ''}
+      </button>
+    {/each}
+  </div>
+  <div class="leiste">
+    <label class="schalter"><input type="checkbox" bind:checked={modusFahne} /> Markieren</label>
+    {#each Object.keys(GROESSEN) as g (g)}
+      <button class="knopf klein" class:leise={groesse !== g} onclick={() => neu(g as G)}>{g === 'klein' ? 'Klein' : g === 'mittel' ? 'Mittel' : 'Groß'}</button>
+    {/each}
+  </div>
+  {#if rek?.geloest}<p class="leise zahl">{rek.geloest} gelöst · beste Zeit {zeitText(rek.besteZeit ?? 0)}</p>{/if}
+  <p class="leise klein">Langes Drücken oder Rechtsklick setzt eine Fahne.</p>
+</div>
+
+<style>
+  .raetsel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); }
+  .kopf { display: flex; gap: var(--a4); font-size: 18px; font-weight: 600; min-height: 28px; }
+  .brett { display: grid; gap: 2px; width: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-touch-callout: none; }
+  .feld { aspect-ratio: 1; border: none; border-radius: 4px; background: var(--flaeche); font-weight: 800; font-size: clamp(12px, 3.5vw, 18px); cursor: pointer; padding: 0; }
+  .feld.offen { background: var(--flaeche2); cursor: default; }
+  .feld.mine { background: var(--schlecht); color: #fff !important; }
+  .leiste { display: flex; flex-wrap: wrap; gap: var(--a2); align-items: center; justify-content: center; }
+  .schalter { display: flex; align-items: center; gap: var(--a2); min-height: var(--ziel); padding-right: var(--a2); cursor: pointer; }
+  .schalter input { width: 22px; height: 22px; accent-color: var(--akzent); }
+  .klein, p { margin: 0; font-size: 14px; }
+</style>

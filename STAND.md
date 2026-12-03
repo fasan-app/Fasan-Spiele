@@ -10,7 +10,9 @@
 - `konto`: NIP-06 wie Split, Testvektor aus nips/06.md grün.
 - Gestaltung: Ruhe, Spieltisch (dunkel/Filz), Bauhaus; Hell/Dunkel/System; Akzent; weniger Bewegung; Ton (Web Audio, ambient) und
   Vibration (Chromium; iPhone-Umweg über Schalter-Element, ungeprüft ohne iPhone).
-- Spiele: **Reaktionszeit** (Vortest/Training/Nachtest/Bilanz), **Vier in einer Reihe** (Computer Stufe 1–5 im Worker, Stufe 5 ≤ ~1 s je
+- Spiele (12): Reaktionszeit, Nur bei Grün, Wahlreaktion, Farbwort-Test, Zahlen merken, Leuchtfelder (alle mit Vortest/Training/
+  Nachtest/Bilanz), Atem-Kreis, Lichter aus, 2048 (Stand über Neuladen), Minensuche (3 Größen, Fahne per langem Drücken/Rechtsklick/
+  Schalter, Akkord), Schiebepuzzle (Zeit, Rekorde), **Vier in einer Reihe** (Computer Stufe 1–5 im Worker, Stufe 5 ≤ ~1 s je
   Zug; zu zweit an einem Gerät; Partie über Neuladen erhalten).
 - Gefunden und behoben im Browser-Test: Svelte-Zustandsobjekte ließen sich nicht in IndexedDB speichern (Test `speicher.test.ts`).
 - Offen: Schriften Inter/IBM Plex selbst einbinden (Bauhaus nutzt sonst Systemschrift), Service Worker für Offline, Fundament-Teile
