@@ -24,6 +24,13 @@ Ziel: fünf Versuche, die die Architektur kippen könnten, bevor das Fundament g
 5. **Passkey mit PRF** (`proben/passkey.js`): Mit virtuellem Authenticator in Chrome klappt Anlegen, PRF, Ver- und Entschlüsseln des
    Kontoschlüssels (Hülle 84 Zeichen). **Offen:** echte Geräte (Samsung mit Google-Passwortmanager, Firefox ab 149, iPhone ab iOS 18.4).
 
+### Firefox 155 und WebKit (Playwright, Linux, ohne Grafikkarte)
+
+- Probe-Brett läuft in beiden ohne Seitenfehler über den JavaScript-Weg (kein Wasm): erstes Bild Firefox 1,0 s, WebKit 0,7 s
+  (ungebremst, lokal); 60 Bilder/s ohne Ausreißer – wieder nur Software-Zeichnen.
+- Mischen: Firefox 59–69 ms je Spieler, austeilen 4 Spieler 494 ms; WebKit 25–42 ms, austeilen 181 ms. Firefox ist bei Kurvenrechnung
+  rund 2–3-mal langsamer als Chrome und WebKit.
+
 ### Für echte Geräte
 
 - Probe-Brett: `https://<pages>/Fasan-Spiele/` → „Leistungstest starten“ → „Bericht kopieren“.
@@ -31,7 +38,7 @@ Ziel: fünf Versuche, die die Architektur kippen könnten, bevor das Fundament g
 
 ### Offen
 
-- Repo liegt noch unter CUK999; Umzug nach fasan-app und Name `Fasan-Spiele` macht der Nutzer.
+- Repo ist nach `fasan-app/Fasan-Spiele` umgezogen (03.12.). Diese Sitzung hatte es noch unter CUK999 angehängt; neue Sitzungen hängen `fasan-app/Fasan-Spiele` an.
 - GitHub Pages einschalten (Quelle „GitHub Actions“), falls die Sitzung es nicht kann.
 - Firefox und WebKit lokal (Playwright-Browser) für Zeichen- und Ladetests.
 - Bayer-Groth-Mischbeweis messen oder Alternative wählen.
