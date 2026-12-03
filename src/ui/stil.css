@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
    Fasan Spiele – Gestaltung nach fasan_ui (Abstände 4/8/12/16/24/32/48, Radien 8/14/22/28, Ziele mind. 48 px) und den freigegebenen
-   Entwürfen A Ruhe, B Spieltisch, C Bauhaus. Schriften nur vom System, keine Webfonts von fremden Servern. MPL-2.0 */
+   Entwürfen A Ruhe, B Spieltisch, C Bauhaus. Schriften: System (Ruhe), Inter (Spieltisch), IBM Plex Sans (Bauhaus), beide OFL und mitgeliefert, nie von fremden Servern. MPL-2.0 */
 :root {
   --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px; --a7: 48px;
   --r1: 8px; --r2: 14px; --r3: 22px; --r4: 28px;
@@ -20,7 +20,7 @@
   --brett: #262523; --loch: #141413; --stein1: #FF8A4C; --stein2: #6BA7E8;
   color-scheme: dark;
 }
-:root[data-stil='spieltisch'] { --r3: 22px; }
+:root[data-stil='spieltisch'] { --r3: 22px; --schrift: 'Inter', system-ui, sans-serif; }
 :root[data-stil='spieltisch'][data-hell='hell'] {
   --grund: #2B3A2F; --flaeche: #34463A; --flaeche2: #3E5245; --text: #F2EFE6; --leise: #C7C2B4; --linie: #4A5E50;
   --brett: #3E5245; --loch: #2B3A2F;

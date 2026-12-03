@@ -4,6 +4,7 @@
   import Start from './Start.svelte';
   import Einstellungen from './Einstellungen.svelte';
   import SpielRahmen from './SpielRahmen.svelte';
+  import Statistik from './Statistik.svelte';
   import { finde } from '../spiele/katalog';
 
   let weg = $state(location.hash.slice(1) || '/');
@@ -18,6 +19,8 @@
 
 {#if spiel}
   {#key spiel.id}<SpielRahmen {spiel} />{/key}
+{:else if weg === '/statistik'}
+  <Statistik />
 {:else if weg === '/einstellungen'}
   <Einstellungen />
 {:else}

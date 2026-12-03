@@ -50,6 +50,8 @@ export const SPIELE: SpielEintrag[] = [
     farben: ['#D55E00', '#0072B2'], form: 'quadrat', laden: () => import('./rechnen/Kopfrechnen.svelte') },
   { id: 'uhr', name: 'Uhr lesen', kurz: 'Die Zeigeruhr lesen und die Zeit wählen.', spieler: '1', kategorie: 'lernen',
     farben: ['#1B1B1A', '#C2410C'], form: 'kreis', laden: () => import('./uhr/Ansicht.svelte') },
+  { id: 'morse', name: 'Morsen', kurz: 'Morsezeichen sehen, hören und erkennen.', spieler: '1', kategorie: 'lernen',
+    farben: ['#1B1B1A', '#E9B23C'], form: 'balken', laden: () => import('./morse/Ansicht.svelte') },
   { id: 'lichter', name: 'Lichter aus', kurz: 'Alle Lampen ausschalten – jede schaltet ihre Nachbarn mit.', spieler: '1', kategorie: 'raetsel',
     farben: ['#E9B23C', '#1B1B1A'], form: 'quadrat', laden: () => import('./lichter/Ansicht.svelte') },
   { id: 'z2048', name: '2048', kurz: 'Gleiche Zahlen zusammenschieben.', spieler: '1', kategorie: 'raetsel',

@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SPIELE } from '../src/spiele/katalog';
 
 const STILE = ['ruhe', 'spieltisch', 'bauhaus'] as const;
-const WEGE = ['#/', '#/einstellungen', ...SPIELE.map((s) => `#/spiel/${s.id}`)];
+const WEGE = ['#/', '#/einstellungen', '#/statistik', ...SPIELE.map((s) => `#/spiel/${s.id}`)];
 // Zellen in Spielbrettern dürfen kleiner sein (Minensuche, Fluten, Blöcke, Zahlentafel …), dort zählt die Brettgröße
 const ZELLEN = '.feld, .zelle, .block, .lampe, .stein, .farbe, .taste, .b';
 

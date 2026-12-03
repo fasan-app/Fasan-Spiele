@@ -33,7 +33,7 @@
     versuch++;
     if (werte.length >= versuche || versuch >= versuche * 3) {
       if (!werte.length) { phase = 'wahl'; return; }
-      letztes = { spiel, art, wert: median(werte), zeit: Date.now(), geraet, details: { versuche: werte.length, fehler } };
+      letztes = { spiel, art, wert: median(werte), zeit: Date.now(), geraet, details: { versuche: werte.length, fehler }, einheit: massstab.einheit, besser: massstab.besser };
       liste = await speichern(letztes);
       melde('ende');
       phase = 'fertig';

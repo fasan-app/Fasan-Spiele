@@ -57,5 +57,16 @@ export async function dauerhaftBitten(): Promise<boolean | null> {
   try { return navigator.storage?.persist ? await navigator.storage.persist() : null; } catch { return null; }
 }
 
+/// Alle Schlüssel mit einem Anfang (für Statistik und Sicherung).
+export async function schluessel(anfang = ''): Promise<string[]> {
+  const d = await oeffnen();
+  if (!d) return [...fluechtig.keys()].filter((k) => k.startsWith(anfang));
+  return new Promise((res, rej) => {
+    const r = d.transaction(LAGER).objectStore(LAGER).getAllKeys();
+    r.onsuccess = () => res((r.result as string[]).filter((k) => typeof k === 'string' && k.startsWith(anfang)));
+    r.onerror = () => rej(r.error);
+  });
+}
+
 /// Nur für Tests: frische Datenbank
 export function _zuruecksetzen(): void { db = null; fluechtig.clear(); nurFluechtig = false; }

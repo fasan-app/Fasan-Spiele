@@ -5,7 +5,7 @@
 import { anhaengen, lesen, schreiben } from './speicher';
 
 export type Art = 'vortest' | 'training' | 'nachtest';
-export interface Ergebnis { spiel: string; art: Art; wert: number; zeit: number; geraet: string; details?: Record<string, number> }
+export interface Ergebnis { spiel: string; art: Art; wert: number; zeit: number; geraet: string; details?: Record<string, number>; einheit?: string; besser?: 'kleiner' | 'groesser' }
 export interface Massstab { einheit: string; besser: 'kleiner' | 'groesser'; nachkomma?: number }
 
 export async function geraetKennung(): Promise<string> {
