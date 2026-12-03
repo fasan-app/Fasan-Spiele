@@ -1,0 +1,15 @@
+// Browser-Prüfung: baut nichts selbst, erwartet `dist/` (npm run build) und startet einen kleinen Server unter /Fasan-Spiele/.
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 60_000,
+  fullyParallel: true,
+  reporter: [['list']],
+  use: { baseURL: 'http://127.0.0.1:4173/Fasan-Spiele/' },
+  webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://127.0.0.1:4173/Fasan-Spiele/', reuseExistingServer: true },
+  projects: [
+    { name: 'handy', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+  ],
+});

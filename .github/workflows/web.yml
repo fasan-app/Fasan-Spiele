@@ -29,6 +29,10 @@ jobs:
         run: npm test
       - name: Bauen
         run: npm run build
+      - name: Bedien-Prüfung im Browser (alle Bildschirme, 3 Stile, hell/dunkel, Handy/Desktop)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

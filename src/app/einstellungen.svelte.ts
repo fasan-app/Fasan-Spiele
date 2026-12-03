@@ -30,6 +30,9 @@ export function anwenden(): void {
 
 export async function laden(): Promise<void> {
   Object.assign(einst, STANDARD, (await lesen<Partial<Einstellungen>>('einstellungen')) ?? {});
+  // Nur für die Browser-Prüfung: Stil von außen setzen (wird nie gespeichert)
+  const t = (window as unknown as { __fasanTest?: Partial<Einstellungen> }).__fasanTest;
+  if (t) Object.assign(einst, t);
   anwenden();
   systemDunkel?.addEventListener('change', anwenden);
 }
