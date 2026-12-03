@@ -21,6 +21,10 @@
 - Schriften Inter (Spieltisch) und IBM Plex Sans (Bauhaus) mitgeliefert (OFL, @fontsource), nichts von fremden Servern.
 - CI: Typprüfung, 32 Unit-Tests, Bau, Bedien-Prüfung im Browser (jeder Bildschirm × 3 Stile × hell/dunkel × Handy/Desktop: keine Fehler,
   nichts ragt heraus, Ziele ≥ 40 px, jeder Knopf benannt), Offline-Prüfung aller Spiele.
+- 03.12. abends: Drei Stunden lang ging nichts live, weil die neue Browser-Prüfung in der CI scheiterte (Vorschau-Server hörte im
+  Runner auf IPv6-localhost, Test wartete auf 127.0.0.1). Behoben mit `--host 127.0.0.1`; seit 0e2ee2e wieder live. Lehre: nach
+  jedem Push prüfen, ob die Seite den neuen Stand zeigt (Vergleich `assets/index-*.js` mit `dist/`), weil diese Sitzung die
+  Actions von fasan-app/Fasan-Spiele nicht lesen kann.
 - Offen (nächste Schritte): Konto-Oberfläche (12 Wörter, Übernahme aus Split per QR, Passkey optional), Raum/Einladung über Nostr mit
   Zugkette (Vier in einer Reihe als erstes Mehrspieler-Spiel), Profile, Sicherungsdatei Export/Import, Welle 2.
 
