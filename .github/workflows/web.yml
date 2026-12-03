@@ -1,0 +1,52 @@
+# Baut die Web-App (Flutter, Wasm mit Rückfall auf JavaScript) samt Prüfseite und veröffentlicht sie auf GitHub Pages.
+# Keine Google-CDN-Dateien zur Laufzeit (--no-web-resources-cdn), wie in Fasan Split.
+name: Web-App
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - name: Prüfseite bauen
+        run: bash proben/build.sh
+      - name: Prüfen
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze
+      - name: Bauen
+        working-directory: app
+        run: |
+          REPO="${GITHUB_REPOSITORY#*/}"
+          flutter build web --release --wasm --no-web-resources-cdn --base-href "/$REPO/"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: app/build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

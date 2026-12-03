@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fasan Spiele – Proben</title>
+<style>
+  :root { --bg:#F4F2EE; --surface:#fff; --ink:#1B1B1A; --muted:#5C5A56; --signal:#C2410C; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141413; --surface:#1f1f1d; --ink:#F2EFEA; --muted:#A8A49C; --signal:#FF8A4C; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  section { background:var(--surface); border-radius:14px; padding:16px; margin:12px 0; }
+  h1 { font-size:24px; margin:8px 0 4px; } h2 { font-size:18px; margin:0 0 4px; }
+  p { color:var(--muted); margin:4px 0 12px; }
+  button { min-height:48px; padding:0 20px; border-radius:24px; border:1px solid var(--signal); background:var(--signal); color:#fff; font-size:16px; margin:4px 8px 4px 0; }
+  button.leise { background:transparent; color:var(--signal); }
+  button:disabled { opacity:.5; }
+  textarea { width:100%; box-sizing:border-box; min-height:48px; font:12px monospace; border-radius:8px; padding:8px; }
+  pre { white-space:pre-wrap; font:12px/1.4 monospace; margin:8px 0 0; }
+  #k-qr svg { width:min(80vw, 320px); height:auto; background:#fff; border-radius:8px; }
+  video { width:100%; border-radius:8px; }
+  a { color:var(--signal); }
+</style>
+</head>
+<body><main>
+  <h1>Fasan Spiele – Proben</h1>
+  <p>Drei Versuche für echte Geräte. Nichts wird an fremde Dienste geschickt. <a href="../">Zurück zum Probe-Brett</a></p>
+
+  <section>
+    <h2>1. Karten mischen</h2>
+    <p>Mischt 52 Karten verschlüsselt für 2, 4 und 6 Spieler und teilt je 5 Karten aus. Dauert bis zu einer Minute.</p>
+    <button id="mischen">Messen</button>
+    <pre id="mischen-aus"></pre>
+  </section>
+
+  <section>
+    <h2>2. Tisch ohne Internet</h2>
+    <p>Zwei Geräte im selben WLAN oder Hotspot, mobile Daten aus. Gerät A tippt „Tisch öffnen“, Gerät B tippt „Beitreten“ und scannt. Danach scannt A den Code von B.</p>
+    <button id="k-oeffnen">Tisch öffnen</button>
+    <button id="k-beitreten" class="leise">Beitreten</button>
+    <button id="k-scan-antwort" class="leise" hidden>Antwort scannen</button>
+    <div id="k-qr"></div>
+    <video id="kamera" playsinline muted hidden></video>
+    <pre id="k-aus"></pre>
+    <details><summary>Ohne Kamera: Codes von Hand</summary>
+      <p>Code von A:</p><textarea id="k-text"></textarea>
+      <p>Antwort von B:</p><textarea id="k-text2"></textarea>
+    </details>
+  </section>
+
+  <section>
+    <h2>3. Anmelden per Passkey</h2>
+    <p>Legt einen Passkey „Fasan Spiele Probe“ in deinem Passwortmanager an und prüft, ob er einen Schlüssel verschlüsseln kann. Den Passkey kannst du danach löschen.</p>
+    <button id="p-pruefen">Prüfen</button>
+    <pre id="p-aus"></pre>
+  </section>
+
+  <section>
+    <h2>Bericht</h2>
+    <p>Kopieren und mir in den Chat schicken.</p>
+    <button id="kopieren">Bericht kopieren</button>
+    <pre id="bericht"></pre>
+  </section>
+</main>
+<script type="module" src="proben.js"></script>
+</body>
+</html>

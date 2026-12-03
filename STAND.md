@@ -1,0 +1,37 @@
+# Stand Fasan Spiele
+
+## Phase 0: Machbarkeit (begonnen 03.12.)
+
+Ziel: fünf Versuche, die die Architektur kippen könnten, bevor das Fundament gebaut wird. Dokumente: Spielauswahl, Kritische Prüfung
+(https://claude.ai/artifact/81wqHWYVVCQgZ7phwxQ8Z9), Funktionen und Ideen 2027 (https://claude.ai/artifact/NZwFoYELqtzMAb1Gkn52W8).
+
+### Ergebnisse in der Cloud (03.12., Linux, Chrome 158 headless, ohne Grafikkarte)
+
+1. **Ladezeit Flutter Web** (leere Probe-App mit Material, gzip wie GitHub Pages):
+   - Wasm-Weg (Chromium): 2,3 MB übertragen. Erstes Bild 0,3 s ungebremst; **3,0 s** bei 10 Mbit/s, 100 ms Latenz, 4-fach gebremster CPU.
+   - JavaScript-Weg (CanvasKit, wie Safari): 2,8 MB in Chrome (Chromium-CanvasKit), **3,7 s** gebremst. Safari lädt das volle CanvasKit
+     (2,8 MB gz statt 2,0 MB), also mehr [Guessing: ~4 s+ beim ersten Besuch auf dem iPhone, ungemessen].
+   - Folge: 3-s-Ziel beim allerersten Start nur auf Chromium knapp; HTML-Startbild vor Flutter nötig, Wiederkehr aus dem Cache.
+2. **Probe-Brett** (Vier in einer Reihe, fallende Steine, `?auto=1` startet den Test): 60 Bilder/s ohne Ausreißer in Ruhe, einzeln und dicht.
+   Nur Software-Zeichnen in der Cloud – **aussagelos für Handys**. Messung auf dem Samsung steht aus.
+3. **Karten mischen** (`proben/mischen.js`, ElGamal auf ristretto255 mit @noble/curves 2.4.0, MIT): je Spieler mischen und neu
+   maskieren 52 Karten 21–58 ms; 5 Karten je Spieler austeilen mit geprüften Anteilen aller: 4 Spieler 178–435 ms, 6 Spieler 416–947 ms
+   (die Probe rechnet alle Spieler auf einem Gerät; echt teilt sich die Arbeit). **Fehlt:** Beweis für korrektes Mischen (Bayer-Groth).
+   Dessen Kosten sind nicht gemessen [Guessing: ein Mehrfaches des Mischens].
+4. **Tisch ohne Internet** (`proben/kopplung.js`): Zwei getrennte Chrome-Instanzen verbinden sich per WebRTC ohne jeden Server,
+   Code 125 Zeichen (passt in einen kleinen QR-Code), Antwortzeit 0,2 ms lokal. Kandidaten sind `.local`-Namen (mDNS). **Offen:** ob
+   mDNS im Handy-Hotspot auflöst; dafür die Prüfseite auf zwei Handys.
+5. **Passkey mit PRF** (`proben/passkey.js`): Mit virtuellem Authenticator in Chrome klappt Anlegen, PRF, Ver- und Entschlüsseln des
+   Kontoschlüssels (Hülle 84 Zeichen). **Offen:** echte Geräte (Samsung mit Google-Passwortmanager, Firefox ab 149, iPhone ab iOS 18.4).
+
+### Für echte Geräte
+
+- Probe-Brett: `https://<pages>/Fasan-Spiele/` → „Leistungstest starten“ → „Bericht kopieren“.
+- Prüfseite: `https://<pages>/Fasan-Spiele/proben/` → Mischen, Tisch ohne Internet (zwei Geräte), Passkey → „Bericht kopieren“.
+
+### Offen
+
+- Repo liegt noch unter CUK999; Umzug nach fasan-app und Name `Fasan-Spiele` macht der Nutzer.
+- GitHub Pages einschalten (Quelle „GitHub Actions“), falls die Sitzung es nicht kann.
+- Firefox und WebKit lokal (Playwright-Browser) für Zeichen- und Ladetests.
+- Bayer-Groth-Mischbeweis messen oder Alternative wählen.
