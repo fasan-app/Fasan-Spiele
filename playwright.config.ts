@@ -7,7 +7,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [['list']],
   use: { baseURL: 'http://127.0.0.1:4173/Fasan-Spiele/' },
-  webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://127.0.0.1:4173/Fasan-Spiele/', reuseExistingServer: true },
+  webServer: { command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort', url: 'http://127.0.0.1:4173/Fasan-Spiele/', reuseExistingServer: true },
   projects: [
     { name: 'handy', use: { ...devices['Pixel 7'] } },
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },

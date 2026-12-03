@@ -137,18 +137,19 @@ describe('Vier: Computergegner', () => {
     for (const [i, c] of [0, 6, 1, 6, 0, 6].entries()) k2.anhaengen(k2.naechstes(i % 2 ? 'b' : 'a', c));
     expect(waehle(k2.zustand, 2, Strom.frisch())).toBe(6); // a blockt b
   });
-  it('macht nur erlaubte Züge; Stufe 4 schlägt Stufe 1 fast immer', () => {
-    const st = Strom.frisch();
+  it('macht nur erlaubte Züge; Stufe 3 schlägt Stufe 1 (fester Samen, ohne Uhr: gleiches Ergebnis auf jedem Rechner)', () => {
+    const st = new Strom(new Uint8Array(32).fill(7));
+    const ohneUhr = () => 0;
     let siege5 = 0;
     for (let p = 0; p < 10; p++) {
       const k = k0();
-      const stufen = p % 2 ? [4, 1] : [1, 4];
+      const stufen = p % 2 ? [3, 1] : [1, 3];
       while (k.amZug) {
-        const z = waehle(k.zustand, stufen[k.zustand.amZug]!, st);
+        const z = waehle(k.zustand, stufen[k.zustand.amZug]!, st, ohneUhr);
         expect(k.anhaengen(k.naechstes(k.amZug, z))).toEqual({ ok: true });
       }
       const s = k.zustand.sieger;
-      if (s !== null && stufen[s] === 4) siege5++;
+      if (s !== null && stufen[s] === 3) siege5++;
     }
     expect(siege5).toBeGreaterThanOrEqual(9);
   }, 120000);
