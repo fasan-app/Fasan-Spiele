@@ -44,6 +44,16 @@ Ziel: fünf Versuche, die die Architektur kippen könnten, bevor das Fundament g
 - Neu: `?wasm=1` erlaubt den Wasm-Weg in Firefox und Safari (Flutter 3.47 hat ihn dort aus). Im Cloud-Firefox ohne WebGL bleibt
   es beim JavaScript-Weg; auf echten Geräten zu prüfen.
 
+### Samsung, Firefox 160, Gegenproben (Nutzer 21:07–21:09)
+
+- Zweiter Start, JavaScript-Weg: **5,8 s** bis zum ersten Bild, Dart startet erst bei 5,7 s. Fast alles ist Laden und Übersetzen
+  von CanvasKit und main.dart.js auf dem Gerät, nicht das Netz [Likely].
+- `?wasm=1` (Wasm-Weg in Firefox): Start 4,2 s, aber nur **30–36 Bilder/s**, p95 bis 50 ms. In Firefox unbrauchbar.
+- Passkey wieder in Firefox: kein PRF. Passwortmanager ist **Bitwarden (selbst gehostet)**. Vermutung: Bitwarden liefert kein PRF
+  [Likely]. Folge: Passkey nur als Bequemlichkeit, nie als einziger Weg; 12 Wörter und QR-Übernahme bleiben Pflicht.
+- Neu: `proben/brett.html` = dasselbe Brett ohne Flutter (Canvas 2D). Cloud: erstes Bild Chromium 0,08 s, Firefox 0,25 s,
+  WebKit 0,57 s, 60 Bilder/s. Auf dem Samsung zu messen, als Entscheidungsgrundlage Flutter oder nicht.
+
 ### Für echte Geräte
 
 - Probe-Brett: `https://<pages>/Fasan-Spiele/` → „Leistungstest starten“ → „Bericht kopieren“.

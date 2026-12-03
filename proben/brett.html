@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probe-Brett ohne Flutter</title>
+<style>
+ body{margin:0;background:#F4F2EE;color:#1B1B1A;font:16px/1.4 system-ui,sans-serif}
+ main{max-width:640px;margin:0 auto;padding:12px} h1{font-size:22px;margin:8px 0}
+ #feld{margin:16px 0} canvas{display:block;touch-action:manipulation}
+ button{min-height:48px;padding:0 20px;border-radius:24px;border:1px solid #C2410C;background:#C2410C;color:#fff;font-size:16px;margin:4px}
+ button:disabled{opacity:.5} pre{font:11px/1.4 monospace;white-space:pre-wrap} a{color:#C2410C}
+</style></head><body><main>
+<h1>Probe-Brett ohne Flutter</h1>
+<p>Gegenprobe zum Flutter-Brett. <a href="../">Flutter-Brett</a> · <a href="./">Proben</a></p>
+<div id="feld"><canvas id="brett"></canvas></div>
+<button id="start">Leistungstest starten</button><button id="kopieren" hidden>Bericht kopieren</button>
+<pre id="bericht"></pre>
+</main><script src="brett.js"></script></body></html>

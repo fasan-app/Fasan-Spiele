@@ -5,4 +5,4 @@ cd "$(dirname "$0")"
 npm ci --silent
 mkdir -p ../app/web/proben
 npx esbuild proben.js --bundle --format=esm --minify --outfile=../app/web/proben/proben.js --log-level=warning
-cp index.html ../app/web/proben/index.html
+cp index.html brett.html brett.js ../app/web/proben/
