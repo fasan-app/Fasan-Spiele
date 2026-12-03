@@ -1,0 +1,219 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Fasan Spiele – Vier in einer Reihe: gegen den Computer (Stufe 1–5) oder zu zweit an einem Gerät. Jeder Zug läuft durch die
+     Zugkette und wird sofort gespeichert; beim Wiederöffnen geht es an derselben Stelle weiter. Tippen, Klicken, Ziehen über die
+     Spalten und Tastatur (Pfeile, Eingabe) gehen alle. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { bounceOut } from 'svelte/easing';
+  import { Zugkette, type Kopf } from '../../kern/zugkette';
+  import { lesen, schreiben } from '../../kern/speicher';
+  import { melde } from '../../ui/rueckmeldung';
+  import { einst } from '../../app/einstellungen.svelte';
+  import { REIHEN, SPALTEN, vierRegeln, type VierZustand } from './regeln';
+
+  type Modus = { art: 'computer'; stufe: number; du: number } | { art: 'zuzweit' };
+  const SPEICHER = 'partie/vier/lokal';
+  const STUFEN = ['', 'Anfänger', 'Locker', 'Geübt', 'Stark', 'Meister'];
+
+  let kette = $state<Zugkette<VierZustand, number> | null>(null);
+  let modus = $state<Modus | null>(null);
+  let zustand = $state<VierZustand | null>(null);
+  let denkt = $state(false);
+  let zeiger = $state(3);
+  let schweben = $state<number | null>(null);
+  let wackeln = $state(-1);
+  let bilanz: Record<string, [number, number, number]> = $state({});
+  let letzteStufe = $state(2);
+
+  const worker = new Worker(new URL('./ki.worker.ts', import.meta.url), { type: 'module' });
+  let anfrage = 0;
+  worker.onmessage = (e: MessageEvent<{ id: number; zug: number }>) => {
+    if (e.data.id !== anfrage || !kette) return;
+    denkt = false;
+    ziehen(e.data.zug, true);
+  };
+  onDestroy(() => worker.terminate());
+
+  const ids = (m: Modus) => (m.art === 'computer' ? (m.du === 0 ? ['du', 'computer'] : ['computer', 'du']) : ['rot', 'blau']);
+
+  void (async () => {
+    bilanz = (await lesen<typeof bilanz>('bilanz/vier')) ?? {};
+    letzteStufe = (await lesen<number>('vier/stufe')) ?? 2;
+    const g = await lesen<{ modus: Modus; daten: ReturnType<Zugkette<VierZustand, number>['export']> }>(SPEICHER);
+    if (g) {
+      try {
+        modus = g.modus;
+        kette = Zugkette.laden(g.daten, vierRegeln);
+        zustand = kette.zustand;
+        computerDran();
+      } catch { kette = null; modus = null; }
+    }
+  })();
+
+  function neu(m: Modus) {
+    const kopf: Kopf = { partie: crypto.randomUUID(), spiel: 'vier', regelVersion: 1, spieler: ids(m), optionen: {}, mindestApp: 1 };
+    modus = m;
+    kette = new Zugkette(kopf, vierRegeln);
+    zustand = kette.zustand;
+    if (m.art === 'computer') { letzteStufe = m.stufe; void schreiben('vier/stufe', m.stufe); }
+    void sichern();
+    computerDran();
+  }
+
+  async function sichern() {
+    if (!kette || !modus) return;
+    await schreiben(SPEICHER, { modus: $state.snapshot(modus), daten: kette.export() });
+  }
+
+  function computerDran() {
+    if (!kette || !modus || modus.art !== 'computer' || kette.amZug !== 'computer') return;
+    denkt = true;
+    worker.postMessage({ zustand: $state.snapshot(kette.zustand), stufe: modus.stufe, id: ++anfrage });
+  }
+
+  function ziehen(spalte: number, vomComputer = false) {
+    if (!kette || !zustand) return;
+    const wer = kette.amZug;
+    if (!wer || (wer === 'computer') !== vomComputer) return;
+    const r = kette.anhaengen(kette.naechstes(wer, spalte));
+    if (!r.ok) { melde('falsch'); wackeln = spalte; setTimeout(() => (wackeln = -1), 300); return; }
+    zustand = kette.zustand;
+    melde('setzen');
+    void sichern();
+    const e = vierRegeln.ende(zustand);
+    if (e) { void abschliessen(e.sieger); return; }
+    computerDran();
+  }
+
+  async function abschliessen(sieger: number[]) {
+    if (!modus || !kette) return;
+    if (modus.art === 'computer') {
+      const k = String(modus.stufe);
+      const [s, u, n] = bilanz[k] ?? [0, 0, 0];
+      const duGewinnst = sieger.length === 1 && kette.kopf.spieler[sieger[0]!] === 'du';
+      bilanz[k] = sieger.length === 0 ? [s, u + 1, n] : duGewinnst ? [s + 1, u, n] : [s, u, n + 1];
+      await schreiben('bilanz/vier', $state.snapshot(bilanz));
+      melde(duGewinnst ? 'ende' : 'tick');
+    } else melde('ende');
+  }
+
+  function beenden() { modus = null; kette = null; zustand = null; denkt = false; anfrage++; void schreiben(SPEICHER, null); }
+
+  const ende = $derived(zustand ? vierRegeln.ende(zustand) : null);
+  const linie = $derived(new Set((zustand?.linie ?? []).map(([c, r]) => `${c},${r}`)));
+  const text = $derived.by(() => {
+    if (!zustand || !kette || !modus) return '';
+    if (ende) {
+      if (!ende.sieger.length) return 'Unentschieden – das Brett ist voll.';
+      const w = kette.kopf.spieler[ende.sieger[0]!];
+      return w === 'du' ? 'Du hast gewonnen!' : w === 'computer' ? 'Der Computer hat gewonnen.' : `Spieler ${w === 'rot' ? 1 : 2} hat gewonnen!`;
+    }
+    if (denkt) return 'Der Computer überlegt …';
+    const w = kette.amZug;
+    return w === 'du' ? 'Du bist dran.' : w === 'rot' ? 'Spieler 1 ist dran.' : 'Spieler 2 ist dran.';
+  });
+
+  function fall(_n: Element, { reihe }: { reihe: number }) {
+    const weg = (REIHEN - reihe) * 100;
+    const dauer = einst.weniger || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260 + (REIHEN - reihe) * 40;
+    return { duration: dauer, easing: bounceOut, css: (t: number) => `transform: translateY(${(t - 1) * weg}px)` };
+  }
+  const tasten = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') { zeiger = (zeiger + SPALTEN - 1) % SPALTEN; e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { zeiger = (zeiger + 1) % SPALTEN; e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { ziehen(zeiger); e.preventDefault(); }
+    else if (/^[1-7]$/.test(e.key)) ziehen(Number(e.key) - 1);
+  };
+  const spalteAus = (e: PointerEvent) => {
+    const r = (e.currentTarget as SVGElement).getBoundingClientRect();
+    return Math.max(0, Math.min(SPALTEN - 1, Math.floor(((e.clientX - r.left) / r.width) * SPALTEN)));
+  };
+  const farbe = (p: number) => (p === 0 ? 'var(--stein1)' : 'var(--stein2)');
+</script>
+
+{#if !modus || !kette || !zustand}
+  <div class="wahl">
+    <section class="karte">
+      <h2>Gegen den Computer</h2>
+      <div class="stufen" role="group" aria-label="Stufe wählen">
+        {#each [1, 2, 3, 4, 5] as s (s)}
+          {@const b = bilanz[String(s)]}
+          <button class="stufe" class:vorschlag={s === letzteStufe} onclick={() => neu({ art: 'computer', stufe: s, du: Math.random() < 0.5 ? 0 : 1 })}>
+            <strong>{s}</strong><span>{STUFEN[s]}</span>
+            {#if b}<small class="leise zahl">{b[0]}:{b[2]}{b[1] ? ` · ${b[1]} remis` : ''}</small>{/if}
+          </button>
+        {/each}
+      </div>
+      <p class="leise klein">Der Computer sieht nur das Brett und spielt nie mit versteckten Vorteilen.</p>
+    </section>
+    <section class="karte">
+      <h2>Zu zweit an diesem Gerät</h2>
+      <button class="knopf" onclick={() => neu({ art: 'zuzweit' })}>Partie starten</button>
+    </section>
+  </div>
+{:else}
+  <div class="spiel">
+    <p class="status" aria-live="polite">
+      {#if !ende && !denkt}<span class="punkt" style:background={farbe(zustand.amZug)}></span>{/if}{text}
+    </p>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <svg viewBox="0 0 700 640" class="brett" role="grid" aria-label="Spielbrett, Pfeiltasten wählen die Spalte, Eingabe lässt den Stein fallen" tabindex="0"
+      onkeydown={tasten}
+      onpointermove={(e) => { if (e.pointerType === 'mouse') schweben = spalteAus(e); }}
+      onpointerleave={() => (schweben = null)}
+      onpointerup={(e) => { const c = spalteAus(e); zeiger = c; ziehen(c); }}>
+      {#if !ende && !denkt && (schweben !== null)}
+        <circle cx={schweben * 100 + 50} cy="36" r="30" fill={farbe(zustand.amZug)} opacity="0.5" />
+      {/if}
+      <g transform="translate(0 40)">
+        <defs>
+          <mask id="loecher">
+            <rect width="700" height="600" fill="white" />
+            {#each Array(SPALTEN) as _, c (c)}{#each Array(REIHEN) as _, r (r)}<circle cx={c * 100 + 50} cy={(REIHEN - 1 - r) * 100 + 50} r="40" fill="black" />{/each}{/each}
+          </mask>
+        </defs>
+        <rect width="700" height="600" rx="28" fill="var(--loch)" />
+        {#each zustand.felder as spalte, c (c)}
+          <g class:wackeln={wackeln === c}>
+            {#each spalte as p, r (r)}
+              {#if p >= 0}
+                <circle in:fall={{ reihe: r }} cx={c * 100 + 50} cy={(REIHEN - 1 - r) * 100 + 50} r="40" fill={farbe(p)} />
+                {#if linie.has(`${c},${r}`)}<circle cx={c * 100 + 50} cy={(REIHEN - 1 - r) * 100 + 50} r="22" fill="none" stroke="var(--grund)" stroke-width="8" />{/if}
+              {/if}
+            {/each}
+          </g>
+        {/each}
+        <rect width="700" height="600" rx="28" fill="var(--brett)" mask="url(#loecher)" />
+        <rect x={zeiger * 100 + 4} y="4" width="92" height="592" rx="20" fill="none" stroke="var(--akzent)" stroke-width="4" class="zeiger" />
+      </g>
+    </svg>
+    <div class="leiste">
+      {#if ende}
+        <button class="knopf" onclick={() => modus && neu(modus.art === 'computer' ? { ...modus, du: 1 - modus.du } : modus)}>Noch einmal</button>
+      {/if}
+      <button class="knopf leise" onclick={beenden}>{ende ? 'Andere Partie' : 'Aufgeben'}</button>
+      {#if modus.art === 'computer'}<span class="leise">Stufe {modus.stufe} · {STUFEN[modus.stufe]}</span>{/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .wahl { display: grid; gap: var(--a4); }
+  h2 { font-size: 17px; margin: 0 0 var(--a3); }
+  .stufen { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--a2); }
+  .stufe { min-height: 76px; border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .stufe strong { font-size: 22px; }
+  .stufe.vorschlag { border-color: var(--akzent); }
+  .klein { font-size: 14px; margin: var(--a3) 0 0; }
+  .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); flex: 1; }
+  .status { font-size: 18px; font-weight: 600; margin: 0; min-height: 28px; display: flex; align-items: center; gap: var(--a2); }
+  .punkt { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
+  .brett { width: min(100%, calc((100dvh - 220px) * 700 / 640), 720px); height: auto; touch-action: manipulation; cursor: pointer; outline: none; }
+  .brett:focus-visible .zeiger { stroke-width: 6; }
+  .zeiger { opacity: 0; }
+  .brett:focus-visible .zeiger { opacity: 1; }
+  .wackeln { animation: wackeln 0.3s; }
+  @keyframes wackeln { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .leiste { display: flex; flex-wrap: wrap; gap: var(--a2); align-items: center; justify-content: center; }
+</style>

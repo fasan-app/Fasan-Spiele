@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: MPL-2.0
+   Fasan Spiele – Gestaltung nach fasan_ui (Abstände 4/8/12/16/24/32/48, Radien 8/14/22/28, Ziele mind. 48 px) und den freigegebenen
+   Entwürfen A Ruhe, B Spieltisch, C Bauhaus. Schriften nur vom System, keine Webfonts von fremden Servern. MPL-2.0 */
+:root {
+  --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px; --a7: 48px;
+  --r1: 8px; --r2: 14px; --r3: 22px; --r4: 28px;
+  --ziel: 48px;
+  --schrift: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace;
+  --dauer: 220ms;
+  /* Ruhe hell (Standard) */
+  --grund: #F4F2EE; --flaeche: #FFFFFF; --flaeche2: #E9E6E0; --text: #1B1B1A; --leise: #5C5A56; --linie: #DDD9D2;
+  --akzent: #C2410C; --auf-akzent: #FFFFFF; --gut: #1A7F4B; --schlecht: #B3261E;
+  --brett: #E4DED3; --loch: #F4F2EE; --stein1: #C2410C; --stein2: #1D4E89;
+  color-scheme: light;
+}
+:root[data-hell='dunkel'], :root[data-stil='spieltisch'] {
+  --grund: #141413; --flaeche: #1C1B1A; --flaeche2: #262523; --text: #EDEBE7; --leise: #A5A29B; --linie: #33312E;
+  --akzent: #FF8A4C; --auf-akzent: #1B1B1A; --gut: #5BC08B; --schlecht: #FF6B5E;
+  --brett: #262523; --loch: #141413; --stein1: #FF8A4C; --stein2: #6BA7E8;
+  color-scheme: dark;
+}
+:root[data-stil='spieltisch'] { --r3: 22px; }
+:root[data-stil='spieltisch'][data-hell='hell'] {
+  --grund: #2B3A2F; --flaeche: #34463A; --flaeche2: #3E5245; --text: #F2EFE6; --leise: #C7C2B4; --linie: #4A5E50;
+  --brett: #3E5245; --loch: #2B3A2F;
+}
+:root[data-stil='bauhaus'] {
+  --grund: #EEECE6; --flaeche: #FFFFFF; --flaeche2: #E2DFD7; --text: #111111; --leise: #4A4844; --linie: #111111;
+  --akzent: #B3261E; --auf-akzent: #FFFFFF; --r1: 0px; --r2: 0px; --r3: 0px; --r4: 0px;
+  --brett: #1D4E89; --loch: #EEECE6; --stein1: #B3261E; --stein2: #E9B23C;
+  --schrift: 'IBM Plex Sans', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  color-scheme: light;
+}
+:root[data-stil='bauhaus'][data-hell='dunkel'] {
+  --grund: #111111; --flaeche: #1B1B1B; --flaeche2: #262626; --text: #EEECE6; --leise: #B8B5AD; --linie: #EEECE6;
+  --loch: #111111; color-scheme: dark;
+}
+/* Akzent frei wählbar: überschreibt den Stil */
+:root[data-akzent] { --akzent: var(--eigener-akzent); --stein1: var(--eigener-akzent); }
+
+@media (prefers-reduced-motion: reduce) { :root { --dauer: 0ms; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.45 var(--schrift); -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; }
+button { font: inherit; color: inherit; }
+a { color: var(--akzent); }
+:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+.knopf {
+  min-height: var(--ziel); min-width: var(--ziel); padding: 0 var(--a5); border-radius: 999px; border: 1px solid var(--akzent);
+  background: var(--akzent); color: var(--auf-akzent); cursor: pointer; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+  transition: transform var(--dauer), opacity var(--dauer);
+}
+:root[data-stil='bauhaus'] .knopf { border-radius: 0; }
+.knopf:active { transform: scale(0.97); }
+.knopf[disabled] { opacity: 0.45; cursor: default; }
+.knopf.leise { background: transparent; color: var(--akzent); }
+.knopf.klein { min-height: 40px; padding: 0 var(--a4); }
+.karte { background: var(--flaeche); border-radius: var(--r3); padding: var(--a4); }
+:root[data-stil='bauhaus'] .karte { border: 2px solid var(--linie); }
+.leise { color: var(--leise); }
+.zahl { font-variant-numeric: tabular-nums; }
+.nur-leser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

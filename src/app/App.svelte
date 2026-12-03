@@ -1,0 +1,25 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Fasan Spiele – Rahmen: Wege über den Teil nach „#“ (#/, #/spiel/<id>, #/einstellungen). Zurück im Browser funktioniert. -->
+<script lang="ts">
+  import Start from './Start.svelte';
+  import Einstellungen from './Einstellungen.svelte';
+  import SpielRahmen from './SpielRahmen.svelte';
+  import { finde } from '../spiele/katalog';
+
+  let weg = $state(location.hash.slice(1) || '/');
+  $effect(() => {
+    const neu = () => { weg = location.hash.slice(1) || '/'; window.scrollTo(0, 0); };
+    addEventListener('hashchange', neu);
+    return () => removeEventListener('hashchange', neu);
+  });
+  const spielId = $derived(weg.startsWith('/spiel/') ? weg.slice(7) : null);
+  const spiel = $derived(spielId ? finde(spielId) : undefined);
+</script>
+
+{#if spiel}
+  {#key spiel.id}<SpielRahmen {spiel} />{/key}
+{:else if weg === '/einstellungen'}
+  <Einstellungen />
+{:else}
+  <Start />
+{/if}

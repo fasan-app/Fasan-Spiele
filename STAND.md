@@ -1,5 +1,22 @@
 # Stand Fasan Spiele
 
+## Fundament (seit 03.12., ohne Flutter)
+
+- TypeScript 5.9, Svelte 5.60, Vite 8, Vitest 5; Abhängigkeiten fest. Laufzeit-Pakete: 22 MIT, 2 Apache-2.0, keine GPL.
+  Start-Bundle ≈ 30 KB gzip (Flutter-Probe: 2,3 MB). Erstes Bild im Cloud-Chrome nach 0,13–0,18 s.
+- `kern`: Zufall (Commit-Reveal, Strom, Chi-Quadrat-Tests), Zugkette (veraltet/Gabel/Lücke/fremd/nicht am Zug/regelwidrig; Tests für
+  Gerät offline, Handy+PC gleichzeitig, Reihenfolge egal), Speicher (IndexedDB, Rückfall Arbeitsspeicher, dauerhaft erbeten),
+  Messung (Bilanz nur je Gerät, Median).
+- `konto`: NIP-06 wie Split, Testvektor aus nips/06.md grün.
+- Gestaltung: Ruhe, Spieltisch (dunkel/Filz), Bauhaus; Hell/Dunkel/System; Akzent; weniger Bewegung; Ton (Web Audio, ambient) und
+  Vibration (Chromium; iPhone-Umweg über Schalter-Element, ungeprüft ohne iPhone).
+- Spiele: **Reaktionszeit** (Vortest/Training/Nachtest/Bilanz), **Vier in einer Reihe** (Computer Stufe 1–5 im Worker, Stufe 5 ≤ ~1 s je
+  Zug; zu zweit an einem Gerät; Partie über Neuladen erhalten).
+- Gefunden und behoben im Browser-Test: Svelte-Zustandsobjekte ließen sich nicht in IndexedDB speichern (Test `speicher.test.ts`).
+- Offen: Schriften Inter/IBM Plex selbst einbinden (Bauhaus nutzt sonst Systemschrift), Service Worker für Offline, Fundament-Teile
+  Raum/Einladung/Profile/Statistik, weitere Spiele der Welle 1.
+
+
 ## Phase 0: Machbarkeit (begonnen 03.12.)
 
 Ziel: fünf Versuche, die die Architektur kippen könnten, bevor das Fundament gebaut wird. Dokumente: Spielauswahl, Kritische Prüfung

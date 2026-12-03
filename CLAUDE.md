@@ -1,6 +1,6 @@
 # Fasan Spiele – Arbeitsregeln
 
-Freie Spielesammlung der Fasan-Familie im Browser (Flutter Web, MPL-2.0). Für Freunde und Familie, ohne Werbung, Ende-zu-Ende verschlüsselt.
+Freie Spielesammlung der Fasan-Familie im Browser (TypeScript, Svelte 5, Vite; MPL-2.0). Ohne Flutter (Beschluss 03.12., Messung in STAND.md). Für Freunde und Familie, ohne Werbung, Ende-zu-Ende verschlüsselt.
 
 ## Vor der Arbeit lesen
 
@@ -11,16 +11,25 @@ Freie Spielesammlung der Fasan-Familie im Browser (Flutter Web, MPL-2.0). Für F
 ## Regeln
 
 - **Nie in fremde Dienste schreiben (Beschluss 02.11.).** Keine Uploads, Nostr-Ereignisse, Formulare oder POST/PUT an Dritte, auch nicht zum Testen. Recherche nur lesend. Ausnahme nur nach ausdrücklicher Freigabe für genau diesen Test. Jeder Agent-Auftrag enthält diese Regel wörtlich.
-- **Arbeitsumgebung:** Der Nutzer arbeitet vom Handy. Bauen, Testen (auch im Browser), Committen macht die Sitzung selbst. Flutter 3.47.7 wie in Fasan Split, Abschnitt „Arbeitsumgebung“; Node 22 für `proben/`.
+- **Arbeitsumgebung:** Der Nutzer arbeitet vom Handy. Bauen, Testen (auch im Browser), Committen macht die Sitzung selbst. Node 22: `npm ci`, `npm run check`, `npm test`, `npm run build`. Browser-Prüfung mit Playwright (Python) gegen `dist/` unter `/Fasan-Spiele/`; Bildschirmfotos selbst ansehen.
 - Commits als `Fasan <fasan-app@users.noreply.github.com>`.
 - Nur erfundene Daten in Tests und auf Bildschirmfotos.
 - Jede Änderung im Browser ansehen (Bildschirmfotos selbst prüfen). Leistung auf Android und iOS messen; ohne iPhone gilt iOS als ungeprüft (Beschluss 03.12.).
 - Geteilte Stände nie überschreiben: Zugkette, Start schreibt nie vor dem Abgleich (Beschluss 03.12., Familie).
 - Zufall: Krypto-Zufall aller Geräte per Commit-Reveal, Sensoren nur als Geste (Beschluss 03.12.).
-- Keine GPL-Abhängigkeiten. Keine Laufzeit-Anfragen an fremde Server (`--no-web-resources-cdn`).
+- Keine GPL-Abhängigkeiten, Versionen fest (`-E`). Keine Laufzeit-Anfragen an fremde Server, keine Webfonts von außen.
+- Konto verträglich mit Split: NIP-06-Testvektor muss in beiden Repos grün sein.
 - Sprache: Deutsch, kurze Sätze.
 
 ## Aufbau
 
-- `app/` – Flutter-Web-App. Bau: `flutter build web --release --wasm --no-web-resources-cdn --base-href /Fasan-Spiele/`.
-- `proben/` – Phase-0-Versuche in JavaScript (Mischen, Kopplung, Passkey); `bash proben/build.sh` legt sie nach `app/web/proben/`.
+- `src/kern/` – ohne Oberfläche, voll getestet: `zufall` (Commit-Reveal, Strom ohne Schieflage), `zugkette` (nie überschreiben),
+  `regeln` (Vertrag jedes Spiels), `speicher` (IndexedDB), `messung` (Vortest/Training/Nachtest/Bilanz), `hash`.
+- `src/konto/` – Schlüssel aus 12 Wörtern wie Split.
+- `src/ui/` – Gestaltung (`stil.css`: Ruhe, Spieltisch, Bauhaus, Hell/Dunkel, Akzent), Kachel, Messspiel, Rückmeldung (Ton, Vibration).
+- `src/app/` – Rahmen, Wege (`#/`, `#/spiel/<id>`, `#/einstellungen`), Einstellungen.
+- `src/spiele/<id>/` – je Spiel `regeln.ts` (rein), `Ansicht.svelte`, ggf. `ki.ts` + Worker. Anmelden in `src/spiele/katalog.ts`.
+- `tests/` – Vitest. `proben/` – Phase-0-Versuche (Prüfseite unter `/proben/`).
+
+**Neues Spiel:** Ordner anlegen, Regeln als reine Funktionen nach `Regeln<S,Z>`, Tests (1000 Zufallspartien ohne Fehler, Laden =
+Nachrechnen), Ansicht, Eintrag im Katalog, Browser-Prüfung mit Bildschirmfotos in Hell/Dunkel und drei Stilen, Handy und Desktop.
