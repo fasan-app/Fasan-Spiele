@@ -77,7 +77,10 @@ export function blitz(el: Element | null | undefined, farbe = 'rgb(255 255 255 /
 
 /** Seitenwechsel weich überblenden (View Transitions, wo vorhanden; sonst sofort). */
 export function wechsel(aendern: () => void): void {
-  const d = document as Document & { startViewTransition?: (f: () => void) => unknown };
+  type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
+  const d = document as Document & { startViewTransition?: (f: () => void) => VT };
   if (still() || !d.startViewTransition) { aendern(); return; }
-  d.startViewTransition(aendern);
+  const t = d.startViewTransition(aendern);
+  // schnelles Weiterklicken bricht den Übergang ab: das ist gewollt, kein Fehler
+  for (const p of [t.ready, t.finished, t.updateCallbackDone]) p?.catch(() => {});
 }

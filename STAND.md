@@ -125,3 +125,11 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Animierte Anleitung: Finger auf der Miniatur macht die Bedienung vor. Noch keine echten Spielszenen.
 - Offen, wartet auf Freigabe: Entwürfe Freunde/Chat/Herausforderung/Wettbewerb (Leinwand, Reihe „Neu 04.12. · Freunde …“), Einstellungen E1/E2.
 - Nächste Spiele laut Spielauswahl-Doc: Blitzrunde, Froschweg, Felsbrocken, Kegeln, Scherenschnitt.
+
+## 04.12. früh
+
+- Vier: Stufe wählen, dann „Partie starten“. Stein halten, schweben (Spalte leuchtet), loslassen = fallen. Computerstein erscheint über deiner Spalte, wandert beim Überlegen. Trainer mit Hinweisen je Lage. Wiederholung Zug für Zug, Standbild, Video.
+- Arcade: Wiederholung aus gespeicherten Eingaben (letzte 5 Partien je Spiel), Standbild (PNG/Teilen-Menü), Video (MP4 oder WebM per MediaRecorder, ohne Ton).
+- Effekte: Konfetti, Rütteln, Treffer-Stopp, View Transitions, Knöpfe mit Tiefe; alles aus bei „weniger Bewegung“.
+- Neu: Glücksrad (Krypto-Zufall), Raumblick (Figuren drehen, Ansichten erkennen; angelehnt an TMS-Aufgaben), Wissensquiz (12 belegte Fragen, Sicherheit + Kalibrierung).
+- Offen: Wiederholung für die übrigen Spiele (DOM-Spiele brauchen je eine Aufzeichnung), Trainer für weitere Spiele, Quiz-Inhalte ausbauen (jede Frage mit gelesener Quelle), Optik der älteren Spiele.
