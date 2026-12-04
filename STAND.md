@@ -115,3 +115,13 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - GitHub Pages einschalten (Quelle „GitHub Actions“), falls die Sitzung es nicht kann.
 - Firefox und WebKit lokal (Playwright-Browser) für Zeichen- und Ladetests.
 - Bayer-Groth-Mischbeweis messen oder Alternative wählen.
+
+## 04.12. nachts (Version 0.4.0)
+
+- Startseite nach V3 (freigegeben, ohne Suche): Favoriten, eigene Reihenfolge (Ziehen oder Pfeile), zuletzt gespielt, Filter, Miniaturen je Spiel.
+- Version und „Auf Updates prüfen“ unten auf der Startseite. Version = package.json + Commit.
+- Browserleiste: Im Spiel scrollt die Seite nie (fester Rahmen, overscroll-behavior none, touch-action none auf Spielflächen). Vollbild-Knopf auf Android, PC, iPad (MDN: iPhone kann kein Vollbild); iPhone-Tipp „Zum Home-Bildschirm“. Auf echtem iPhone ungeprüft.
+- Neu: Bühne (Musik, 4 Instrumente, 8 gemeinfreie Lieder), 6 Arcade-Spiele, Tauziehen, Heiße Kartoffel. Timing mit 5 Zielzeiten.
+- Animierte Anleitung: Finger auf der Miniatur macht die Bedienung vor. Noch keine echten Spielszenen.
+- Offen, wartet auf Freigabe: Entwürfe Freunde/Chat/Herausforderung/Wettbewerb (Leinwand, Reihe „Neu 04.12. · Freunde …“), Einstellungen E1/E2.
+- Nächste Spiele laut Spielauswahl-Doc: Blitzrunde, Froschweg, Felsbrocken, Kegeln, Scherenschnitt.
