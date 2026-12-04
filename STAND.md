@@ -140,3 +140,12 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Effekte: Konfetti, Rütteln, Treffer-Stopp, View Transitions, Knöpfe mit Tiefe; alles aus bei „weniger Bewegung“.
 - Neu: Glücksrad (Krypto-Zufall), Raumblick (Figuren drehen, Ansichten erkennen; angelehnt an TMS-Aufgaben), Wissensquiz (12 belegte Fragen, Sicherheit + Kalibrierung).
 - Offen: Wiederholung für die übrigen Spiele (DOM-Spiele brauchen je eine Aufzeichnung), Trainer für weitere Spiele, Quiz-Inhalte ausbauen (jede Frage mit gelesener Quelle), Optik der älteren Spiele.
+
+## 04.12. mittags (Fundament)
+- Quiz nach Quizduell (6 × 3, Themen mit Häkchen, Blatt mit Erklärung, Zeitdruck und Sicherheit wählbar), alle 72 Fragen allein verständlich mit 4 glaubwürdigen Antworten (Tests). Fragen nach Thema in `src/spiele/quiz/daten/`.
+- Glücksrad wie im Fernsehen (Regeln rein und getestet, 1000 Partien Computer gegen Computer, 160 Rätsel). Altes Rad: „Zufallsrad“.
+- Sprachdateien wie Split: `src/texte/` (de Leitsprache, en Gerüst, Pseudosprache), 751 Schlüssel, kein Text mehr im Code (Test). Sprache folgt Gerät oder Einstellung (nur fertige Sprachen).
+- Recherche `docs/recherche/2026-12-04-navigation-scrollen-sprachen.md`, Register `docs/ANFORDERUNGEN.md`.
+- **Wartet auf Freigabe:** Entwürfe Startseite S1/S2/S3 und Vorschaltseite V1/V2 (https://claude.ai/artifact/PGPkqDHyCPg8T1fzeLZvj2); ältere Entwürfe Freunde/Einstellungen.
+- **Offen (Reihenfolge):** 1. Freigegebene Entwürfe bauen (Kopfleiste, Reiter unten, Vorschaltseite, ruhige Anleitung, Ausblend-Maske). 2. Sprungprüfung für alle Spiele (A4). 3. Mehr Quizfragen mit gelesenen Quellen, Lexikon-Quellen ersetzen, Koalitionstracker-Original. 4. Englisch übersetzen; Inhalte je Sprache. 5. Schriften latin-ext. 6. Rest aus den Abschnitten oben.
+- Fehler von mir: Spielrahmen-Knöpfe zu reinen Symbolen gemacht (verstößt gegen Split 1.6); wird mit der Vorschaltseite zurückgenommen.

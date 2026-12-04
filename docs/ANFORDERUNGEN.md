@@ -11,16 +11,17 @@ Jede Anweisung des Nutzers sinngemäß, mit Datum und Stand. Stand: `neu` (nicht
 - A5 Quiz nach dem Vorbild Quizduell. Stand: erledigt 5614319 (6 Runden × 3 Fragen, Themenwahl je Runde, Rundenbrett).
 - A6 Glücksrad wie das TV-Format. Stand: erledigt 5614319 (Ratewand, Rad, Konsonanten, Vokale 250, Bankrott, Aussetzen, Joker, Computer 5 Stufen). Altes Rad heißt jetzt Zufallsrad.
 - A7 Weitere Verbesserungen selbst kritisch recherchieren. Stand: laufend.
-- A8 Modularer Aufbau wie Split; andere Sprachen ohne Codeänderung. Stand: neu → in Arbeit (Sprachdateien).
+- A8 Modularer Aufbau wie Split; andere Sprachen ohne Codeänderung. Stand: teilweise: Texte erledigt 78ee2b6 (751 Schlüssel, Test texte.test.ts); Inhalte (Quizfragen, Rätsel, Glücksrad-Alphabet) sind noch deutsch und brauchen je Sprache eigene Datendateien.
 - A9 Design separat festgelegt, strikt nach den Split-Entscheidungen; Bildschirm effizient nutzen. Stand: neu.
 - A10 Startseite: klare, angeheftete Menüleiste (Fasan-Symbol, „Spiele“, Freunde, Profil, Einstellungen). Stand: Gegenvorschlag 04.12. (Reiter unten auf dem Handy, siehe docs/recherche/2026-12-04-…); Entwürfe zur Wahl.
-- A11 Vorschaltseite für alle Spiele homogen; Beschreibung nur beim ersten Öffnen groß, sonst auf der Vorschaltseite. Stand: neu.
+- A11 Vorschaltseite für alle Spiele homogen; Beschreibung nur beim ersten Öffnen groß, sonst auf der Vorschaltseite. Stand: Entwurf V1/V2 vorgelegt (https://claude.ai/artifact/PGPkqDHyCPg8T1fzeLZvj2), wartet auf Freigabe.
 - A12 Anleitungs-Animation hochwertig, Text-Hervorhebung ruhig statt hektisch. Stand: neu.
-- A13 Alle Texte in Sprachdateien. Stand: neu.
+- A13 Alle Texte in Sprachdateien. Stand: erledigt 78ee2b6, Beleg: tests/texte.test.ts (kein Text in .svelte), proben/restsprache.py (Pseudosprache: kein unübersetzter Text auf allen 42 Bildschirmen). Englisch: Gerüst, 750 Texte offen.
 - A14 Scrollbarkeit sichtbar (Ausblenden am Rand). Stand: neu (Maske statt Unschärfe, Begründung in der Recherche).
-- A15 Scrollen mit hochwertigem Federwiderstand. Stand: neu (nativ zulassen statt nachbauen).
+- A15 Scrollen mit hochwertigem Federwiderstand. Stand: geprüft: Federn ist im Spielrahmen (overscroll contain) und auf der Startseite bereits nativ an; nur Spielflächen sperren es bewusst. Kein Nachbau.
 - A16 Hochwertige Animation beim Warten auf Eingabe. Stand: neu (Regel A2 aus Split: kein Dauerpulsieren, ein Impuls, dann stehendes Zeichen).
 - A17 Platzhalter für Chat, Einladungen usw. Stand: neu („Kommt später“, deaktiviert mit Grund).
-- A18 Design darf in keiner Sprache zerfallen. Stand: neu (Test mit langer Pseudosprache).
-- A19 Spieleliste ist zu lang; bessere Lösung. Stand: neu → Entwürfe.
+- A18 Design darf in keiner Sprache zerfallen. Stand: teilweise: Pseudosprache (+40 %) ohne waagerechten Überlauf auf Start, Quiz, Glücksrad und allen Startbildschirmen der Spiele; Umbruchregeln global. Offen: Schriften nur „latin“ (für Polnisch, Türkisch u. a. fehlt latin-ext), Prüfung tiefer Spielzustände.
+- A19 Spieleliste ist zu lang; bessere Lösung. Stand: Entwürfe S1/S2/S3 vorgelegt, wartet auf Freigabe.
+- A21 Profil nicht doppelt (Avatar oben genügt), unten nur Spiele, Freunde, Ranglisten (Nutzer 13:21). Stand: in Entwürfen umgesetzt.
 - A20 Vorschläge des Nutzers kritisch prüfen, Gegenvorschläge mit Recherche. Stand: Regel, gilt dauerhaft (CLAUDE.md).
