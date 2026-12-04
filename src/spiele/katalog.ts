@@ -33,7 +33,7 @@ export const SPIELE: SpielEintrag[] = [
   { id: 'farbwort', name: 'Farbwort-Test', kurz: 'Die Schriftfarbe tippen, nicht das Wort.', anleitung: ['Ein Farbwort steht in einer anderen Farbe da, zum Beispiel „ROT“ in Blau.', 'Tippe die Farbe der Schrift, nicht das Wort.', 'Tasten 1–4 gehen auch.', 'Das Spiel braucht Farbsehen.'],
     spieler: '1', kategorie: 'reaktion',
     farben: ['#D55E00', '#0072B2'], form: 'quadrat', laden: () => import('./farbwort/Ansicht.svelte') },
-  { id: 'timing', name: 'Timing', kurz: 'Genau zwei Sekunden abpassen.', anleitung: ['Tippe einmal: eine unsichtbare Uhr läuft.', 'Zähle innerlich zwei Sekunden und tippe wieder.', 'Gemessen wird, wie weit du von 2,00 s entfernt bist.'],
+  { id: 'timing', name: 'Timing', kurz: 'Eine Zeit genau abpassen, ohne Uhr.', anleitung: ['Wähle oben die Zielzeit: 0,5 bis 10 Sekunden.', 'Tippe einmal: eine unsichtbare Uhr läuft.', 'Zähle innerlich und tippe wieder, wenn die Zeit um ist.', 'Gemessen wird, wie weit du daneben liegst. Jede Zielzeit hat ihre eigene Bilanz.'],
     spieler: '1', kategorie: 'reaktion',
     farben: ['#56B4E9', '#C2410C'], form: 'balken', laden: () => import('./timing/Ansicht.svelte') },
   { id: 'ziele', name: 'Ziele antippen', kurz: 'Kreise so schnell wie möglich treffen.', anleitung: ['Kreise erscheinen nacheinander an wechselnden Stellen.', 'Tippe jeden so schnell wie möglich an.', 'Gemessen wird die mittlere Zeit je Treffer.'],

@@ -1,22 +1,21 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-<!-- Fasan Spiele – Timing: Erst tippen startet eine unsichtbare Uhr, zweites Tippen stoppt sie. Ziel: genau 2,00 s. Die Uhr ist während
+<!-- Fasan Spiele – Timing: Erst tippen startet eine unsichtbare Uhr, zweites Tippen stoppt sie. Ziel: die gewählte Zeit. Die Uhr ist während
      des Laufens versteckt. Wert = Abweichung in Millisekunden. -->
 <script lang="ts">
-  let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
-  const ZIEL = 2000;
+  let { fertig, ziel = 2000 }: { fertig: (w: number | null | undefined) => void; ziel?: number } = $props();
   let t0 = 0, zustand: 'bereit' | 'laeuft' | 'fertig' = $state('bereit'), gemessen = $state(0);
   function tippen(ts: number) {
     if (zustand === 'bereit') { t0 = ts; zustand = 'laeuft'; return; }
     if (zustand === 'laeuft') {
       gemessen = ts - t0; zustand = 'fertig';
-      setTimeout(() => fertig(Math.round(Math.abs(gemessen - ZIEL))), 1200);
+      setTimeout(() => fertig(Math.round(Math.abs(gemessen - ziel))), 1200);
     }
   }
 </script>
 
 <button class="flaeche" class:laeuft={zustand === 'laeuft'} onpointerdown={(e) => tippen(e.timeStamp)}
   onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tippen(e.timeStamp); } }}>
-  <span aria-live="polite">{zustand === 'bereit' ? 'Tippen zum Starten' : zustand === 'laeuft' ? 'Nach 2 Sekunden wieder tippen' : `${(gemessen / 1000).toFixed(2)} s`}</span>
+  <span aria-live="polite">{zustand === 'bereit' ? 'Tippen zum Starten' : zustand === 'laeuft' ? `Nach ${(ziel / 1000).toLocaleString('de-DE')} s wieder tippen` : `${(gemessen / 1000).toFixed(2)} s (${gemessen >= ziel ? '+' : '−'}${Math.round(Math.abs(gemessen - ziel))} ms)`}</span>
 </button>
 
 <style>

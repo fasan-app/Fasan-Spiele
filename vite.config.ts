@@ -4,6 +4,10 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { execSync } from 'node:child_process';
+
+const paket = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+const commit = (process.env.GITHUB_SHA ?? (() => { try { return execSync('git rev-parse HEAD').toString(); } catch { return 'lokal'; } })()).trim().slice(0, 7);
 
 /// Schreibt dist/sw-dateien.json: alle Dateien des Baus (ohne Quellkarten) und eine Version aus ihren Prüfsummen.
 function swListe() {
@@ -25,6 +29,7 @@ function swListe() {
 export default defineConfig({
   base: process.env.FASAN_BASE ?? '/Fasan-Spiele/',
   plugins: [svelte(), swListe()],
+  define: { __VERSION__: JSON.stringify(paket.version), __COMMIT__: JSON.stringify(commit), __GEBAUT__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
   build: { target: 'es2022', sourcemap: true },
   test: { environment: 'node', include: ['tests/**/*.test.ts'] },
 });
