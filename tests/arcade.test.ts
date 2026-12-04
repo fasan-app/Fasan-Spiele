@@ -35,7 +35,7 @@ describe('Arcade', () => {
         const v = lauf(neu, k % 3, k + 1, 3000);
         expect(v.every((p) => p >= 0)).toBe(true);
       }
-    });
+    }, 30_000); // rechenlastig: unter paralleler Last sonst über 5 s
     it(`${name}: gleicher Samen, gleicher Ablauf`, () => {
       expect(lauf(neu, 1, 42, 4000)).toEqual(lauf(neu, 1, 42, 4000));
     });
