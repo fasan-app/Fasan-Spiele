@@ -41,6 +41,10 @@ export const GESELLSCHAFT: Frage[] = [
     ['Mehr Jugendliche wurden dorthin vermittelt', 'Deutlich weniger Jugendliche wurden dorthin vermittelt', 'Die Programme wurden wegen geringer Wirkung eingestellt', 'Die Teilnehmer brachen die Programme häufiger ab'], 1,
     'Grund: Polizei und Justiz können Jugendliche seltener dorthin verweisen. Beides gehört zum ehrlichen Bild: Der Konsum Jugendlicher stieg nicht, aber ein Weg, sie früh zu erreichen, wird seltener genutzt.',
     S('Bundesfamilienministerium zum 2. EKOCAN-Zwischenbericht', 'amtlich', 'https://www.bmbfsfj.bund.de/bmbfsfj/aktuelles/alle-meldungen/zweite-evaluation-zur-cannabis-teillegalisierung-veroeffentlicht-282842')),
+  Q('vitamin-c', 'gesundheit', 'Schützt täglich eingenommenes Vitamin C im Alltag vor Erkältungen? Was ergab ein Cochrane-Review mit über 11.000 Teilnehmenden?',
+    ['Ja, Erkältungen werden etwa halbiert', 'Nein, aber sie dauern etwas kürzer', 'Ja, aber erst ab einem Gramm am Tag', 'Nein, es verlängert Erkältungen sogar'], 1,
+    'Kein Einfluss darauf, wie oft man sich erkältet. Erkältungen dauerten bei Erwachsenen etwa 8 % kürzer, bei Kindern 14 %. Nur unter extremer Belastung, etwa bei Marathonläufern oder Soldaten in der Kälte, halbierte sich das Risiko.',
+    S('Hemilä & Chalker (2013), Cochrane Review CD000980', 'studie', 'https://www.cochrane.org/CD000980/vitamin-c-preventing-and-treating-common-cold')),
   // ── Gesellschaft ──
   Q('paygap', 'gesellschaft', 'Wie viel weniger verdienten Frauen 2025 in Deutschland pro Stunde als Männer – bei gleicher Tätigkeit, Qualifikation und Erwerbsbiografie?',
     ['Etwa 1 %', 'Etwa 6 %', 'Etwa 11 %', 'Etwa 16 %'], 1,

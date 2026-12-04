@@ -19,4 +19,8 @@ export const UMWELT: Frage[] = [
     ['Windkraftanlagen', 'Glasscheiben', 'Straßenverkehr', 'Stromleitungen'], 1,
     'Geschätzt bis zu 115 Millionen Vögel pro Jahr sterben an Glas, an Windrädern etwa 100.000. Viel geteilte Beiträge mit höheren Windrad-Zahlen prüfte CORRECTIV: unbelegt. Trotzdem zählt der Standort, etwa für den seltenen Rotmilan.',
     S('NABU: Vogelgefahr Windenergieanlagen; CORRECTIV-Faktencheck 2019', 'faktencheck', 'https://www.nabu.de/natur-und-artenwissen/voegel/gefahren-fuer-voegel/100000-tote-voegel-durch-windraeder')),
+  Q('insekten', 'umwelt', 'Um wie viel sank die Masse fliegender Insekten in 63 deutschen Schutzgebieten von 1989 bis 2016?',
+    ['Um etwa 25 %', 'Um etwa 50 %', 'Um etwa 76 %', 'Um etwa 95 %'], 2,
+    'Im Hochsommer waren es sogar 82 %. Gemessen hat der Entomologische Verein Krefeld mit immer gleichen Fallen – in Schutzgebieten, nicht auf Äckern. Wetter, Landnutzung und Lebensraum erklärten den Rückgang nicht vollständig. Viele Vögel und Wildpflanzen hängen von Insekten ab.',
+    S('Hallmann u. a. (2017), PLOS ONE', 'studie', 'https://pubmed.ncbi.nlm.nih.gov/29045418/'), true),
 ];
