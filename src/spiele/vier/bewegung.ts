@@ -5,7 +5,7 @@
 // länger im Mittelspiel – wie in einem Schachprogramm-Patent beschrieben, das Bedenkzeit zufällig streckt, um menschlich zu wirken.
 import { REIHEN } from './regeln';
 
-const START = 36 - 40; // Mitte des schwebenden Steins über dem Brett (Brett ist um 40 nach unten versetzt)
+const START = 0 - 40; // Mitte des schwebenden Steins über dem Brett (Brett ist um 40 nach unten versetzt)
 export const hoehe = (reihe: number) => (REIHEN - 1 - reihe) * 100 + 50 - START;
 
 /// Dauer bis zum ersten Aufprall in ms.

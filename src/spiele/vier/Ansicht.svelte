@@ -22,6 +22,8 @@
   let denkt = $state(false);
   let zeiger = $state(3);
   let schweben = $state<number | null>(null);
+  let haelt = false;
+  let gewaehlt = $state(2);
   let wackeln = $state(-1);
   let bilanz: Record<string, [number, number, number]> = $state({});
   let letzteStufe = $state(2);
@@ -35,25 +37,36 @@
   const strom = Strom.frisch();
   let computerSpalte = $state<number | null>(null);
   let wartet: ReturnType<typeof setTimeout>[] = [];
-  let anfrageZeit = 0, mindest = 0;
+  let anfrageZeit = 0, mindest = 0, wandern: ReturnType<typeof setTimeout> | undefined;
+  /// Während der Computer überlegt, wandert sein Stein ruhig über benachbarte Spalten – wie eine Hand, die abwägt.
+  function wandere(id: number) {
+    wandern = setTimeout(() => {
+      if (id !== anfrage || computerSpalte === null) return;
+      const r = strom.bruch(), schritt = r < 0.4 ? -1 : r < 0.8 ? 1 : 0;
+      computerSpalte = Math.max(0, Math.min(SPALTEN - 1, computerSpalte + schritt));
+      wandere(id);
+    }, 450 + strom.bruch() * 500);
+  }
   worker.onmessage = (e: MessageEvent<{ id: number; zug: number }>) => {
     if (e.data.id !== anfrage || !kette) return;
     const id = e.data.id, zug = e.data.zug;
     const rest = Math.max(0, mindest - (performance.now() - anfrageZeit));
     wartet.push(setTimeout(() => {
       if (id !== anfrage) return;
-      computerSpalte = zug; // Stein gleitet über die Spalte
-      wartet.push(setTimeout(() => { if (id !== anfrage) return; denkt = false; computerSpalte = null; ziehen(zug, true); }, 260));
+      clearTimeout(wandern);
+      const weg = Math.abs((computerSpalte ?? zug) - zug);
+      computerSpalte = zug; // Stein gleitet über die gewählte Spalte, verharrt kurz, fällt
+      wartet.push(setTimeout(() => { if (id !== anfrage) return; denkt = false; computerSpalte = null; ziehen(zug, true); }, 220 + weg * 90 + 180));
     }, rest));
   };
-  onDestroy(() => wartet.forEach(clearTimeout));
+  onDestroy(() => { wartet.forEach(clearTimeout); clearTimeout(wandern); });
   onDestroy(() => worker.terminate());
 
   const ids = (m: Modus) => (m.art === 'computer' ? (m.du === 0 ? ['du', 'computer'] : ['computer', 'du']) : ['rot', 'blau']);
 
   void (async () => {
     bilanz = (await lesen<typeof bilanz>('bilanz/vier')) ?? {};
-    letzteStufe = (await lesen<number>('vier/stufe')) ?? 2;
+    letzteStufe = (await lesen<number>('vier/stufe')) ?? 2; gewaehlt = letzteStufe;
     const g = await lesen<{ modus: Modus; daten: ReturnType<Zugkette<VierZustand, number>['export']> }>(SPEICHER);
     if (g) {
       try {
@@ -88,7 +101,10 @@
     mindest = gelandet + bedenkzeit(vierRegeln.zuege(z).length, z.zuege, strom.bruch());
     anfrageZeit = performance.now();
     computerSpalte = null;
-    worker.postMessage({ zustand: $state.snapshot(kette.zustand), stufe: modus.stufe, id: ++anfrage });
+    const id = ++anfrage;
+    // erst wenn dein Stein liegt, nimmt der Computer seinen Stein auf – über der Spalte, in die du gespielt hast
+    wartet.push(setTimeout(() => { if (id !== anfrage) return; computerSpalte = letzte?.zug ?? 3; wandere(id); }, gelandet + 120));
+    worker.postMessage({ zustand: $state.snapshot(kette.zustand), stufe: modus.stufe, id });
   }
 
   function ziehen(spalte: number, vomComputer = false) {
@@ -159,10 +175,10 @@
   <div class="wahl">
     <section class="karte">
       <h2>Gegen den Computer</h2>
-      <div class="stufen" role="group" aria-label="Stufe wählen">
+      <div class="stufen" role="radiogroup" aria-label="Stufe wählen">
         {#each [1, 2, 3, 4, 5] as s (s)}
           {@const b = bilanz[String(s)]}
-          <button class="stufe" class:vorschlag={s === letzteStufe} onclick={() => neu({ art: 'computer', stufe: s, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (Math.random() < 0.5 ? 0 : 1) })}>
+          <button class="stufe" role="radio" aria-checked={gewaehlt === s} onclick={() => (gewaehlt = s)}>
             <strong>{s}</strong><span>{STUFEN[s]}</span>
             {#if b}<small class="leise zahl">{b[0]}:{b[2]}{b[1] ? ` · ${b[1]} remis` : ''}</small>{/if}
           </button>
@@ -174,6 +190,7 @@
           <button role="radio" aria-checked={beginn === b} class="chip" onclick={() => (beginn = b as typeof beginn)}>{t}</button>
         {/each}
       </div>
+      <button class="knopf start" onclick={() => neu({ art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (strom.bruch() < 0.5 ? 0 : 1) })}>Partie starten · Stufe {gewaehlt}</button>
       <p class="leise klein">Der Computer sieht nur das Brett und spielt nie mit versteckten Vorteilen.</p>
     </section>
     <section class="karte">
@@ -187,17 +204,17 @@
       {#if !ende && !denkt}<span class="punkt" style:background={farbe(zustand.amZug)}></span>{/if}{text}
     </p>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <svg viewBox="0 0 700 640" class="brett" role="grid" aria-label="Spielbrett, Pfeiltasten wählen die Spalte, Eingabe lässt den Stein fallen" tabindex="0"
+    <svg viewBox="0 -40 700 680" class="brett" role="grid" aria-label="Spielbrett, Pfeiltasten wählen die Spalte, Eingabe lässt den Stein fallen" tabindex="0"
       onkeydown={tasten}
-      onpointermove={(e) => { if (e.pointerType === 'mouse') schweben = spalteAus(e); }}
-      onpointerleave={() => (schweben = null)}
-      onpointerup={(e) => { const c = spalteAus(e); zeiger = c; ziehen(c); }}>
-      {#if !ende && !denkt && schweben !== null}
-        <circle cx={schweben * 100 + 50} cy="36" r="30" fill={farbe(zustand.amZug)} opacity="0.5" />
-      {/if}
-      {#if denkt && computerSpalte !== null}
-        <circle class="gleiten" style:transform="translateX({computerSpalte * 100}px)" cx="50" cy="36" r="30" fill={farbe(zustand.amZug)} />
-      {/if}
+      onpointerdown={(e) => { if (ende || denkt) return; haelt = true; (e.currentTarget as Element).setPointerCapture(e.pointerId); schweben = spalteAus(e); }}
+      onpointermove={(e) => { if (haelt || e.pointerType === 'mouse') { const c = spalteAus(e); if (c !== schweben && haelt) melde('tick'); schweben = c; } }}
+      onpointerleave={() => { if (!haelt) schweben = null; }}
+      onpointercancel={() => { haelt = false; schweben = null; }}
+      onpointerup={(e) => { if (!haelt) return; haelt = false; const c = spalteAus(e); zeiger = c; if (e.pointerType !== 'mouse') schweben = null; ziehen(c); }}>
+      <!-- schwebender Stein: bleibt als Element bestehen, damit er gleitet statt zu springen -->
+      <circle class="gleiten" cx="50" cy="0" r="34" fill={farbe(zustand.amZug)}
+        style:transform="translateX({(denkt ? (computerSpalte ?? 3) : (schweben ?? zeiger)) * 100}px)"
+        style:opacity={(denkt && computerSpalte !== null) || (!denkt && !ende && schweben !== null) ? 1 : 0} />
       <g transform="translate(0 40)">
         <defs>
           <mask id="loecher">
@@ -217,6 +234,9 @@
           </g>
         {/each}
         <rect width="700" height="600" rx="28" fill="var(--brett)" mask="url(#loecher)" />
+        {#if !ende && (denkt ? computerSpalte !== null : schweben !== null)}
+          <rect class="spalte" x={(denkt ? computerSpalte! : schweben!) * 100 + 4} y="4" width="92" height="592" rx="20" fill={farbe(zustand.amZug)} opacity="0.16" />
+        {/if}
         <rect x={zeiger * 100 + 4} y="4" width="92" height="592" rx="20" fill="none" stroke="var(--akzent)" stroke-width="4" class="zeiger" />
       </g>
     </svg>
@@ -237,7 +257,8 @@
   .stufe { min-height: 76px; border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
   .stufe strong { font-size: 22px; }
-  .stufe.vorschlag { border-color: var(--akzent); }
+  .stufe[aria-checked='true'] { border-color: var(--akzent); background: var(--flaeche); box-shadow: 0 0 0 2px var(--akzent) inset; }
+  .start { width: 100%; margin-top: var(--a3); min-height: 56px; font-size: 17px; }
   .beginn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--a3); }
   .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
   .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
@@ -245,11 +266,12 @@
   .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); flex: 1; }
   .status { font-size: 18px; font-weight: 600; margin: 0; min-height: 28px; display: flex; align-items: center; gap: var(--a2); }
   .punkt { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
-  .brett { width: min(100%, calc((100dvh - 220px) * 700 / 640), 720px); height: auto; touch-action: manipulation; cursor: pointer; outline: none; }
+  .brett { width: min(100%, calc((100dvh - 220px) * 700 / 680), 720px); height: auto; touch-action: manipulation; cursor: pointer; outline: none; }
   .brett:focus-visible .zeiger { stroke-width: 6; }
   .zeiger { opacity: 0; }
   .brett:focus-visible .zeiger { opacity: 1; }
-  .gleiten { transition: transform 240ms cubic-bezier(.3,.7,.3,1); }
+  .gleiten { transition: transform 220ms cubic-bezier(.3,.7,.3,1), opacity 160ms; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .25)); }
+  .spalte { transition: x 160ms; pointer-events: none; }
   .wackeln { animation: wackeln 0.3s; }
   @keyframes wackeln { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   .leiste { display: flex; flex-wrap: wrap; gap: var(--a2); align-items: center; justify-content: center; }
