@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – ein Versuch der Reaktionszeit. Wartet zufällig 1,5–4 s, schlägt dann um; gemessen wird vom ersten Bild-Takt
      nach dem Umschlagen bis zum Zeitstempel des Antippens (pointerdown). Zu früh zählt als daneben. Taste: Leertaste oder Eingabe. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   let { fertig }: { fertig: (w: number | null) => void } = $props();
@@ -20,7 +21,7 @@
 
 <button class="flaeche {zustand}" onpointerdown={(e) => tippen(e.timeStamp)}
   onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tippen(e.timeStamp); } }}>
-  <span aria-live="assertive">{zustand === 'warten' ? 'Warten …' : zustand === 'jetzt' ? 'Jetzt!' : 'Zu früh'}</span>
+  <span aria-live="assertive">{t(zustand === 'warten' ? 'reaktion.warten' : zustand === 'jetzt' ? 'reaktion.jetzt' : 'gruen.zuFrueh')}</span>
 </button>
 
 <style>

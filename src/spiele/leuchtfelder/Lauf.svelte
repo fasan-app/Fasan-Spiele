@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Leuchtfelder (Blockspanne, angelehnt an den Corsi-Test): Felder leuchten nacheinander auf, danach in derselben
      Reihenfolge antippen. Start mit 3; richtig → eins mehr; zweimal falsch bei gleicher Länge → Ende. Wert = längste Folge. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { melde } from '../../ui/rueckmeldung';
@@ -10,31 +11,31 @@
   let laenge = $state(3), folge: number[] = [], leucht = $state(-1), eingabe: number[] = $state([]);
   let phase: 'zeigen' | 'eingeben' | 'rueck' = $state('zeigen'), richtig = $state(false), blitz = $state(-1);
   let beste = 0, fehlerHier = 0;
-  const t: ReturnType<typeof setTimeout>[] = [];
-  onDestroy(() => t.forEach(clearTimeout));
+  const uhren: ReturnType<typeof setTimeout>[] = [];
+  onDestroy(() => uhren.forEach(clearTimeout));
   function runde() {
     folge = [];
     while (folge.length < laenge) { const f = st.zahl(9); if (f !== folge[folge.length - 1]) folge.push(f); }
     eingabe = []; phase = 'zeigen';
-    folge.forEach((f, i) => { t.push(setTimeout(() => (leucht = f), 700 + i * 900)); t.push(setTimeout(() => (leucht = -1), 700 + i * 900 + 600)); });
-    t.push(setTimeout(() => (phase = 'eingeben'), 700 + laenge * 900));
+    folge.forEach((f, i) => { uhren.push(setTimeout(() => (leucht = f), 700 + i * 900)); uhren.push(setTimeout(() => (leucht = -1), 700 + i * 900 + 600)); });
+    uhren.push(setTimeout(() => (phase = 'eingeben'), 700 + laenge * 900));
   }
   runde();
   function tippe(f: number) {
     if (phase !== 'eingeben') return;
-    eingabe.push(f); blitz = f; melde('tick'); t.push(setTimeout(() => (blitz = -1), 180));
+    eingabe.push(f); blitz = f; melde('tick'); uhren.push(setTimeout(() => (blitz = -1), 180));
     const k = eingabe.length - 1;
     if (eingabe[k] !== folge[k] || eingabe.length === folge.length) {
       richtig = eingabe.length === folge.length && eingabe.every((v, i) => v === folge[i]);
       phase = 'rueck';
       if (richtig) { beste = laenge; laenge++; fehlerHier = 0; } else fehlerHier++;
-      t.push(setTimeout(() => { if (fehlerHier >= 2 || laenge > 12) fertig(beste || null); else runde(); }, 1000));
+      uhren.push(setTimeout(() => { if (fehlerHier >= 2 || laenge > 12) fertig(beste || null); else runde(); }, 1000));
     }
   }
 </script>
 
 <div class="feld">
-  <p class="leise" aria-live="polite">{phase === 'zeigen' ? `Merken: ${laenge} Felder` : phase === 'eingeben' ? 'Jetzt antippen' : richtig ? 'Richtig' : 'Leider falsch'}</p>
+  <p class="leise" aria-live="polite">{phase === 'zeigen' ? t('leuchtfelder.merken', laenge) : phase === 'eingeben' ? t('leuchtfelder.jetzt') : richtig ? t('quiz.richtig') : t('leuchtfelder.falsch')}</p>
   <div class="gitter">
     {#each Array(9) as _, f (f)}
       <button class="block" class:an={leucht === f || blitz === f} disabled={phase !== 'eingeben'} aria-label="Feld {f + 1}" onclick={() => tippe(f)}></button>

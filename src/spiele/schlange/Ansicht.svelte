@@ -4,6 +4,7 @@
      (nicht erst beim Loslassen), mehrere Richtungen hintereinander werden gemerkt. Pfeile/WASD, Steuerkreuz auf Touch-Geräten.
      Pausiert im Hintergrund. Einstellungen: Tempo, offener Rand, Größe. -->
 <script lang="ts">
+  import { t, type Schluessel } from '../../texte';
   import { onDestroy } from 'svelte';
   import { bytesToHex } from '@noble/hashes/utils.js';
   import { zufallsBytes } from '../../kern/zufall';
@@ -108,38 +109,38 @@
 <svelte:window onkeydown={(e) => { const r = TASTEN[e.key]; if (r !== undefined) { e.preventDefault(); richtung(r); } else if (e.key === ' ') { e.preventDefault(); if (laeuft) pause(); else los(); } }}
   onresize={() => zeichne(1)} />
 <div class="spiel">
-  <div class="kopf zahl"><span>Äpfel <strong>{s.punkte}</strong></span><span class="leise">Bestes {beste}</span></div>
+  <div class="kopf zahl"><span>{t('schlange.aepfel')} <strong>{s.punkte}</strong></span><span class="leise">{t('bloecke.bestes', beste)}</span></div>
   <div class="buehne">
-    <canvas bind:this={canvas} class="feld" aria-label="Spielfeld der Schlange"
+    <canvas bind:this={canvas} class="feld" aria-label={t('schlange.spielfeldDerSchlange')}
       onpointerdown={(e) => { aktiv = true; x0 = e.clientX; y0 = e.clientY; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }}
       onpointermove={wischen}
       onpointerup={() => { aktiv = false; if (!laeuft) los(); }}
       onpointercancel={() => (aktiv = false)}></canvas>
     {#if !laeuft}
       <div class="decke">
-        <p>{s.ende ? `Vorbei – ${s.punkte} Äpfel` : s.punkte ? 'Pause' : 'Wischen, Pfeiltaste oder Los'}</p>
-        <button class="knopf" onclick={los}>{s.ende ? 'Noch einmal' : 'Los'}</button>
+        <p>{s.ende ? t('schlange.vorbei', s.punkte) : s.punkte ? t('allg.pause') : t('schlange.start')}</p>
+        <button class="knopf" onclick={los}>{t(s.ende ? 'vier.nochEinmal' : 'schlange.los')}</button>
         {#if !s.punkte || s.ende}
-          <div class="wahl" role="radiogroup" aria-label="Tempo">
-            {#each ['Gemütlich', 'Normal', 'Flott'] as t, i (t)}<button role="radio" aria-checked={wahl.tempo === i} class="chip" onclick={() => setze({ tempo: i })}>{t}</button>{/each}
+          <div class="wahl" role="radiogroup" aria-label={t('buehne.tempo')}>
+            {#each ['arcade.opt.gemuetlich', 'arcade.opt.normal', 'schlange.flott'] as k, i (k)}<button role="radio" aria-checked={wahl.tempo === i} class="chip" onclick={() => setze({ tempo: i })}>{t(k as Schluessel)}</button>{/each}
           </div>
-          <div class="wahl" role="radiogroup" aria-label="Rand">
-            <button role="radio" aria-checked={!wahl.durch} class="chip" onclick={() => setze({ durch: false })}>Wand</button>
-            <button role="radio" aria-checked={wahl.durch} class="chip" onclick={() => setze({ durch: true })}>Offener Rand</button>
+          <div class="wahl" role="radiogroup" aria-label={t('schlange.rand')}>
+            <button role="radio" aria-checked={!wahl.durch} class="chip" onclick={() => setze({ durch: false })}>{t('schlange.wand')}</button>
+            <button role="radio" aria-checked={wahl.durch} class="chip" onclick={() => setze({ durch: true })}>{t('schlange.offenerRand')}</button>
           </div>
-          <div class="wahl" role="radiogroup" aria-label="Größe">
-            {#each [[13, 'Klein'], [17, 'Mittel'], [23, 'Groß']] as [g, t] (g)}<button role="radio" aria-checked={wahl.groesse === g} class="chip" onclick={() => setze({ groesse: g as number })}>{t}</button>{/each}
+          <div class="wahl" role="radiogroup" aria-label={t('bloecke.groesse')}>
+            {#each [[13, 'bloecke.klein'], [17, 'buehne.mittel'], [23, 'bloecke.gross']] as [g, k] (g)}<button role="radio" aria-checked={wahl.groesse === g} class="chip" onclick={() => setze({ groesse: g as number })}>{t(k as Schluessel)}</button>{/each}
           </div>
         {/if}
       </div>
     {/if}
   </div>
-  <div class="kreuz" aria-label="Steuerkreuz">
-    <button class="t hoch" aria-label="Hoch" onpointerdown={() => richtung(0)}>▲</button>
-    <button class="t links" aria-label="Links" onpointerdown={() => richtung(3)}>◀</button>
-    <button class="t pause" aria-label={laeuft ? 'Pause' : 'Los'} onpointerdown={() => (laeuft ? pause() : los())}>{laeuft ? 'Ⅱ' : '▶'}</button>
-    <button class="t rechts" aria-label="Rechts" onpointerdown={() => richtung(1)}>▶</button>
-    <button class="t runter" aria-label="Runter" onpointerdown={() => richtung(2)}>▼</button>
+  <div class="kreuz" aria-label={t('schlange.steuerkreuz')}>
+    <button class="t hoch" aria-label={t('schlange.hoch')} onpointerdown={() => richtung(0)}>▲</button>
+    <button class="t links" aria-label={t('schlange.links')} onpointerdown={() => richtung(3)}>◀</button>
+    <button class="t pause" aria-label={t(laeuft ? 'allg.pause' : 'schlange.los')} onpointerdown={() => (laeuft ? pause() : los())}>{laeuft ? 'Ⅱ' : '▶'}</button>
+    <button class="t rechts" aria-label={t('schlange.rechts')} onpointerdown={() => richtung(1)}>▶</button>
+    <button class="t runter" aria-label={t('schlange.runter')} onpointerdown={() => richtung(2)}>▼</button>
   </div>
 </div>
 

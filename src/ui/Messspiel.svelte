@@ -6,7 +6,7 @@
   import type { Snippet } from 'svelte';
   import { bilanz, ergebnisse, geraetKennung, median, speichern, type Art, type Ergebnis, type Massstab } from '../kern/messung';
   import { melde, tonBereit } from './rueckmeldung';
-  import { t } from '../texte';
+  import { einheit, format, t } from '../texte';
 
   let { spiel, massstab, versuche = 5, anleitung, aufgabe }: {
     spiel: string; massstab: Massstab; versuche?: number; anleitung: string;
@@ -26,7 +26,7 @@
 
   const b = $derived(bilanz(liste, geraet, massstab));
   const hatVortest = $derived(liste.some((e) => e.geraet === geraet && e.art === 'vortest'));
-  const fmt = (v: number | null) => (v === null ? '–' : `${v.toFixed(massstab.nachkomma ?? 0)} ${massstab.einheit}`);
+  const fmt = (v: number | null) => (v === null ? '–' : `${format(Number(v.toFixed(massstab.nachkomma ?? 0)))} ${einheit(massstab.einheit)}`);
 
   function starten(a: Art) { tonBereit(); art = a; werte = []; fehler = 0; versuch = 0; phase = 'laeuft'; }
   /// wert: Zahl = Messwert, null = daneben, undefined = richtig ohne Messwert (z. B. bei Rot nicht getippt)

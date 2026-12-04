@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Wort raten: Buchstaben tippen; jeder Fehlversuch nimmt einem Ballon die Luft (statt Galgen). 8 Fehlversuche frei.
      Tastatur geht auch. Allein oder zu zweit: der andere denkt sich ein Wort aus. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { Strom } from '../../kern/zufall';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
@@ -29,26 +30,26 @@
 <div class="spiel">
   {#if eingabe}
     <div class="karte eigen">
-      <p>Denk dir ein Wort aus (nur Buchstaben). Die anderen schauen weg.</p>
-      <input type="password" autocomplete="off" bind:value={eigenes} maxlength="20" aria-label="Geheimes Wort" />
-      <button class="knopf" disabled={!/^[A-Za-zÄÖÜäöü]{3,20}$/.test(eigenes)} onclick={() => neu(eigenes.toUpperCase())}>Raten lassen</button>
-      <button class="knopf leise" onclick={() => (eingabe = false)}>Abbrechen</button>
+      <p>{t('wortraten.denkDirEinWort')}</p>
+      <input type="password" autocomplete="off" bind:value={eigenes} maxlength="20" aria-label={t('wortraten.geheimesWort')} />
+      <button class="knopf" disabled={!/^[A-Za-zÄÖÜäöü]{3,20}$/.test(eigenes)} onclick={() => neu(eigenes.toUpperCase())}>{t('wortraten.ratenLassen')}</button>
+      <button class="knopf leise" onclick={() => (eingabe = false)}>{t('allg.abbrechen')}</button>
     </div>
   {:else}
-    <svg viewBox="0 0 120 120" class="ballon" aria-label="Noch {LEBEN - fehler} Fehlversuche">
+    <svg viewBox="0 0 120 120" class="ballon" aria-label={t('wortraten.noch', LEBEN - fehler)}>
       <line x1="60" y1={60 - (LEBEN - fehler) + 12 + (LEBEN - fehler) * 4.5} x2="60" y2="118" stroke="var(--leise)" stroke-width="2" />
       <ellipse cx="60" cy={60 - (LEBEN - fehler)} rx={10 + (LEBEN - fehler) * 4} ry={12 + (LEBEN - fehler) * 4.5} fill="var(--akzent)" opacity={verloren ? 0.3 : 1} style="transition: all var(--dauer)" />
     </svg>
     <p class="wort" aria-live="polite">{#each [...wort] as b, i (i)}<span class="b">{geraten.includes(b) || verloren ? b : ''}</span>{/each}</p>
-    <p class="status">{gewonnen ? 'Richtig!' : verloren ? `Schade – es war ${wort}.` : `Noch ${LEBEN - fehler} Fehlversuche`}{serie > 1 ? ` · ${serie} in Folge` : ''}</p>
+    <p class="status">{gewonnen ? t('wortraten.richtig') : verloren ? t('wortraten.schade', wort) : t('wortraten.noch', LEBEN - fehler)}{serie > 1 ? ` · ${t('wortraten.folge', serie)}` : ''}</p>
     <div class="tasten">
       {#each ABC as b (b)}<button class="taste" disabled={geraten.includes(b) || gewonnen || verloren} class:treffer={geraten.includes(b) && wort.includes(b)} onclick={() => rate(b)}>{b}</button>{/each}
     </div>
     <div class="leiste">
-      <button class="knopf" class:leise={!gewonnen && !verloren} onclick={() => neu()}>Neues Wort</button>
-      <button class="knopf leise" onclick={() => (eingabe = true)}>Wort für andere</button>
+      <button class="knopf" class:leise={!gewonnen && !verloren} onclick={() => neu()}>{t('wortraten.neuesWort')}</button>
+      <button class="knopf leise" onclick={() => (eingabe = true)}>{t('wortraten.wortFuerAndere')}</button>
     </div>
-    {#if beste}<p class="leise">Beste Serie {beste}</p>{/if}
+    {#if beste}<p class="leise">{t('wortraten.serie', beste)}</p>{/if}
   {/if}
 </div>
 

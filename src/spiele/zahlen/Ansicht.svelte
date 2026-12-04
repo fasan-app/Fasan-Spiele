@@ -1,10 +1,11 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <script lang="ts">
+  import { t } from '../../texte';
   import Messspiel from '../../ui/Messspiel.svelte';
   import Lauf from './Lauf.svelte';
 </script>
 
-<Messspiel spiel="zahlen" massstab={{ einheit: 'Ziffern', besser: 'groesser' }} versuche={1}
-  anleitung="Ziffern erscheinen nacheinander. Gib sie danach in derselben Reihenfolge ein. Jede richtige Runde wird um eine Ziffer länger.">
+<Messspiel spiel="zahlen" massstab={{ einheit: 'ziffern', besser: 'groesser' }} versuche={1}
+  anleitung={t('mess.zahlen.anleitung')}>
   {#snippet aufgabe(fertig)}<Lauf {fertig} />{/snippet}
 </Messspiel>

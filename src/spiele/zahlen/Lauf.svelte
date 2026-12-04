@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Zahlen merken (Zahlenspanne): Ziffern erscheinen einzeln (1 je Sekunde), danach in derselben Reihenfolge eingeben.
      Start mit 3 Ziffern; richtig → eine mehr; zweimal falsch bei derselben Länge → Ende. Wert = längste richtige Folge. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { melde } from '../../ui/rueckmeldung';
@@ -43,15 +44,15 @@
 
 <svelte:window onkeydown={taste} />
 <div class="feld">
-  <p class="leise">{laenge} Ziffern</p>
+  <p class="leise">{t('zahlen.ziffern', laenge)}</p>
   <div class="anzeige zahl" aria-live="assertive">
     {#if phase === 'zeigen'}{zeige >= 0 ? folge[zeige] : ''}
-    {:else if phase === 'rueck'}<span class={richtig ? 'gut' : 'schlecht'}>{richtig ? 'Richtig' : folge.join(' ')}</span>
+    {:else if phase === 'rueck'}<span class={richtig ? 'gut' : 'schlecht'}>{richtig ? t('quiz.richtig') : folge.join(' ')}</span>
     {:else}{eingabe.join(' ') || '…'}{/if}
   </div>
-  <div class="tasten" aria-label="Ziffern">
+  <div class="tasten" aria-label={t('zahlen.ziffern')}>
     {#each [1, 2, 3, 4, 5, 6, 7, 8, 9] as z (z)}<button class="taste" disabled={phase !== 'eingeben'} onclick={() => tippe(z)}>{z}</button>{/each}
-    <button class="taste leise" disabled={phase !== 'eingeben' || !eingabe.length} onclick={() => eingabe.pop()} aria-label="Löschen">⌫</button>
+    <button class="taste leise" disabled={phase !== 'eingeben' || !eingabe.length} onclick={() => eingabe.pop()} aria-label={t('zahlen.loeschen')}>⌫</button>
     <button class="taste" disabled={phase !== 'eingeben'} onclick={() => tippe(0)}>0</button>
   </div>
 </div>

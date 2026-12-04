@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Fasan Spiele – Bühne: Lieder. Nur gemeinfreie Melodien (Volkslieder, Komponisten vor 1929), selbst als Notentext gesetzt.
 // Tonnamen deutsch: H = h, „is“ erhöht, „es“/„s“ erniedrigt. Längen siehe noten.ts (lesen). MPL-2.0
+import { t, type Schluessel } from '../../texte';
 import { lesen, type Lied } from './noten';
 
 const lied = (id: string, name: string, herkunft: string, bpm: number, takt: number, text: string): Lied =>
-  ({ id, name, herkunft, bpm, takt, melodie: lesen(text) });
+  ({ id, get name() { return t(`lied.${id}` as Schluessel) || name; }, get herkunft() { return t(`lied.${id}.herkunft` as Schluessel) || herkunft; }, bpm, takt, melodie: lesen(text) });
 
 export const LIEDER: Lied[] = [
   lied('entchen', 'Alle meine Entchen', 'Volkslied', 92, 2,

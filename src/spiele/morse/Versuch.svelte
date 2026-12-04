@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Morsen lernen: Ein Zeichen wird als Punkte und Striche gezeigt und als Ton gespielt. Den passenden Buchstaben aus
      vier wählen. Anfangs nur häufige Buchstaben. Wert = Zeit bis zur richtigen Antwort. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { untrack } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { spieleTon } from '../../ui/rueckmeldung';
@@ -24,8 +25,8 @@
 
 <svelte:window onkeydown={(e) => { const b = e.key.toUpperCase(); if (wahl.includes(b)) antworte(b); }} />
 <div class="feld">
-  <p class="zeichen" aria-label="Morsezeichen">{#each MORSE[ziel]! as z, i (i)}<span class={z === '.' ? 'punkt' : 'strich'}></span>{/each}</p>
-  <button class="knopf leise" onclick={abspielen}>Noch einmal hören</button>
+  <p class="zeichen" aria-label={t('morse.morsezeichen')}>{#each MORSE[ziel]! as z, i (i)}<span class={z === '.' ? 'punkt' : 'strich'}></span>{/each}</p>
+  <button class="knopf leise" onclick={abspielen}>{t('morse.nochEinmalHoeren')}</button>
   <div class="wahl">
     {#each wahl as b (b)}<button class="antwort" class:falsch={falsch === b} class:richtig={!!falsch && b === ziel} onclick={() => antworte(b)}>{b}</button>{/each}
   </div>

@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Würfelfigur in Schrägansicht (isometrisch). Verdeckte Flächen werden weggelassen, von hinten nach vorn gezeichnet.
      „vorn“ = links unten sichtbare Seite, „rechts“ = rechts unten (passend zu ansicht() in figuren.ts). -->
 <script lang="ts">
+  import { t } from '../../texte';
   import type { Figur, P } from './figuren';
   let { figur, farbe = '#3B82F6', seiten = false, groesse = 150 }: { figur: Figur; farbe?: string; seiten?: boolean; groesse?: number } = $props();
   const C = Math.cos(Math.PI / 6), S = 0.5;
@@ -34,7 +35,7 @@
     <polygon points={f.pkt} fill={farbe} style:filter="brightness({TOENE[f.ton]})" stroke="rgb(0 0 0 / .55)" stroke-width="0.04" stroke-linejoin="round" />
   {/each}
   {#if seiten}
-    <text x={box.x + 0.15} y={box.y + box.h - 0.15} font-size="0.42" fill="currentColor" font-weight="700">↙ vorn</text>
-    <text x={box.x + box.w - 0.15} y={box.y + box.h - 0.15} font-size="0.42" fill="currentColor" font-weight="700" text-anchor="end">rechts ↘</text>
+    <text x={box.x + 0.15} y={box.y + box.h - 0.15} font-size="0.42" fill="currentColor" font-weight="700">{t('raumblick.vorn')}</text>
+    <text x={box.x + box.w - 0.15} y={box.y + box.h - 0.15} font-size="0.42" fill="currentColor" font-weight="700" text-anchor="end">{t('raumblick.rechts')}</text>
   {/if}
 </svg>

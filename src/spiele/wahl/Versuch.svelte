@@ -2,18 +2,19 @@
 <!-- Fasan Spiele – Wahlreaktion: Ein Pfeil zeigt nach links oder rechts. Die passende Hälfte antippen (oder Pfeiltaste). Falsche Seite
      oder zu früh = daneben. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
   const st = Strom.frisch();
   const rechts = st.bruch() < 0.5;
   let zeig = $state(false), falsch = $state(false), t0 = 0, gemeldet = false;
-  const t = setTimeout(() => { zeig = true; requestAnimationFrame((ts) => { t0 = ts; }); }, 1000 + st.bruch() * 1800);
-  onDestroy(() => clearTimeout(t));
+  const uhr = setTimeout(() => { zeig = true; requestAnimationFrame((ts) => { t0 = ts; }); }, 1000 + st.bruch() * 1800);
+  onDestroy(() => clearTimeout(uhr));
   function wahl(r: boolean, ts: number) {
     if (gemeldet) return;
     gemeldet = true;
-    if (!zeig || !t0 || r !== rechts) { clearTimeout(t); falsch = true; setTimeout(() => fertig(null), 700); return; }
+    if (!zeig || !t0 || r !== rechts) { clearTimeout(uhr); falsch = true; setTimeout(() => fertig(null), 700); return; }
     fertig(Math.round(ts - t0));
   }
   function taste(e: KeyboardEvent) {
@@ -23,10 +24,10 @@
 
 <svelte:window onkeydown={taste} />
 <div class="feld">
-  <button class="seite" aria-label="Links" onpointerdown={(e) => wahl(false, e.timeStamp)}></button>
-  <button class="seite" aria-label="Rechts" onpointerdown={(e) => wahl(true, e.timeStamp)}></button>
+  <button class="seite" aria-label={t('schlange.links')} onpointerdown={(e) => wahl(false, e.timeStamp)}></button>
+  <button class="seite" aria-label={t('schlange.rechts')} onpointerdown={(e) => wahl(true, e.timeStamp)}></button>
   <div class="mitte" aria-live="assertive">
-    {#if falsch}<span class="text">Daneben</span>{:else if zeig}<span class="pfeil">{rechts ? '→' : '←'}</span>{:else}<span class="text leise">Warten …</span>{/if}
+    {#if falsch}<span class="text">{t('buehne.daneben')}</span>{:else if zeig}<span class="pfeil">{rechts ? '→' : '←'}</span>{:else}<span class="text leise">{t('gruen.warten')}</span>{/if}
   </div>
 </div>
 

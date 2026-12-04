@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Ton-Folge: Vier Felder leuchten mit eigenem Ton auf. Die Folge wird jede Runde um eins länger; nachspielen.
      Ein Fehler beendet die Messung. Wert = längste richtig nachgespielte Folge. Geht auch ohne Ton (Licht und Lage reichen). -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { spieleTon, melde } from '../../ui/rueckmeldung';
@@ -12,29 +13,29 @@
   const st = Strom.frisch();
   const folge: number[] = [st.zahl(4), st.zahl(4)];
   let an = $state(-1), phase: 'zeigen' | 'eingeben' | 'aus' = $state('zeigen'), pos = 0, laenge = $state(0);
-  const t: ReturnType<typeof setTimeout>[] = [];
-  onDestroy(() => t.forEach(clearTimeout));
+  const uhren: ReturnType<typeof setTimeout>[] = [];
+  onDestroy(() => uhren.forEach(clearTimeout));
   function zeige() {
     folge.push(st.zahl(4)); laenge = folge.length; pos = 0; phase = 'zeigen';
     const takt = Math.max(380, 700 - folge.length * 20);
     folge.forEach((f, i) => {
-      t.push(setTimeout(() => { an = f; spieleTon(FELDER[f]!.f, Math.min(TON, takt / 1000 * 0.8)); }, 600 + i * takt));
-      t.push(setTimeout(() => (an = -1), 600 + i * takt + takt * 0.7));
+      uhren.push(setTimeout(() => { an = f; spieleTon(FELDER[f]!.f, Math.min(TON, takt / 1000 * 0.8)); }, 600 + i * takt));
+      uhren.push(setTimeout(() => (an = -1), 600 + i * takt + takt * 0.7));
     });
-    t.push(setTimeout(() => (phase = 'eingeben'), 600 + folge.length * takt));
+    uhren.push(setTimeout(() => (phase = 'eingeben'), 600 + folge.length * takt));
   }
   zeige();
   function tippe(f: number) {
     if (phase !== 'eingeben') return;
-    an = f; spieleTon(FELDER[f]!.f, TON); t.push(setTimeout(() => (an = -1), 250));
-    if (f !== folge[pos]) { phase = 'aus'; melde('falsch'); t.push(setTimeout(() => fertig(folge.length - 1 >= 1 ? folge.length - 1 : null), 900)); return; }
+    an = f; spieleTon(FELDER[f]!.f, TON); uhren.push(setTimeout(() => (an = -1), 250));
+    if (f !== folge[pos]) { phase = 'aus'; melde('falsch'); uhren.push(setTimeout(() => fertig(folge.length - 1 >= 1 ? folge.length - 1 : null), 900)); return; }
     pos++;
-    if (pos === folge.length) { phase = 'aus'; t.push(setTimeout(zeige, 700)); }
+    if (pos === folge.length) { phase = 'aus'; uhren.push(setTimeout(zeige, 700)); }
   }
 </script>
 
 <div class="feld">
-  <p class="leise" aria-live="polite">{phase === 'zeigen' ? `Hör zu: ${laenge} Töne` : phase === 'eingeben' ? 'Nachspielen' : '…'}</p>
+  <p class="leise" aria-live="polite">{phase === 'zeigen' ? t('tonfolge.hoer', laenge) : phase === 'eingeben' ? t('tonfolge.nach') : '…'}</p>
   <div class="kreis">
     {#each FELDER as feld, i (i)}
       <button class="teil t{i}" class:an={an === i} style:--c={feld.c} aria-label="Feld {i + 1}" disabled={phase !== 'eingeben'} onpointerdown={() => tippe(i)}></button>

@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Schiebepuzzle. Tipp auf einen Stein in Reihe/Spalte der Lücke schiebt; Pfeiltasten bewegen den Stein in die Lücke. -->
 <script lang="ts">
+  import { t, tn } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { geschafft, rekord, zeitText, type Rekord } from '../../kern/rekorde';
@@ -41,9 +42,9 @@
 
 <svelte:window onkeydown={taste} />
 <div class="raetsel">
-  <p class="status zahl" aria-live="polite">{fertig ? `Geschafft: ${s.zuege} Züge in ${zeitText(jetzt)}` : `${s.zuege} Züge · ${zeitText(jetzt)}`}</p>
-  <div class="wahl" role="radiogroup" aria-label="Größe">
-    {#each [[3, '3×3 (8er)'], [4, '4×4 (15er)'], [5, '5×5 (24er)']] as [g, t] (g)}<button role="radio" aria-checked={groesse === g} class="chip" onclick={() => waehle(g as number)}>{t}</button>{/each}
+  <p class="status zahl" aria-live="polite">{fertig ? t('schiebe.geschafft', s.zuege, zeitText(jetzt)) : `${tn('allg.zuege', s.zuege)} · ${zeitText(jetzt)}`}</p>
+  <div class="wahl" role="radiogroup" aria-label={t('bloecke.groesse')}>
+    {#each [3, 4, 5] as g (g)}<button role="radio" aria-checked={groesse === g} class="chip" onclick={() => waehle(g)}>{t('schiebe.groesse', g, g * g - 1)}</button>{/each}
   </div>
   <div class="brett" style:--n={N}>
     {#each Array(N * N - 1) as _, k (k)}
@@ -53,8 +54,8 @@
     {/each}
   </div>
   <div class="leiste">
-    <button class="knopf" class:leise={!fertig} onclick={() => { s = neu(0); fertig = false; start = 0; jetzt = 0; }}>Neu mischen</button>
-    {#if rek?.geloest}<span class="leise zahl">{rek.geloest} gelöst · beste {rek.besteZuege} Züge, {zeitText(rek.besteZeit ?? 0)}</span>{/if}
+    <button class="knopf" class:leise={!fertig} onclick={() => { s = neu(0); fertig = false; start = 0; jetzt = 0; }}>{t('schiebe.neuMischen')}</button>
+    {#if rek?.geloest}<span class="leise zahl">{t('raetsel.rekord', rek.geloest, rek.besteZuege ?? 0)}, {zeitText(rek.besteZeit ?? 0)}</span>{/if}
   </div>
 </div>
 

@@ -2,10 +2,11 @@
 <!-- Fasan Spiele – Heiße Kartoffel: Ein Handy geht reihum. Wer es hält, löst eine kleine Aufgabe (Tippe das Zeichen) und gibt
      weiter. Die Zündschnur ist verdeckt (8–25 s, Krypto-Zufall); wer das Handy beim Platzen hält, bekommt einen Punkt Minus. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { melde, tonBereit, spieleTon } from '../../ui/rueckmeldung';
   import { zufallsBytes } from '../../kern/zufall';
   const ZEICHEN = ['●', '■', '▲', '◆'];
-  let anzahl = $state(4), namen: string[] = $state(['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4']);
+  let anzahl = $state(4), namen: string[] = $state([1, 2, 3, 4].map((n) => t('gr.spieler', n)));
   let minus: number[] = $state([]), dran = $state(0), aufgabe = $state(0), phase: 'wahl' | 'laeuft' | 'geplatzt' = $state('wahl');
   let ende = 0, ticker = 0;
   // gleichverteilt ohne Schieflage: Werte oberhalb des größten Vielfachen von n verwerfen
@@ -34,23 +35,23 @@
 
 {#if phase === 'wahl'}
   <div class="wahl">
-    <label class="zeile">Mitspieler: <strong>{anzahl}</strong>
-      <input type="range" min="2" max="8" bind:value={anzahl} oninput={() => { while (namen.length < anzahl) namen.push(`Spieler ${namen.length + 1}`); }} /></label>
-    <div class="namen">{#each Array(anzahl) as _, i (i)}<input aria-label="Name {i + 1}" bind:value={namen[i]} maxlength="16" />{/each}</div>
-    <p class="leise">Setzt euch im Kreis. Wer das Handy hat, tippt das gezeigte Zeichen und reicht es weiter. Niemand weiß, wann es platzt.</p>
-    <button class="knopf gross" onclick={start}>Los</button>
+    <label class="zeile">{t('kartoffel.mitspieler')} <strong>{anzahl}</strong>
+      <input type="range" min="2" max="8" bind:value={anzahl} oninput={() => { while (namen.length < anzahl) namen.push(t('gr.spieler', namen.length + 1)); }} /></label>
+    <div class="namen">{#each Array(anzahl) as _, i (i)}<input aria-label={t('kartoffel.name', i + 1)} bind:value={namen[i]} maxlength="16" />{/each}</div>
+    <p class="leise">{t('kartoffel.setztEuchImKreis')}</p>
+    <button class="knopf gross" onclick={start}>{t('arcade.los')}</button>
   </div>
 {:else}
   <div class="feld spielflaeche" class:geplatzt={phase === 'geplatzt'}>
     {#if phase === 'laeuft'}
       <p class="dran">{namen[dran]}</p>
-      <p class="leise">Tippe <span class="ziel">{ZEICHEN[aufgabe]}</span> und gib weiter</p>
+      <p class="leise">{t('kartoffel.tippe')} <span class="ziel">{ZEICHEN[aufgabe]}</span> {t('kartoffel.undGibWeiter')}</p>
       <div class="tasten">{#each ZEICHEN as z, k (z)}<button onpointerdown={(e) => { e.preventDefault(); weiter(k); }} aria-label="Zeichen {k + 1}">{z}</button>{/each}</div>
     {:else}
-      <p class="boom">Geplatzt!</p>
-      <p class="dran">bei {namen[dran]}</p>
+      <p class="boom">{t('kartoffel.geplatzt')}</p>
+      <p class="dran">{t('kartoffel.bei', namen[dran]!)}</p>
       <ol class="stand">{#each namen as n, i (i)}<li>{n}: {minus[i] ? `−${minus[i]}` : '0'}</li>{/each}</ol>
-      <div class="reihe"><button class="knopf" onclick={runde}>Nächste Runde</button><button class="knopf leise" onclick={() => (phase = 'wahl')}>Ende</button></div>
+      <div class="reihe"><button class="knopf" onclick={runde}>{t('quiz.naechsteRunde')}</button><button class="knopf leise" onclick={() => (phase = 'wahl')}>{t('kartoffel.ende')}</button></div>
     {/if}
   </div>
 {/if}

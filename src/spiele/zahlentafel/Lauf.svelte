@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Zahlentafel (nach Art der Schulte-Tabelle): Zahlen 1 bis 25 liegen gemischt; so schnell wie möglich der Reihe nach
      antippen. Wert = Zeit in Sekunden; falsche Tipps zählen mit und kosten nichts außer Zeit. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { untrack } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { melde } from '../../ui/rueckmeldung';
@@ -19,7 +20,7 @@
 </script>
 
 <div class="feld">
-  <p class="leise">Tippe {naechste <= ANZ ? naechste : '–'}</p>
+  <p class="leise">{t('zahlentafel.tippe', naechste <= ANZ ? naechste : '–')}</p>
   <div class="tafel" style:grid-template-columns="repeat({N}, 1fr)">
     {#each zahlen as z (z)}
       <button class="zelle zahl" class:weg={z < naechste} class:falsch={falsch === z} onpointerdown={() => tippe(z)}>{z}</button>

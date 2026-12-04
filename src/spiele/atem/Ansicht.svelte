@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Atem-Kreis: Ein Kreis gibt langsames Atmen vor (Standard 6 Atemzüge je Minute: 5 s ein, 5 s aus). Kein Wettbewerb,
      keine Wertung, nur gezählte Minuten. Ehrlich: Langsames Atmen senkt kurzfristig den Blutdruck; Wirkung auf Angst eher klein. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { anhaengen, lesen } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
@@ -37,27 +38,27 @@
 
 <div class="atem">
   {#if !laeuft}
-    <p class="anleitung">Atme mit dem Kreis: ein, wenn er wächst, aus, wenn er kleiner wird. Setz dich bequem hin.</p>
-    <div class="reihe" role="radiogroup" aria-label="Takt">
+    <p class="anleitung">{t('atem.atmeMitDemKreis')}</p>
+    <div class="reihe" role="radiogroup" aria-label={t('atem.takt')}>
       {#each TAKTE as [e, a], i (i)}
-        <button role="radio" aria-checked={takt === i} class="option" onclick={() => (takt = i)}>{e} s ein · {a} s aus</button>
+        <button role="radio" aria-checked={takt === i} class="option" onclick={() => (takt = i)}>{t('atem.takt', e, a)}</button>
       {/each}
     </div>
-    <div class="reihe" role="radiogroup" aria-label="Dauer">
+    <div class="reihe" role="radiogroup" aria-label={t('atem.dauer')}>
       {#each [1, 3, 5, 10] as m (m)}
-        <button role="radio" aria-checked={minuten === m} class="option" onclick={() => (minuten = m)}>{m} min</button>
+        <button role="radio" aria-checked={minuten === m} class="option" onclick={() => (minuten = m)}>{t('zeit.minuten', m)}</button>
       {/each}
     </div>
-    <button class="knopf" onclick={start}>Beginnen</button>
-    {#if gesamt}<p class="leise">Bisher {gesamt} Minuten geatmet.</p>{/if}
-    <p class="leise klein">Langsames Atmen kann kurzfristig beruhigen und den Blutdruck senken. Es ersetzt keine Behandlung.</p>
+    <button class="knopf" onclick={start}>{t('atem.beginnen')}</button>
+    {#if gesamt}<p class="leise">{t('atem.bisher', gesamt)}</p>{/if}
+    <p class="leise klein">{t('atem.langsamesAtmenKannKurzfristig')}</p>
   {:else}
     <div class="buehne" aria-live="polite">
       <div class="kreis" class:gross={ein} style:transition-duration={einst.weniger ? '0ms' : `${dauer}ms`}></div>
-      <p class="wort">{ein ? 'Einatmen' : 'Ausatmen'}</p>
+      <p class="wort">{t(ein ? 'atem.ein' : 'atem.aus')}</p>
     </div>
     <p class="leise zahl">{Math.floor(rest / 60)}:{String(rest % 60).padStart(2, '0')}</p>
-    <button class="knopf leise" onclick={() => stop()}>Beenden</button>
+    <button class="knopf leise" onclick={() => stop()}>{t('atem.beenden')}</button>
   {/if}
 </div>
 

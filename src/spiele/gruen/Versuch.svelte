@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Nur bei Grün (Go/No-Go): Nach zufälliger Wartezeit erscheint ein Kreis. Grün (Kreis) → so schnell wie möglich tippen.
      Rot (Quadrat) → nicht tippen, 1 s aushalten. Farbe und Form unterscheiden sich, damit es auch ohne Farbsehen geht. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
@@ -9,25 +10,25 @@
   const los = st.bruch() < 0.7;
   let zeig = $state(false), falsch = $state(false), t0 = 0, gemeldet = false;
   let aus: ReturnType<typeof setTimeout> | undefined;
-  const t = setTimeout(() => {
+  const uhr = setTimeout(() => {
     zeig = true;
     requestAnimationFrame((ts) => { t0 = ts; });
     if (!los) aus = setTimeout(() => melden(undefined), 1000);
   }, 1200 + st.bruch() * 2000);
-  onDestroy(() => { clearTimeout(t); clearTimeout(aus); });
+  onDestroy(() => { clearTimeout(uhr); clearTimeout(aus); });
   function melden(w: number | null | undefined) { if (gemeldet) return; gemeldet = true; fertig(w); }
   function tippen(ts: number) {
     if (gemeldet) return;
-    if (!zeig || !los) { clearTimeout(t); clearTimeout(aus); falsch = true; gemeldet = true; setTimeout(() => fertig(null), 700); return; }
+    if (!zeig || !los) { clearTimeout(uhr); clearTimeout(aus); falsch = true; gemeldet = true; setTimeout(() => fertig(null), 700); return; }
     if (t0) melden(Math.round(ts - t0));
   }
 </script>
 
 <button class="feld" onpointerdown={(e) => tippen(e.timeStamp)}
   onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tippen(e.timeStamp); } }}>
-  {#if falsch}<span class="text">{zeig ? 'Bei Rot nicht tippen' : 'Zu früh'}</span>
-  {:else if zeig}<span class={los ? 'kreis' : 'quadrat'} aria-label={los ? 'Grün: tippen' : 'Rot: nicht tippen'}></span>
-  {:else}<span class="text leise">Warten …</span>{/if}
+  {#if falsch}<span class="text">{t(zeig ? 'gruen.beiRot' : 'gruen.zuFrueh')}</span>
+  {:else if zeig}<span class={los ? 'kreis' : 'quadrat'} aria-label={t(los ? 'geste.gruenTippen' : 'geste.rotNichtTippen')}></span>
+  {:else}<span class="text leise">{t('gruen.warten')}</span>{/if}
 </button>
 
 <style>

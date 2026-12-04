@@ -3,6 +3,7 @@
      Zugkette und wird sofort gespeichert; beim Wiederöffnen geht es an derselben Stelle weiter. Tippen, Klicken, Ziehen über die
      Spalten und Tastatur (Pfeile, Eingabe) gehen alle. -->
 <script lang="ts">
+  import { t, type Schluessel } from '../../texte';
   import { onDestroy } from 'svelte';
   import { fallDauer, fallWeg, bedenkzeit } from './bewegung';
   import { Strom } from '../../kern/zufall';
@@ -18,7 +19,7 @@
 
   type Modus = { art: 'computer'; stufe: number; du: number } | { art: 'zuzweit' };
   const SPEICHER = 'partie/vier/lokal';
-  const STUFEN = ['', 'Anfänger', 'Locker', 'Geübt', 'Stark', 'Meister'];
+  const stufeName = (s: number) => t(`ki.stufe${s}` as Schluessel);
 
   let kette = $state<Zugkette<VierZustand, number> | null>(null);
   let modus = $state<Modus | null>(null);
@@ -156,7 +157,7 @@
   async function vierStandbild() {
     if (!bild) return;
     const cv = document.createElement('canvas'); cv.width = 700; cv.height = 700;
-    zeichneVier(cv.getContext('2d')!, bild, stilFarben(), undefined, wieder !== null ? `Zug ${wieder} von ${wZuege.length}` : '');
+    zeichneVier(cv.getContext('2d')!, bild, stilFarben(), undefined, wieder !== null ? t('vier.zugVon', wieder, wZuege.length) : '');
     await standbild(cv, `fasan-vier-zug-${wieder ?? wZuege.length}`);
   }
   /// Video der ganzen Partie: jeder Stein fällt wie im Spiel, eine Leinwand außerhalb des Bildschirms wird aufgenommen.
@@ -167,13 +168,13 @@
     zeichneVier(c, vierRegeln.start(2), f);
     video = new VideoAufnahme(cv, 'fasan-vier-partie', () => (video = null));
     let n = 0, t0 = performance.now();
-    const schritt = (t: number) => {
+    const schritt = (jetzt: number) => {
       if (!video) return;
       const vorher = stand(n), zug = wZuege[n];
-      if (zug === undefined) { zeichneVier(c, vorher, f, undefined, 'Ende'); setTimeout(() => video?.stopp(), 1200); return; }
-      const nachher = vierRegeln.ziehe(vorher, zug), r = oberste(nachher, zug), d = fallDauer(r) * 1.55, u = Math.min(1, (t - t0) / d);
-      zeichneVier(c, nachher, f, { c: zug, r, dy: fallWeg(u, r), p: vorher.amZug }, `Zug ${n + 1} von ${wZuege.length}`);
-      if (t - t0 > d + 450) { n++; t0 = t; }
+      if (zug === undefined) { zeichneVier(c, vorher, f, undefined, t('vier.ende')); setTimeout(() => video?.stopp(), 1200); return; }
+      const nachher = vierRegeln.ziehe(vorher, zug), r = oberste(nachher, zug), d = fallDauer(r) * 1.55, u = Math.min(1, (jetzt - t0) / d);
+      zeichneVier(c, nachher, f, { c: zug, r, dy: fallWeg(u, r), p: vorher.amZug }, t('vier.zugVon', n + 1, wZuege.length));
+      if (jetzt - t0 > d + 450) { n++; t0 = jetzt; }
       requestAnimationFrame(schritt);
     };
     requestAnimationFrame(schritt);
@@ -191,15 +192,15 @@
   const linie = $derived(new Set((bild?.linie ?? []).map(([c, r]) => `${c},${r}`)));
   const text = $derived.by(() => {
     if (!zustand || !kette || !modus) return '';
-    if (wieder !== null) return `Wiederholung · Zug ${wieder} von ${wZuege.length}`;
+    if (wieder !== null) return `${t('vier.wiederholung')} · ${t('vier.zugVon', wieder, wZuege.length)}`;
     if (ende) {
-      if (!ende.sieger.length) return 'Unentschieden – das Brett ist voll.';
+      if (!ende.sieger.length) return t('vier.unentschieden');
       const w = kette.kopf.spieler[ende.sieger[0]!];
-      return w === 'du' ? 'Du hast gewonnen!' : w === 'computer' ? 'Der Computer hat gewonnen.' : `Spieler ${w === 'rot' ? 1 : 2} hat gewonnen!`;
+      return w === 'du' ? t('vier.duGewinnst') : w === 'computer' ? t('vier.computerGewinnt') : t('vier.spielerGewinnt', w === 'rot' ? 1 : 2);
     }
-    if (denkt) return 'Der Computer überlegt …';
+    if (denkt) return t('vier.ueberlegt');
     const w = kette.amZug;
-    return w === 'du' ? 'Du bist dran.' : w === 'rot' ? 'Spieler 1 ist dran.' : 'Spieler 2 ist dran.';
+    return w === 'du' ? t('vier.duDran') : t('vier.spielerDran', w === 'rot' ? 1 : 2);
   });
 
   /// Reihe des zuletzt in diese Spalte gefallenen Steins
@@ -226,28 +227,28 @@
 {#if !modus || !kette || !zustand}
   <div class="wahl">
     <section class="karte">
-      <h2>Gegen den Computer</h2>
-      <div class="stufen" role="radiogroup" aria-label="Stufe wählen">
+      <h2>{t('gr.modusComputer')}</h2>
+      <div class="stufen" role="radiogroup" aria-label={t('vier.stufeWaehlen')}>
         {#each [1, 2, 3, 4, 5] as s (s)}
           {@const b = bilanz[String(s)]}
           <button class="stufe" role="radio" aria-checked={gewaehlt === s} onclick={() => (gewaehlt = s)}>
-            <strong>{s}</strong><span>{STUFEN[s]}</span>
-            {#if b}<small class="leise zahl">{b[0]}:{b[2]}{b[1] ? ` · ${b[1]} remis` : ''}</small>{/if}
+            <strong>{s}</strong><span>{stufeName(s)}</span>
+            {#if b}<small class="leise zahl">{b[0]}:{b[2]}{b[1] ? ` · ${t('statistik.remis', b[1])}` : ''}</small>{/if}
           </button>
         {/each}
       </div>
-      <div class="beginn" role="radiogroup" aria-label="Wer beginnt">
-        <span class="leise">Wer beginnt?</span>
-        {#each [['ich', 'Ich'], ['computer', 'Computer'], ['zufall', 'Zufall']] as [b, t] (b)}
-          <button role="radio" aria-checked={beginn === b} class="chip" onclick={() => (beginn = b as typeof beginn)}>{t}</button>
+      <div class="beginn" role="radiogroup" aria-label={t('vier.werBeginnt2')}>
+        <span class="leise">{t('vier.werBeginnt')}</span>
+        {#each [['ich', 'vier.beginnIch'], ['computer', 'vier.beginnComputer'], ['zufall', 'vier.beginnZufall']] as [b, k] (b)}
+          <button role="radio" aria-checked={beginn === b} class="chip" onclick={() => (beginn = b as typeof beginn)}>{t(k as Schluessel)}</button>
         {/each}
       </div>
-      <button class="knopf start" onclick={() => neu({ art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (strom.bruch() < 0.5 ? 0 : 1) })}>Partie starten · Stufe {gewaehlt}</button>
-      <p class="leise klein">Der Computer sieht nur das Brett und spielt nie mit versteckten Vorteilen.</p>
+      <button class="knopf start" onclick={() => neu({ art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (strom.bruch() < 0.5 ? 0 : 1) })}>{t('gr.starten')} · {t('allg.stufe', gewaehlt)}</button>
+      <p class="leise klein">{t('vier.derComputerSiehtNur')}</p>
     </section>
     <section class="karte">
-      <h2>Zu zweit an diesem Gerät</h2>
-      <button class="knopf" onclick={() => neu({ art: 'zuzweit' })}>Partie starten</button>
+      <h2>{t('vier.zuZweitAnDiesem')}</h2>
+      <button class="knopf" onclick={() => neu({ art: 'zuzweit' })}>{t('gr.starten')}</button>
     </section>
   </div>
 {:else}
@@ -256,7 +257,7 @@
       {#if !ende && !denkt}<span class="punkt" style:background={farbe(zustand.amZug)}></span>{/if}{text}
     </p>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <svg viewBox="0 -40 700 680" class="brett" role="grid" aria-label="Spielbrett, Pfeiltasten wählen die Spalte, Eingabe lässt den Stein fallen" tabindex="0"
+    <svg viewBox="0 -40 700 680" class="brett" role="grid" aria-label={t('vier.spielbrettPfeiltastenWaehlenDie')} tabindex="0"
       onkeydown={tasten}
       onpointerdown={(e) => { if (ende || denkt || wieder !== null) return; haelt = true; (e.currentTarget as Element).setPointerCapture(e.pointerId); schweben = spalteAus(e); }}
       onpointermove={(e) => { if (haelt || e.pointerType === 'mouse') { const c = spalteAus(e); if (c !== schweben && haelt) melde('tick'); schweben = c; } }}
@@ -295,32 +296,32 @@
         <rect x={zeiger * 100 + 4} y="4" width="92" height="592" rx="20" fill="none" stroke="var(--akzent)" stroke-width="4" class="zeiger" />
       </g>
     </svg>
-    {#if gezeigt}<p class="karte hinweis" role="status"><strong>Trainer:</strong> {gezeigt.text}</p>{/if}
+    {#if gezeigt}<p class="karte hinweis" role="status"><strong>{t('vier.trainer')}</strong> {gezeigt.text}</p>{/if}
     {#if wieder !== null}
-      <div class="wsteuer" role="toolbar" aria-label="Wiederholung">
+      <div class="wsteuer" role="toolbar" aria-label={t('vier.wiederholung')}>
         <span class="leise zahl">Zug {wieder} von {wZuege.length}</span>
-        <input type="range" min="0" max={wZuege.length} value={wieder} aria-label="Zug wählen" oninput={(e) => { wiederLaeuft = false; wieder = Number((e.currentTarget as HTMLInputElement).value); }} />
+        <input type="range" min="0" max={wZuege.length} value={wieder} aria-label={t('vier.zugWaehlen')} oninput={(e) => { wiederLaeuft = false; wieder = Number((e.currentTarget as HTMLInputElement).value); }} />
         <div class="wknoepfe">
-          <button onclick={() => { wiederLaeuft = false; wieder = 0; }} aria-label="Zum Anfang">⏮</button>
-          <button onclick={() => { wiederLaeuft = false; wieder = Math.max(0, wieder! - 1); }} aria-label="Ein Zug zurück">◀︎</button>
-          <button class="haupt" onclick={() => { if (wieder! >= wZuege.length) wieder = 0; wiederLaeuft = !wiederLaeuft; }} aria-label={wiederLaeuft ? 'Anhalten' : 'Abspielen'}>{wiederLaeuft ? 'Ⅱ' : '▶'}</button>
-          <button onclick={() => { wiederLaeuft = false; wieder = Math.min(wZuege.length, wieder! + 1); }} aria-label="Ein Zug vor">▶︎</button>
-          <button onclick={() => { wiederLaeuft = false; wieder = wZuege.length; }} aria-label="Zum Ende">⏭</button>
-          <button onclick={vierStandbild} aria-label="Standbild speichern">📷</button>
-          <button onclick={vierVideo} aria-label={video ? 'Video beenden' : 'Partie als Video speichern'}>{video ? '■' : '🎬'}</button>
-          <button onclick={() => { wiederLaeuft = false; wieder = null; }} aria-label="Wiederholung schließen">✕</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = 0; }} aria-label={t('vier.zumAnfang')}>⏮</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = Math.max(0, wieder! - 1); }} aria-label={t('vier.einZugZurueck')}>◀︎</button>
+          <button class="haupt" onclick={() => { if (wieder! >= wZuege.length) wieder = 0; wiederLaeuft = !wiederLaeuft; }} aria-label={t(wiederLaeuft ? 'vier.anhalten' : 'vier.abspielen')}>{wiederLaeuft ? 'Ⅱ' : '▶'}</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = Math.min(wZuege.length, wieder! + 1); }} aria-label={t('vier.einZugVor')}>▶︎</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = wZuege.length; }} aria-label={t('vier.zumEnde')}>⏭</button>
+          <button onclick={vierStandbild} aria-label={t('arcade.standbildSpeichern')}>📷</button>
+          <button onclick={vierVideo} aria-label={t(video ? 'vier.videoAus' : 'vier.videoAn')}>{video ? '■' : '🎬'}</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = null; }} aria-label={t('arcade.wiederholungSchliessen')}>✕</button>
         </div>
       </div>
     {/if}
     <div class="leiste">
-      {#if menschDran && !ende}<button class="knopf leise" onclick={() => zustand && (gezeigt = tipp(zustand))}>Tipp</button>{/if}
-      <label class="trainer"><input type="checkbox" bind:checked={trainer} onchange={() => schreiben('vier/trainer', trainer)} /> Trainer</label>
-      {#if wieder === null && !denkt && wZuege.length}<button class="knopf leise" onclick={wiederholung}>Wiederholung</button>{/if}
+      {#if menschDran && !ende}<button class="knopf leise" onclick={() => zustand && (gezeigt = tipp(zustand))}>{t('vier.tipp')}</button>{/if}
+      <label class="trainer"><input type="checkbox" bind:checked={trainer} onchange={() => schreiben('vier/trainer', trainer)} /> {t('vier.trainer2')}</label>
+      {#if wieder === null && !denkt && wZuege.length}<button class="knopf leise" onclick={wiederholung}>{t('vier.wiederholung')}</button>{/if}
       {#if ende}
-        <button class="knopf" onclick={() => modus && neu(modus.art === 'computer' ? { ...modus, du: 1 - modus.du } : modus)}>Noch einmal</button>
+        <button class="knopf" onclick={() => modus && neu(modus.art === 'computer' ? { ...modus, du: 1 - modus.du } : modus)}>{t('vier.nochEinmal')}</button>
       {/if}
-      <button class="knopf leise" onclick={beenden}>{ende ? 'Andere Partie' : 'Aufgeben'}</button>
-      {#if modus.art === 'computer'}<span class="leise">Stufe {modus.stufe} · {STUFEN[modus.stufe]}</span>{/if}
+      <button class="knopf leise" onclick={beenden}>{t(ende ? 'vier.anderePartie' : 'vier.aufgeben')}</button>
+      {#if modus.art === 'computer'}<span class="leise">{t('allg.stufe', modus.stufe)} · {stufeName(modus.stufe)}</span>{/if}
     </div>
   </div>
 {/if}

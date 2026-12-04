@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Farben fluten. Farbknöpfe unten (mit Zeichen), Tasten 1–6, oder direkt ein Feld der gewünschten Farbe antippen. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { Strom } from '../../kern/zufall';
   import { geschafft, rekord, type Rekord } from '../../kern/rekorde';
   import { melde } from '../../ui/rueckmeldung';
@@ -8,7 +9,7 @@
   import { fertig, neu as neuBrett, verloren, waehle, type Fluten } from './regeln';
   import { lesen, schreiben } from '../../kern/speicher';
   const st = Strom.frisch();
-  const STUFEN = [{ n: 10, f: 4, t: 'Leicht' }, { n: 14, f: 6, t: 'Normal' }, { n: 18, f: 6, t: 'Groß' }, { n: 14, f: 6, t: 'Knapp', knapp: true }];
+  const STUFEN = [{ n: 10, f: 4, k: 'arcade.opt.leicht', knapp: false }, { n: 14, f: 6, k: 'arcade.opt.normal', knapp: false }, { n: 18, f: 6, k: 'bloecke.gross', knapp: false }, { n: 14, f: 6, k: 'fluten.knapp', knapp: true }] as const;
   let stufe = $state(1);
   const neu = (_?: unknown) => { const x = STUFEN[stufe]!, b = neuBrett(st, x.n, x.f); return x.knapp ? { ...b, erlaubt: b.erlaubt - 4 } : b; };
   let s: Fluten = $state(neuBrett(st)), rek: Rekord | null = $state(null), zeichen = $state(false);
@@ -25,23 +26,23 @@
 
 <svelte:window onkeydown={(e) => { const i = '123456'.indexOf(e.key); if (i >= 0) void farbe(i); }} />
 <div class="spiel">
-  <p class="status zahl" aria-live="polite">{fertig(s) ? `Geschafft in ${s.zuege} Zügen!` : verloren(s) ? 'Keine Züge mehr.' : `Züge ${s.zuege} von ${s.erlaubt}`}</p>
- <div class="stufen" role="radiogroup" aria-label="Stufe">
-    {#each STUFEN as x, i (i)}<button role="radio" aria-checked={stufe === i} class="chip" onclick={() => waehleStufe(i)}>{x.t}</button>{/each}
+  <p class="status zahl" aria-live="polite">{fertig(s) ? t('raetsel.geschafft', s.zuege) : verloren(s) ? t('fluten.keineZuege') : t('fluten.zuegeVon', s.zuege, s.erlaubt)}</p>
+ <div class="stufen" role="radiogroup" aria-label={t('buehne.stufe')}>
+    {#each STUFEN as x, i (i)}<button role="radio" aria-checked={stufe === i} class="chip" onclick={() => waehleStufe(i)}>{t(x.k)}</button>{/each}
   </div>
   <div class="brett" style:grid-template-columns="repeat({s.n}, 1fr)">
     {#each s.feld as f, i (i)}<button class="zelle" style:background={SPIELFARBEN[f]} tabindex="-1" aria-hidden="true" onclick={() => farbe(f)}>{zeichen ? ZEICHEN[f] : ''}</button>{/each}
   </div>
   <div class="wahl">
     {#each SPIELFARBEN.slice(0, s.farben) as c, i (i)}
-      <button class="farbe" style:background={c} aria-label="Farbe {i + 1} {ZEICHEN[i]}" disabled={i === s.feld[0]} onclick={() => farbe(i)}>{ZEICHEN[i]}</button>
+      <button class="farbe" style:background={c} aria-label={t('fluten.farbe', i + 1, ZEICHEN[i]!)} disabled={i === s.feld[0]} onclick={() => farbe(i)}>{ZEICHEN[i]}</button>
     {/each}
   </div>
   <div class="leiste">
-    <button class="knopf" class:leise={!fertig(s) && !verloren(s)} onclick={() => (s = neu())}>Neues Brett</button>
-    <label class="schalter"><input type="checkbox" bind:checked={zeichen} /> Zeichen im Brett</label>
+    <button class="knopf" class:leise={!fertig(s) && !verloren(s)} onclick={() => (s = neu())}>{t('fluten.neuesBrett')}</button>
+    <label class="schalter"><input type="checkbox" bind:checked={zeichen} /> {t('fluten.zeichenImBrett')}</label>
   </div>
-  {#if rek?.geloest}<p class="leise zahl">{rek.geloest} gelöst · bestes {rek.besteZuege} Züge</p>{/if}
+  {#if rek?.geloest}<p class="leise zahl">{t('raetsel.rekord', rek.geloest, rek.besteZuege ?? 0)}</p>{/if}
 </div>
 
 <style>

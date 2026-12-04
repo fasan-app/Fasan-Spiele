@@ -2,13 +2,12 @@
 <!-- Fasan Spiele – Einkaufsliste: 8 Dinge 20 s lang ansehen, danach aus 16 die richtigen wählen. Wert = Treffer minus falsche Wahl
      (mind. 0). Eigene Wortliste. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { melde } from '../../ui/rueckmeldung';
   let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
-  const DINGE = ['Äpfel', 'Brot', 'Butter', 'Käse', 'Milch', 'Eier', 'Reis', 'Nudeln', 'Tomaten', 'Gurke', 'Zwiebeln', 'Kartoffeln',
-    'Honig', 'Kaffee', 'Tee', 'Salz', 'Zucker', 'Mehl', 'Joghurt', 'Bananen', 'Birnen', 'Möhren', 'Paprika', 'Senf', 'Essig', 'Öl',
-    'Linsen', 'Bohnen', 'Haferflocken', 'Zitronen', 'Knoblauch', 'Pfeffer', 'Seife', 'Kerzen', 'Servietten', 'Brezeln'];
+  const DINGE = t('einkauf.dinge').split(', ');
   const st = Strom.frisch();
   const alle = st.mische(DINGE).slice(0, 16);
   const liste = alle.slice(0, 8);
@@ -22,15 +21,15 @@
 
 <div class="feld">
   {#if phase === 'merken'}
-    <p class="leise">Merk dir die Liste · noch {rest} s</p>
+    <p class="leise">{t('einkauf.merken', rest)}</p>
     <ul class="liste">{#each liste as d (d)}<li>{d}</li>{/each}</ul>
-    <button class="knopf leise" onclick={() => { clearInterval(uhr); phase = 'waehlen'; }}>Ich habe sie</button>
+    <button class="knopf leise" onclick={() => { clearInterval(uhr); phase = 'waehlen'; }}>{t('einkauf.ichHabeSie')}</button>
   {:else}
-    <p class="leise">Was stand auf der Liste? ({gewaehlt.length} gewählt)</p>
+    <p class="leise">{t('einkauf.frage', gewaehlt.length)}</p>
     <div class="wahl">
       {#each auswahl as d (d)}<button class="ding" aria-pressed={gewaehlt.includes(d)} onclick={() => umschalten(d)}>{d}</button>{/each}
     </div>
-    <button class="knopf" disabled={!gewaehlt.length} onclick={ok}>Fertig</button>
+    <button class="knopf" disabled={!gewaehlt.length} onclick={ok}>{t('allg.fertig')}</button>
   {/if}
 </div>
 

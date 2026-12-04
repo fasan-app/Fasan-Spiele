@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Minensuche. Tippen deckt auf; langes Drücken, Rechtsklick oder der Markier-Schalter setzt eine Fahne. Tipp auf eine
      Zahl mit passenden Fahnen deckt die Nachbarn auf. Drei Größen. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { geschafft, rekord, zeitText, type Rekord } from '../../kern/rekorde';
@@ -59,13 +60,13 @@
 
 <div class="raetsel">
   <div class="kopf zahl" aria-live="polite">
-    <span>Minen {s.anzahl - fahnen}</span><span>{zeitText(jetzt)}</span>
-    <span class="ende">{s.ende === 'gewonnen' ? 'Geschafft!' : s.ende === 'verloren' ? 'Mine getroffen' : ''}</span>
+    <span>{t('minen.anzahl', s.anzahl - fahnen)}</span><span>{zeitText(jetzt)}</span>
+    <span class="ende">{s.ende === 'gewonnen' ? t('minen.geschafft') : s.ende === 'verloren' ? t('minen.getroffen') : ''}</span>
   </div>
   <div class="brett" role="grid" tabindex="-1" style:grid-template-columns="repeat({s.b}, 1fr)" style:max-width="min({s.b * 44}px, calc((100dvh - 250px) * {s.b / s.h}))" oncontextmenu={(e) => e.preventDefault()}>
     {#each s.offen as offen, i (i)}
       {@const z = offen && !s.mine[i] ? zahl(s, i) : 0}
-      <button class="feld" class:offen class:mine={offen && s.mine[i]} aria-label={offen ? (s.mine[i] ? 'Mine' : z ? String(z) : 'leer') : s.markiert[i] ? 'Fahne' : 'verdeckt'}
+      <button class="feld" class:offen class:mine={offen && s.mine[i]} aria-label={offen ? (s.mine[i] ? t('minen.mine') : z ? String(z) : t('minen.leer')) : s.markiert[i] ? t('minen.fahne') : t('minen.verdeckt')}
         style:color={FARBE[z]} onpointerdown={(e) => runter(i, e)} onpointerup={() => hoch(i)} onpointerleave={() => clearTimeout(halte)}
         oncontextmenu={(e) => kontext(i, e)}
         onkeydown={(e) => { if (e.key === 'f' || e.key === 'F') fahne(i); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe(i); } }}>
@@ -74,13 +75,13 @@
     {/each}
   </div>
   <div class="leiste">
-    <label class="schalter"><input type="checkbox" bind:checked={modusFahne} /> Markieren</label>
+    <label class="schalter"><input type="checkbox" bind:checked={modusFahne} /> {t('minen.markieren')}</label>
     {#each Object.keys(GROESSEN) as g (g)}
-      <button class="knopf klein" class:leise={groesse !== g} onclick={() => neu(g as G)}>{g === 'klein' ? 'Klein' : g === 'mittel' ? 'Mittel' : 'Groß'}</button>
+      <button class="knopf klein" class:leise={groesse !== g} onclick={() => neu(g as G)}>{t(g === 'klein' ? 'bloecke.klein' : g === 'mittel' ? 'buehne.mittel' : 'bloecke.gross')}</button>
     {/each}
   </div>
   {#if rek?.geloest}<p class="leise zahl">{rek.geloest} gelöst · beste Zeit {zeitText(rek.besteZeit ?? 0)}</p>{/if}
-  <p class="leise klein">Langes Drücken oder Rechtsklick setzt eine Fahne.</p>
+  <p class="leise klein">{t('minen.langesDrueckenOderRechtsklick')}</p>
 </div>
 
 <style>

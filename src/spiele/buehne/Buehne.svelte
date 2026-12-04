@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Bühne, das Spiel selbst: Noten kommen auf einer Bahn mit Tiefe auf dich zu, am unteren Rand triffst du sie
      im Takt. Uhr ist die Audio-Uhr (AudioContext.currentTime), damit Bild und Ton nie auseinanderlaufen. Zeichnen auf Canvas. -->
 <script lang="ts">
+  import { t, t as tx } from '../../texte';
   import { onMount } from 'svelte';
   import { spur, urteil, naechste, multiplikator, PUNKTE, FENSTER, BAHNEN, type Lied, type Instrument, type Stufe, type Urteil, type Note, type Ergebnis } from './noten';
   import { Klang, vorbereiten } from './klang';
@@ -14,7 +15,8 @@
   const FARBEN5 = ['#2BB673', '#E5484D', '#E9B23C', '#3B82F6', '#F28C28', '#A855F7'];
   const TASTEN = ['asdfgh', 'jklöä#', '123456'];
   const SAITEN = ['G', 'D', 'A', 'E'];
-  const TROMMELNAME = ['Bass', 'Snare', 'Hi-Hat', 'Tom', 'Becken'];
+  const TROMMELNAME = (['buehne.t.bass', 'buehne.t.snare', 'buehne.t.hihat', 'buehne.t.tom', 'buehne.t.becken'] as const).map((k) => tx(k));
+  const URTEIL: Record<string, string> = { perfekt: tx('buehne.perfekt'), gut: tx('buehne.gut'), knapp: tx('fluten.knapp'), daneben: '' };
 
   // svelte-ignore state_referenced_locally
   const noten: Note[] = spur(lied, instrument, stufe, faktor);
@@ -215,7 +217,7 @@
       const a = 1 - (t - urteilText.t) / 0.5;
       c.globalAlpha = a; c.fillStyle = urteilText.u === 'perfekt' ? '#FFD166' : urteilText.u === 'gut' ? '#7BE0A6' : '#BBB';
       c.font = `800 ${26 + (1 - a) * 8}px system-ui,sans-serif`; c.textAlign = 'center';
-      c.fillText({ perfekt: 'Perfekt!', gut: 'Gut', knapp: 'Knapp', daneben: '' }[urteilText.u], B / 2, g.trefferY - g.unten * 0.42);
+      c.fillText(URTEIL[urteilText.u] ?? '', B / 2, g.trefferY - g.unten * 0.42);
       c.globalAlpha = 1;
     }
     // Fortschritt
@@ -302,13 +304,13 @@
 
 <div class="buehne spielflaeche">
   <canvas bind:this={leinwand} onpointerdown={zeigerRunter} onpointerup={zeigerHoch} onpointercancel={zeigerHoch}
-    aria-label="Spielfläche: Tippe die Bahnen, wenn die Noten die Kreise unten erreichen"></canvas>
+    aria-label={t('buehne.spielflaecheTippeDieBahnen')}></canvas>
   <div class="oben" aria-live="off">
     <span class="punkte">{punkte.toLocaleString('de-DE')}</span>
     <span class="serie" class:hoch={serie >= 10}>{serie > 1 ? `${serie}er Serie · ${multiplikator(serie)}×` : ''}</span>
-    <button class="pause" onclick={pause} aria-label={pausiert ? 'Weiter' : 'Pause'}>{pausiert ? '▶' : 'Ⅱ'}</button>
+    <button class="pause" onclick={pause} aria-label={t(pausiert ? 'allg.weiter' : 'allg.pause')}>{pausiert ? '▶' : 'Ⅱ'}</button>
   </div>
-  {#if pausiert}<div class="pausiert"><p>Pause</p><button class="knopf" onclick={pause}>Weiter</button></div>{/if}
+  {#if pausiert}<div class="pausiert"><p>{t('arcade.pause')}</p><button class="knopf" onclick={pause}>{t('allg.weiter')}</button></div>{/if}
 </div>
 
 <style>

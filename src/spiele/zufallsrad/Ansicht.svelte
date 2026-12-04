@@ -3,19 +3,16 @@
      Geräts und steht beim Anstoßen fest; der Schwung bestimmt nur, wie viele Runden das Rad dreht (Beschluss: Sensoren/Gesten nur
      als Geste, nie als Zufallsquelle). Jedes Feld ist gleich wahrscheinlich. Klicken der Stifte mit Ton und Vibration. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { melde, spieleTon, tonBereit } from '../../ui/rueckmeldung';
   import { konfetti } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { zufallsBytes } from '../../kern/zufall';
 
-  const VORLAGEN: Record<string, string[]> = {
-    'Wer fängt an?': ['Anna', 'Ben', 'Cem', 'Dana'],
-    'Ja oder nein': ['Ja', 'Nein'],
-    'Was spielen wir?': ['Vier in einer Reihe', 'Bühne', 'Mauerbrecher', '2048', 'Quiz', 'Tauziehen'],
-    'Aufgabe': ['Abwasch', 'Müll raus', 'Einkaufen', 'Frei!'],
-  };
+  /** Vorlagen aus den Sprachdateien: Name und Felder (durch „, “ getrennt) */
+  const VORLAGEN = $derived(Object.fromEntries((['wer', 'janein', 'was', 'aufgabe'] as const).map((v) => [t(`zufallsrad.v.${v}`), t(`zufallsrad.v.${v}.felder`).split(', ')])) as Record<string, string[]>);
   const FARBEN = ['#E5484D', '#F28C28', '#E9B23C', '#2BB673', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899', '#84CC16', '#0EA5E9', '#F43F5E'];
-  let felder: string[] = $state([...VORLAGEN['Wer fängt an?']!]);
+  let felder: string[] = $state(t('zufallsrad.v.wer.felder').split(', '));
   let winkel = $state(0), dreht = $state(false), ergebnis: string | null = $state(null), bearbeiten = $state(false);
   let verlauf: string[] = $state([]);
   void lesen<string[]>('zufallsrad/felder').then((f) => { if (f?.length) felder = f; });
@@ -63,11 +60,11 @@
     const a0 = (i * segment - 90) * Math.PI / 180, a1 = ((i + 1) * segment - 90) * Math.PI / 180, r = 160;
     return `M0 0 L${r * Math.cos(a0)} ${r * Math.sin(a0)} A${r} ${r} 0 ${segment > 180 ? 1 : 0} 1 ${r * Math.cos(a1)} ${r * Math.sin(a1)} Z`;
   };
-  async function speichern() { felder = felder.map((f) => f.trim()).filter(Boolean).slice(0, 12); if (felder.length < 2) felder = ['Ja', 'Nein']; await schreiben('zufallsrad/felder', $state.snapshot(felder)); bearbeiten = false; }
+  async function speichern() { felder = felder.map((f) => f.trim()).filter(Boolean).slice(0, 12); if (felder.length < 2) felder = t('zufallsrad.v.janein.felder').split(', '); await schreiben('zufallsrad/felder', $state.snapshot(felder)); bearbeiten = false; }
 </script>
 
 <div class="rad-seite">
-  <div class="rad spielflaeche" role="button" tabindex="0" aria-label="Zufallsrad drehen" onpointerdown={runter} onpointerup={hoch}
+  <div class="rad spielflaeche" role="button" tabindex="0" aria-label={t('zufallsrad.zufallsradDrehen')} onpointerdown={runter} onpointerup={hoch}
     onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); drehen(); } }}>
     <svg viewBox="-180 -190 360 380" aria-hidden="true">
       <defs><radialGradient id="glanz"><stop offset="0" stop-color="#fff" stop-opacity=".35" /><stop offset=".6" stop-color="#fff" stop-opacity="0" /></radialGradient></defs>
@@ -85,24 +82,24 @@
       <path d="M-16 -186 L16 -186 L0 -150 Z" fill="#F4F2EE" stroke="#1B1B1A" stroke-width="3" stroke-linejoin="round" />
     </svg>
   </div>
-  <p class="ergebnis" aria-live="polite">{dreht ? 'Dreht …' : ergebnis ?? 'Wisch über das Rad oder tippe auf „Drehen“'}</p>
+  <p class="ergebnis" aria-live="polite">{dreht ? t('zufallsrad.dreht') : ergebnis ?? t('zufallsrad.hinweis')}</p>
   <div class="reihe">
-    <button class="knopf" onclick={() => drehen()} disabled={dreht}>Drehen</button>
-    <button class="knopf leise" onclick={() => (bearbeiten = !bearbeiten)}>{bearbeiten ? 'Fertig' : 'Felder ändern'}</button>
+    <button class="knopf" onclick={() => drehen()} disabled={dreht}>{t('gr.drehen')}</button>
+    <button class="knopf leise" onclick={() => (bearbeiten = !bearbeiten)}>{t(bearbeiten ? 'allg.fertig' : 'zufallsrad.aendern')}</button>
   </div>
   {#if bearbeiten}
     <div class="karte bearbeiten">
       <div class="reihe">{#each Object.keys(VORLAGEN) as v (v)}<button class="chip" onclick={() => (felder = [...VORLAGEN[v]!])}>{v}</button>{/each}</div>
       {#each felder as _, i (i)}
-        <div class="feld"><span class="farbe" style:background={FARBEN[i % FARBEN.length]}></span><input aria-label="Feld {i + 1}" bind:value={felder[i]} maxlength="24" />
-          <button class="weg" onclick={() => (felder = felder.filter((_, k) => k !== i))} disabled={felder.length <= 2} aria-label="Feld {i + 1} entfernen">−</button></div>
+        <div class="feld"><span class="farbe" style:background={FARBEN[i % FARBEN.length]}></span><input aria-label={t('zufallsrad.feld', i + 1)} bind:value={felder[i]} maxlength="24" />
+          <button class="weg" onclick={() => (felder = felder.filter((_, k) => k !== i))} disabled={felder.length <= 2} aria-label={t('zufallsrad.entfernen', i + 1)}>−</button></div>
       {/each}
-      <div class="reihe"><button class="knopf leise" onclick={() => (felder = [...felder, `Feld ${felder.length + 1}`])} disabled={felder.length >= 12}>Feld hinzufügen</button>
-        <button class="knopf" onclick={speichern}>Speichern</button></div>
+      <div class="reihe"><button class="knopf leise" onclick={() => (felder = [...felder, t('zufallsrad.feld', felder.length + 1)])} disabled={felder.length >= 12}>{t('zufallsrad.feldHinzufuegen')}</button>
+        <button class="knopf" onclick={speichern}>{t('zufallsrad.speichern')}</button></div>
     </div>
   {/if}
-  {#if verlauf.length}<p class="leise verlauf">Zuletzt: {verlauf.join(' · ')}</p>{/if}
-  <p class="leise klein">Jedes Feld hat die gleiche Chance. Das Ergebnis kommt aus dem Zufallsgenerator des Geräts; wie stark du wischst, ändert nur die Drehung.</p>
+  {#if verlauf.length}<p class="leise verlauf">{t('zufallsrad.zuletzt', verlauf.join(' · '))}</p>{/if}
+  <p class="leise klein">{t('zufallsrad.jedesFeldHatDie')}</p>
 </div>
 
 <style>

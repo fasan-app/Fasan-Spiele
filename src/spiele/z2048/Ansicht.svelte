@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – 2048. Wischen in vier Richtungen, Pfeiltasten oder WASD. Spielstand bleibt über Neuladen erhalten. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { zufallsBytes } from '../../kern/zufall';
   import { bytesToHex } from '@noble/hashes/utils.js';
@@ -39,8 +40,8 @@
 
 <svelte:window onkeydown={(e) => { const r = TASTEN[e.key]; if (r) { e.preventDefault(); void zug(r); } }} />
 <div class="raetsel">
-  <div class="kopf zahl"><span>Punkte <strong>{s.punkte}</strong></span><span class="leise">Bestes {beste}</span></div>
-  <div class="brett" role="application" aria-label="Spielfeld, mit Pfeiltasten oder Wischen schieben"
+  <div class="kopf zahl"><span>{t('bloecke.punkte')} <strong>{s.punkte}</strong></span><span class="leise">{t('bloecke.bestes', beste)}</span></div>
+  <div class="brett" role="application" aria-label={t('z2048.spielfeldMitPfeiltastenOder')}
     onpointerdown={(e) => { x0 = e.clientX; y0 = e.clientY; }}
     onpointerup={(e) => {
       const dx = e.clientX - x0, dy = e.clientY - y0;
@@ -52,15 +53,15 @@
     {/each}
     {#if s.vorbei || (s.ziel && !zielGesehen)}
       <div class="decke">
-        <p>{s.vorbei ? 'Keine Züge mehr.' : '2048 erreicht!'}</p>
+        <p>{s.vorbei ? t('fluten.keineZuege') : t('z2048.erreicht')}</p>
         <div class="leiste">
-          {#if !s.vorbei}<button class="knopf" onclick={() => (zielGesehen = true)}>Weiterspielen</button>{/if}
-          <button class="knopf" class:leise={!s.vorbei} onclick={neuesSpiel}>Neues Spiel</button>
+          {#if !s.vorbei}<button class="knopf" onclick={() => (zielGesehen = true)}>{t('start.weiterspielen')}</button>{/if}
+          <button class="knopf" class:leise={!s.vorbei} onclick={neuesSpiel}>{t('bloecke.neuesSpiel')}</button>
         </div>
       </div>
     {/if}
   </div>
-  <button class="knopf leise" onclick={neuesSpiel}>Neues Spiel</button>
+  <button class="knopf leise" onclick={neuesSpiel}>{t('bloecke.neuesSpiel')}</button>
 </div>
 
 <style>

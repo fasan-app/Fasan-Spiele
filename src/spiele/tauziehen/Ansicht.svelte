@@ -2,8 +2,9 @@
 <!-- Fasan Spiele – Tauziehen: Wer schneller tippt, zieht das Seil zu sich. Zu zweit an einem Handy (obere Hälfte gedreht) oder
      gegen den Computer, der mit menschlich schwankendem Tempo tippt. Mehrere Finger gleichzeitig zählen einzeln. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { melde, tonBereit } from '../../ui/rueckmeldung';
-  const STUFEN = [{ name: 'Gemütlich', hz: 4.5 }, { name: 'Normal', hz: 6.5 }, { name: 'Flink', hz: 8.5 }];
+  const STUFEN = [{ k: 'arcade.opt.gemuetlich', hz: 4.5 }, { k: 'arcade.opt.normal', hz: 6.5 }, { k: 'tauziehen.flink', hz: 8.5 }] as const;
   let modus: 'computer' | 'zwei' = $state('computer'), stufe = $state(1);
   let phase: 'wahl' | 'zaehlen' | 'laeuft' | 'ende' = $state('wahl');
   let seil = $state(0), zaehler = $state(3), sieger: 0 | 1 | null = $state(null);
@@ -36,30 +37,30 @@
 
 {#if phase === 'wahl'}
   <div class="wahl">
-    <div class="reihe" role="radiogroup" aria-label="Gegner">
-      <button role="radio" aria-checked={modus === 'computer'} class="option" onclick={() => (modus = 'computer')}>Gegen den Computer</button>
-      <button role="radio" aria-checked={modus === 'zwei'} class="option" onclick={() => (modus = 'zwei')}>Zu zweit an einem Handy</button>
+    <div class="reihe" role="radiogroup" aria-label={t('tauziehen.gegner')}>
+      <button role="radio" aria-checked={modus === 'computer'} class="option" onclick={() => (modus = 'computer')}>{t('gr.modusComputer')}</button>
+      <button role="radio" aria-checked={modus === 'zwei'} class="option" onclick={() => (modus = 'zwei')}>{t('tauziehen.zuZweitAnEinem')}</button>
     </div>
     {#if modus === 'computer'}
-      <div class="reihe" role="radiogroup" aria-label="Stufe">
-        {#each STUFEN as s, k (s.name)}<button role="radio" aria-checked={stufe === k} class="option" onclick={() => (stufe = k)}>{s.name}</button>{/each}
+      <div class="reihe" role="radiogroup" aria-label={t('buehne.stufe')}>
+        {#each STUFEN as s, k (s.k)}<button role="radio" aria-checked={stufe === k} class="option" onclick={() => (stufe = k)}>{t(s.k)}</button>{/each}
       </div>
-    {:else}<p class="leise">Legt das Handy flach zwischen euch. Jeder tippt auf seine Hälfte.</p>{/if}
-    <button class="knopf gross" onclick={los}>Los</button>
+    {:else}<p class="leise">{t('tauziehen.legtDasHandyFlach')}</p>{/if}
+    <button class="knopf gross" onclick={los}>{t('arcade.los')}</button>
   </div>
 {:else}
   <div class="feld spielflaeche">
-    <button class="haelfte oben" class:computer={modus === 'computer'} disabled={modus === 'computer'} onpointerdown={(e) => { e.preventDefault(); zug(1); }} aria-label="Blau zieht">
-      <span class="schild" class:dreh={modus === 'zwei'}>{modus === 'computer' ? 'Computer' : phase === 'ende' ? (sieger === 1 ? 'Gewonnen!' : 'Verloren') : 'Tippen!'}</span>
+    <button class="haelfte oben" class:computer={modus === 'computer'} disabled={modus === 'computer'} onpointerdown={(e) => { e.preventDefault(); zug(1); }} aria-label={t('tauziehen.blauZieht')}>
+      <span class="schild" class:dreh={modus === 'zwei'}>{modus === 'computer' ? t('vier.beginnComputer') : phase === 'ende' ? t(sieger === 1 ? 'tauziehen.gewonnen' : 'tauziehen.verloren') : t('tauziehen.tippen')}</span>
     </button>
     <div class="seil" aria-hidden="true">
       <div class="band"></div>
       <div class="knoten" style:transform="translateY({-anteil * 38}vh)"></div>
     </div>
-    <button class="haelfte unten" onpointerdown={(e) => { e.preventDefault(); zug(0); }} aria-label="Orange zieht">
-      <span class="schild">{phase === 'zaehlen' ? zaehler : phase === 'ende' ? (sieger === 0 ? 'Gewonnen!' : 'Verloren') : 'Tippen!'}</span>
+    <button class="haelfte unten" onpointerdown={(e) => { e.preventDefault(); zug(0); }} aria-label={t('tauziehen.orangeZieht')}>
+      <span class="schild">{phase === 'zaehlen' ? zaehler : phase === 'ende' ? t(sieger === 0 ? 'tauziehen.gewonnen' : 'tauziehen.verloren') : t('tauziehen.tippen')}</span>
     </button>
-    {#if phase === 'ende'}<div class="ende"><button class="knopf" onclick={los}>Nochmal</button><button class="knopf leise" onclick={() => (phase = 'wahl')}>Zurück</button></div>{/if}
+    {#if phase === 'ende'}<div class="ende"><button class="knopf" onclick={los}>{t('arcade.nochmal')}</button><button class="knopf leise" onclick={() => (phase = 'wahl')}>{t('app.zurueck')}</button></div>{/if}
   </div>
 {/if}
 

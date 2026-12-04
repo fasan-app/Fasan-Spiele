@@ -1,16 +1,17 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <script lang="ts">
+  import { t } from '../../texte';
   import Messspiel from '../../ui/Messspiel.svelte';
   import Lauf from './Lauf.svelte';
   let n = $state(2);
 </script>
 
-<div class="stufe" role="radiogroup" aria-label="Wie viele zurück">
-  {#each [1, 2, 3] as k (k)}<button role="radio" aria-checked={n === k} class="option" onclick={() => (n = k)}>{k} zurück</button>{/each}
+<div class="stufe" role="radiogroup" aria-label={t('nback.wieVieleZurueck')}>
+  {#each [1, 2, 3] as k (k)}<button role="radio" aria-checked={n === k} class="option" onclick={() => (n = k)}>{t('nback.zurueck', k)}</button>{/each}
 </div>
 {#key n}
-<Messspiel spiel={`nback-${n}`} massstab={{ einheit: '% richtig', besser: 'groesser' }} versuche={1}
-  anleitung={`Buchstaben erscheinen nacheinander. Tippe „Gleich“, wenn ein Buchstabe derselbe ist wie ${n === 1 ? 'der direkt davor' : `${n} Buchstaben vorher`}. Sonst nichts tun.`}>
+<Messspiel spiel={`nback-${n}`} massstab={{ einheit: 'prozentRichtig', besser: 'groesser' }} versuche={1}
+  anleitung={n === 1 ? t('mess.nback.anleitung1') : t('mess.nback.anleitung', n)}>
   {#snippet aufgabe(fertig)}<Lauf {fertig} {n} />{/snippet}
 </Messspiel>
 {/key}

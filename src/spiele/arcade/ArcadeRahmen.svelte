@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Rahmen für Arcade-Spiele: Leinwand mit fester Welt, Startbild, Pause (auch automatisch, wenn die Seite
      verdeckt wird), Bestwert, Spielende. Fester Zeitschritt, Zeichnen mit der Bildrate des Geräts (bis 120 Hz). -->
 <script lang="ts">
+  import { format, t, tn } from '../../texte';
   import { onMount } from 'svelte';
   import { leereEingabe, type Arcade, type Eingabe, type Klangart } from './motor';
   import { lesen, schreiben } from '../../kern/speicher';
@@ -163,30 +164,30 @@
 
 <div class="arcade spielflaeche" bind:this={huelle}>
   <canvas bind:this={leinwand} onpointerdown={runter} onpointermove={bewegen} onpointerup={hoch} onpointercancel={hoch}
-    aria-label="{titel}: Spielfläche"></canvas>
+    aria-label={t('arcade.flaeche', titel)}></canvas>
   {#if phase === 'laeuft' || phase === 'pause'}
     <div class="hud">
       <span class="punkte">{punkte.toLocaleString('de-DE')}</span>
       {#if leben > 0}<span class="leben" aria-label="{leben} Leben">{'♥'.repeat(Math.min(leben, 6))}</span>{/if}
-      <span class="stufe">Stufe {stufe}</span>
-      <button class="pause" onclick={() => (phase = phase === 'pause' ? 'laeuft' : 'pause')} aria-label={phase === 'pause' ? 'Weiter' : 'Pause'}>{phase === 'pause' ? '▶' : 'Ⅱ'}</button>
+      <span class="stufe">{t('allg.stufe', stufe)}</span>
+      <button class="pause" onclick={() => (phase = phase === 'pause' ? 'laeuft' : 'pause')} aria-label={t(phase === 'pause' ? 'allg.weiter' : 'allg.pause')}>{phase === 'pause' ? '▶' : 'Ⅱ'}</button>
     </div>
   {/if}
   {#if phase === 'wiederholung'}
-    <div class="hud"><span class="punkte">{punkte.toLocaleString('de-DE')}</span><span class="stufe">Wiederholung · {sek(wSchritt)} / {sek(wGesamt)}</span>
-      {#if video}<span class="rec">● Aufnahme</span>{/if}</div>
-    <div class="steuerung" role="toolbar" aria-label="Wiederholung steuern">
-      <input type="range" min="0" max={wGesamt} step="2" value={wSchritt} aria-label="Stelle in der Partie" oninput={(ev) => { wLaeuft = false; springe(Number((ev.currentTarget as HTMLInputElement).value)); }} />
+    <div class="hud"><span class="punkte">{format(punkte)}</span><span class="stufe">{t('vier.wiederholung')} · {sek(wSchritt)} / {sek(wGesamt)}</span>
+      {#if video}<span class="rec">{t('arcade.aufnahme')}</span>{/if}</div>
+    <div class="steuerung" role="toolbar" aria-label={t('arcade.wiederholungSteuern')}>
+      <input type="range" min="0" max={wGesamt} step="2" value={wSchritt} aria-label={t('arcade.stelleInDerPartie')} oninput={(ev) => { wLaeuft = false; springe(Number((ev.currentTarget as HTMLInputElement).value)); }} />
       <div class="knoepfe">
-        <button onclick={() => { wLaeuft = false; springe(wSchritt - 120); }} aria-label="Eine Sekunde zurück">⏪</button>
-        <button onclick={() => { wLaeuft = false; springe(wSchritt - 4); }} aria-label="Ein Bild zurück">◀︎</button>
-        <button class="haupt" onclick={() => { if (wSchritt >= wGesamt) springe(0); wLaeuft = !wLaeuft; }} aria-label={wLaeuft ? 'Anhalten' : 'Abspielen'}>{wLaeuft ? 'Ⅱ' : '▶'}</button>
-        <button onclick={() => { wLaeuft = false; springe(wSchritt + 4); }} aria-label="Ein Bild vor">▶︎</button>
-        <button onclick={() => { wLaeuft = false; springe(wSchritt + 120); }} aria-label="Eine Sekunde vor">⏩</button>
-        <button onclick={() => (wTempo = wTempo === 1 ? 2 : wTempo === 2 ? 0.25 : wTempo === 0.25 ? 0.5 : 1)} aria-label="Tempo {wTempo}fach">{wTempo}×</button>
-        <button onclick={bild} aria-label="Standbild speichern">📷</button>
-        <button onclick={filmen} aria-label={video ? 'Videoaufnahme beenden' : 'Ab hier als Video speichern'}>{video ? '■' : '🎬'}</button>
-        <button onclick={() => { wLaeuft = false; video?.stopp(); abspieler = null; phase = 'vorbei'; }} aria-label="Wiederholung schließen">✕</button>
+        <button onclick={() => { wLaeuft = false; springe(wSchritt - 120); }} aria-label={t('arcade.eineSekundeZurueck')}>⏪</button>
+        <button onclick={() => { wLaeuft = false; springe(wSchritt - 4); }} aria-label={t('arcade.einBildZurueck')}>◀︎</button>
+        <button class="haupt" onclick={() => { if (wSchritt >= wGesamt) springe(0); wLaeuft = !wLaeuft; }} aria-label={t(wLaeuft ? 'vier.anhalten' : 'vier.abspielen')}>{wLaeuft ? 'Ⅱ' : '▶'}</button>
+        <button onclick={() => { wLaeuft = false; springe(wSchritt + 4); }} aria-label={t('arcade.einBildVor')}>▶︎</button>
+        <button onclick={() => { wLaeuft = false; springe(wSchritt + 120); }} aria-label={t('arcade.eineSekundeVor')}>⏩</button>
+        <button onclick={() => (wTempo = wTempo === 1 ? 2 : wTempo === 2 ? 0.25 : wTempo === 0.25 ? 0.5 : 1)} aria-label={t('arcade.tempo', wTempo)}>{wTempo}×</button>
+        <button onclick={bild} aria-label={t('arcade.standbildSpeichern')}>📷</button>
+        <button onclick={filmen} aria-label={t(video ? 'arcade.videoAus' : 'arcade.videoAn')}>{video ? '■' : '🎬'}</button>
+        <button onclick={() => { wLaeuft = false; video?.stopp(); abspieler = null; phase = 'vorbei'; }} aria-label={t('arcade.wiederholungSchliessen')}>✕</button>
       </div>
     </div>
   {/if}
@@ -196,22 +197,22 @@
         <h2>{titel}</h2>
         <p>{hinweis}</p>
         {#if optionen.length}
-          <div class="optionen" role="radiogroup" aria-label="Schwierigkeit">
+          <div class="optionen" role="radiogroup" aria-label={t('arcade.schwierigkeit')}>
             {#each optionen as o, k (o)}<button role="radio" aria-checked={option === k} onclick={(ev) => { ev.stopPropagation(); option = k; }}>{o}</button>{/each}
           </div>
         {/if}
-        {#if bestwert}<p class="best">Bestwert {bestwert.toLocaleString('de-DE')}</p>{/if}
-        <button class="knopf gross" onclick={starten}>Los</button>
-        {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>Letzte Partie ansehen ({aufnahmen[0]!.punkte.toLocaleString('de-DE')})</button>{/if}
+        {#if bestwert}<p class="best">{t('allg.bestwert', format(bestwert))}</p>{/if}
+        <button class="knopf gross" onclick={starten}>{t('arcade.los')}</button>
+        {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>{t('arcade.letztePartie', format(aufnahmen[0]!.punkte))}</button>{/if}
       {:else if phase === 'pause'}
-        <h2>Pause</h2>
-        <button class="knopf gross" onclick={() => (phase = 'laeuft')}>Weiter</button>
+        <h2>{t('arcade.pause')}</h2>
+        <button class="knopf gross" onclick={() => (phase = 'laeuft')}>{t('allg.weiter')}</button>
       {:else}
-        <h2>Vorbei</h2>
-        <p class="ergebnis">{punkte.toLocaleString('de-DE')} Punkte</p>
-        <p class="best">{neuerBestwert ? 'Neuer Bestwert!' : `Bestwert ${bestwert.toLocaleString('de-DE')}`}</p>
-        <button class="knopf gross" onclick={starten}>Nochmal</button>
-        {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>Wiederholung ansehen</button>{/if}
+        <h2>{t('arcade.vorbei')}</h2>
+        <p class="ergebnis">{tn('allg.punkte', punkte)}</p>
+        <p class="best">{neuerBestwert ? t('arcade.neuerBestwert') : t('allg.bestwert', format(bestwert))}</p>
+        <button class="knopf gross" onclick={starten}>{t('arcade.nochmal')}</button>
+        {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>{t('arcade.wiederholungAnsehen')}</button>{/if}
       {/if}
     </div>
   {/if}

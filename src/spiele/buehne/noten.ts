@@ -44,7 +44,8 @@ export function lesen(text: string): Ton[] {
 }
 
 export const BAHNEN: Record<Instrument, number[]> = { gitarre: [3, 4, 5, 5], klavier: [3, 4, 5, 6], geige: [3, 4, 4, 4], schlagzeug: [3, 4, 4, 5] };
-export const STUFE_NAME = ['Leicht', 'Mittel', 'Schwer', 'Profi'] as const;
+/** Namen der Stufen als Schlüssel der Sprachdateien */
+export const STUFE_NAME = ['arcade.opt.leicht', 'buehne.mittel', 'arcade.opt.schwer', 'arcade.opt.profi'] as const;
 /** Trommeln: Bahn → Klang (35 Bass, 38 Snare, 42 Hi-Hat, 45 Tom, 49 Becken; Nummern wie General MIDI). */
 export const TROMMELN = [35, 38, 42, 45, 49];
 

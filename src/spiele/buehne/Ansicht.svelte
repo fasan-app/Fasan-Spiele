@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Bühne: Instrument, Lied, Stufe und Tempo wählen, spielen, Ergebnis mit Sternen und Bestwert. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import Buehne from './Buehne.svelte';
   import { LIEDER } from './lieder';
   import { STUFE_NAME, sterne, type Instrument, type Stufe, type Ergebnis } from './noten';
@@ -10,12 +11,12 @@
   import { konfetti } from '../../ui/effekte';
 
   const INSTRUMENTE: { id: Instrument; name: string; text: string; svg: string }[] = [
-    { id: 'gitarre', name: 'Gitarre', text: 'Saiten zupfen', svg: '<path d="M30 6l4 4-9 9" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M21 17c-3-1-7 0-9 3-1 2-1 3-3 4-4 2-5 7-2 10s8 2 10-2c1-2 2-2 4-3 3-2 4-6 3-9z" fill="currentColor"/><circle cx="15" cy="27" r="2.6" fill="var(--flaeche)"/>' },
-    { id: 'schlagzeug', name: 'Schlagzeug', text: 'Im Takt trommeln', svg: '<ellipse cx="20" cy="17" rx="12" ry="4.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M8 17v12c0 2.5 5.4 4.5 12 4.5S32 31.5 32 29V17" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6 4l11 11M34 4L23 15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>' },
-    { id: 'klavier', name: 'Klavier', text: 'Tasten spielen', svg: '<rect x="5" y="8" width="30" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12.5 8v24M20 8v24M27.5 8v24" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="8" width="5" height="13" fill="currentColor"/><rect x="17.5" y="8" width="5" height="13" fill="currentColor"/><rect x="25" y="8" width="5" height="13" fill="currentColor"/>' },
-    { id: 'geige', name: 'Geige', text: 'Töne halten', svg: '<path d="M20 4v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 12c-5 0-7 3-6 6-3 1-4 4-3 7 1 5 5 8 9 8s8-3 9-8c1-3 0-6-3-7 1-3-1-6-6-6z" fill="currentColor"/><path d="M4 30L36 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    { id: 'gitarre', get name() { return t('buehne.gitarre'); }, get text() { return t('buehne.gitarre.text'); }, svg: '<path d="M30 6l4 4-9 9" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M21 17c-3-1-7 0-9 3-1 2-1 3-3 4-4 2-5 7-2 10s8 2 10-2c1-2 2-2 4-3 3-2 4-6 3-9z" fill="currentColor"/><circle cx="15" cy="27" r="2.6" fill="var(--flaeche)"/>' },
+    { id: 'schlagzeug', get name() { return t('buehne.schlagzeug'); }, get text() { return t('buehne.schlagzeug.text'); }, svg: '<ellipse cx="20" cy="17" rx="12" ry="4.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M8 17v12c0 2.5 5.4 4.5 12 4.5S32 31.5 32 29V17" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6 4l11 11M34 4L23 15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>' },
+    { id: 'klavier', get name() { return t('buehne.klavier'); }, get text() { return t('buehne.klavier.text'); }, svg: '<rect x="5" y="8" width="30" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12.5 8v24M20 8v24M27.5 8v24" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="8" width="5" height="13" fill="currentColor"/><rect x="17.5" y="8" width="5" height="13" fill="currentColor"/><rect x="25" y="8" width="5" height="13" fill="currentColor"/>' },
+    { id: 'geige', get name() { return t('buehne.geige'); }, get text() { return t('buehne.geige.text'); }, svg: '<path d="M20 4v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 12c-5 0-7 3-6 6-3 1-4 4-3 7 1 5 5 8 9 8s8-3 9-8c1-3 0-6-3-7 1-3-1-6-6-6z" fill="currentColor"/><path d="M4 30L36 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
   ];
-  const TEMPI = [[0.75, 'Langsam'], [1, 'Normal'], [1.2, 'Schnell']] as const;
+  const TEMPI = [[0.75, 'buehne.langsam'], [1, 'arcade.opt.normal'], [1.2, 'buehne.schnell']] as const;
 
   let instrument: Instrument = $state('gitarre');
   let liedId = $state(LIEDER[0]!.id);
@@ -54,8 +55,8 @@
 
 {#if phase === 'wahl'}
   <div class="wahl">
-    <h2 class="titel">Instrument</h2>
-    <div class="instrumente" role="radiogroup" aria-label="Instrument">
+    <h2 class="titel">{t('buehne.instrument')}</h2>
+    <div class="instrumente" role="radiogroup" aria-label={t('buehne.instrument')}>
       {#each INSTRUMENTE as i (i.id)}
         <button role="radio" aria-checked={instrument === i.id} class="instrument" onclick={() => (instrument = i.id)}>
           <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">{@html i.svg}</svg>
@@ -64,51 +65,51 @@
       {/each}
     </div>
 
-    <h2 class="titel">Lied</h2>
+    <h2 class="titel">{t('buehne.lied')}</h2>
     <ul class="lieder">
       {#each LIEDER as l (l.id)}
         <li><button class="lied" class:an={liedId === l.id} aria-pressed={liedId === l.id} onclick={() => (liedId = l.id)}>
           <span class="lname">{l.name}</span><span class="leise klein">{l.herkunft}</span>
-          <span class="sterne" aria-label="{besteSterne(l.id)} von 5 Sternen">{'★'.repeat(besteSterne(l.id))}<span class="leer">{'★'.repeat(5 - besteSterne(l.id))}</span></span>
+          <span class="sterne" aria-label={t('buehne.sterne', besteSterne(l.id))}>{'★'.repeat(besteSterne(l.id))}<span class="leer">{'★'.repeat(5 - besteSterne(l.id))}</span></span>
         </button></li>
       {/each}
     </ul>
 
-    <h2 class="titel">Stufe</h2>
-    <div class="reihe" role="radiogroup" aria-label="Stufe">
-      {#each STUFE_NAME as n, k (n)}<button role="radio" aria-checked={stufe === k} class="option" onclick={() => (stufe = k as Stufe)}>{n}</button>{/each}
+    <h2 class="titel">{t('buehne.stufe')}</h2>
+    <div class="reihe" role="radiogroup" aria-label={t('buehne.stufe')}>
+      {#each STUFE_NAME as n, k (n)}<button role="radio" aria-checked={stufe === k} class="option" onclick={() => (stufe = k as Stufe)}>{t(n)}</button>{/each}
     </div>
-    <h2 class="titel">Tempo</h2>
-    <div class="reihe" role="radiogroup" aria-label="Tempo">
-      {#each TEMPI as [f, n] (f)}<button role="radio" aria-checked={faktor === f} class="option" onclick={() => (faktor = f)}>{n}</button>{/each}
+    <h2 class="titel">{t('buehne.tempo')}</h2>
+    <div class="reihe" role="radiogroup" aria-label={t('buehne.tempo')}>
+      {#each TEMPI as [f, n] (f)}<button role="radio" aria-checked={faktor === f} class="option" onclick={() => (faktor = f)}>{t(n)}</button>{/each}
     </div>
     <details class="mehr">
-      <summary>Ton kommt zu spät? Verzögerung ausgleichen</summary>
-      <p class="leise klein">Bei Bluetooth-Kopfhörern kommt der Ton später an. Schiebe den Regler, bis Tippen und Ton zusammenpassen.</p>
-      <label class="regler">Ausgleich: {latenz} ms <input type="range" min="0" max="300" step="10" bind:value={latenz} /></label>
+      <summary>{t('buehne.tonKommtZuSpaet')}</summary>
+      <p class="leise klein">{t('buehne.beiBluetoothKopfhoerernKommt')}</p>
+      <label class="regler">{t('buehne.ausgleich', latenz)} <input type="range" min="0" max="300" step="10" bind:value={latenz} /></label>
     </details>
-    {#if !einst.ton}<p class="karte hinweis">Der Ton ist in den Einstellungen aus. Ohne Ton geht es auch, aber Musik macht mehr Spaß.</p>{/if}
-    <button class="knopf gross" onclick={los}>Auf die Bühne</button>
+    {#if !einst.ton}<p class="karte hinweis">{t('buehne.derTonIstIn')}</p>{/if}
+    <button class="knopf gross" onclick={los}>{t('buehne.aufDieBuehne')}</button>
   </div>
 {:else if phase === 'spiel'}
   {#key runde}<Buehne {lied} {instrument} {stufe} {faktor} {latenz} ende={fertig} />{/key}
-  <button class="knopf leise abbruch" onclick={() => (phase = 'wahl')}>Aufhören</button>
+  <button class="knopf leise abbruch" onclick={() => (phase = 'wahl')}>{t('buehne.aufhoeren')}</button>
 {:else if ergebnis}
   <div class="ergebnis karte">
-    <p class="gross-sterne" aria-label="{ergebnis.sterne} von 5 Sternen">{'★'.repeat(ergebnis.sterne)}<span class="leer">{'★'.repeat(5 - ergebnis.sterne)}</span></p>
-    <p class="punktzahl">{ergebnis.punkte.toLocaleString('de-DE')} Punkte {#if ergebnis.neu}<span class="neu">Bestwert</span>{/if}</p>
-    <p class="leise">{lied.name} · {INSTRUMENTE.find((i) => i.id === instrument)?.name} · {STUFE_NAME[stufe]}</p>
+    <p class="gross-sterne" aria-label={t('buehne.sterne', ergebnis.sterne)}>{'★'.repeat(ergebnis.sterne)}<span class="leer">{'★'.repeat(5 - ergebnis.sterne)}</span></p>
+    <p class="punktzahl">{ergebnis.punkte.toLocaleString('de-DE')} Punkte {#if ergebnis.neu}<span class="neu">{t('buehne.bestwert')}</span>{/if}</p>
+    <p class="leise">{lied.name} · {INSTRUMENTE.find((i) => i.id === instrument)?.name} · {t(STUFE_NAME[stufe])}</p>
     <dl>
-      <div><dt>Treffer</dt><dd>{Math.round(ergebnis.quote * 100)} %</dd></div>
-      <div><dt>Perfekt</dt><dd>{ergebnis.zaehler.perfekt}</dd></div>
-      <div><dt>Gut</dt><dd>{ergebnis.zaehler.gut}</dd></div>
-      <div><dt>Knapp</dt><dd>{ergebnis.zaehler.knapp}</dd></div>
-      <div><dt>Daneben</dt><dd>{ergebnis.zaehler.daneben}</dd></div>
-      <div><dt>Längste Serie</dt><dd>{ergebnis.besteSerie}</dd></div>
+      <div><dt>{t('buehne.treffer')}</dt><dd>{Math.round(ergebnis.quote * 100)} %</dd></div>
+      <div><dt>{t('buehne.perfekt')}</dt><dd>{ergebnis.zaehler.perfekt}</dd></div>
+      <div><dt>{t('buehne.gut')}</dt><dd>{ergebnis.zaehler.gut}</dd></div>
+      <div><dt>{t('buehne.knapp')}</dt><dd>{ergebnis.zaehler.knapp}</dd></div>
+      <div><dt>{t('buehne.daneben')}</dt><dd>{ergebnis.zaehler.daneben}</dd></div>
+      <div><dt>{t('buehne.laengsteSerie')}</dt><dd>{ergebnis.besteSerie}</dd></div>
     </dl>
     <div class="reihe">
-      <button class="knopf" onclick={los}>Nochmal</button>
-      <button class="knopf leise" onclick={() => (phase = 'wahl')}>Anderes Lied</button>
+      <button class="knopf" onclick={los}>{t('arcade.nochmal')}</button>
+      <button class="knopf leise" onclick={() => (phase = 'wahl')}>{t('buehne.anderesLied')}</button>
     </div>
   </div>
 {/if}

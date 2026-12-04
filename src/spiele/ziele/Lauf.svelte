@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Ziele antippen: 15 Kreise erscheinen nacheinander an zufälligen Stellen in wechselnder Größe. Wert = mittlere Zeit
      je Treffer in Millisekunden. Daneben tippen zählt nur als Fehler. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { Strom } from '../../kern/zufall';
   import { median } from '../../kern/messung';
   import { melde } from '../../ui/rueckmeldung';
@@ -22,8 +23,8 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="feld" onpointerdown={() => { fehl++; melde('falsch'); }}>
-  <span class="stand leise">{n} / {ANZAHL}{fehl ? ` · ${fehl} daneben` : ''}</span>
-  <button class="ziel" aria-label="Ziel" style:left="{x}%" style:top="{y}%" style:width="{r * 2}px" style:height="{r * 2}px" onpointerdown={treffer}></button>
+  <span class="stand leise">{n} / {ANZAHL}{fehl ? ` · ${t('ziele.daneben', fehl)}` : ''}</span>
+  <button class="ziel" aria-label={t('ziele.ziel')} style:left="{x}%" style:top="{y}%" style:width="{r * 2}px" style:height="{r * 2}px" onpointerdown={treffer}></button>
 </div>
 
 <style>

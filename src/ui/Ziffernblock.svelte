@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Ziffernblock für Antworten: große Tasten, Löschen, OK; Tastatur geht auch (Ziffern, Rücktaste, Eingabe). -->
 <script lang="ts">
+  import { t } from '../texte';
   let { wert = $bindable(''), ok, max = 4, aktiv = true }: { wert?: string; ok: () => void; max?: number; aktiv?: boolean } = $props();
   const tippe = (z: string) => { if (aktiv && wert.length < max) wert += z; };
 </script>
@@ -13,7 +14,7 @@
 }} />
 <div class="block">
   {#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as z (z)}<button class="taste" disabled={!aktiv} onclick={() => tippe(z)}>{z}</button>{/each}
-  <button class="taste leise" disabled={!aktiv || !wert} aria-label="Löschen" onclick={() => (wert = wert.slice(0, -1))}>⌫</button>
+  <button class="taste leise" disabled={!aktiv || !wert} aria-label={t('zahlen.loeschen')} onclick={() => (wert = wert.slice(0, -1))}>⌫</button>
   <button class="taste" disabled={!aktiv} onclick={() => tippe('0')}>0</button>
   <button class="taste ok" disabled={!aktiv || !wert} onclick={ok}>OK</button>
 </div>

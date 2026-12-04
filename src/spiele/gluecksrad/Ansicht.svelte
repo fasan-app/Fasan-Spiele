@@ -212,7 +212,7 @@
         {/each}
       {/each}
     </div>
-    <p class="kategorie"><span>{s.raetsel[s.nr]!.kategorie}</span><span class="leise zahl">Rätsel {s.nr + 1} von {s.raetsel.length}</span></p>
+    <p class="kategorie"><span>{s.raetsel[s.nr]!.kategorie}</span><span class="leise zahl">{t('gr.raetselVon', s.nr + 1, s.raetsel.length)}</span></p>
     <p class="nur-leser" aria-live="polite">{meldung}</p>
     <div class="status"><p class="m1">{meldung}</p><p class="m2 leise">{aufforderung()}</p></div>
 

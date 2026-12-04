@@ -41,4 +41,16 @@ describe('Texte', () => {
     }
     expect(fehlt).toEqual([]);
   });
+  it('kein deutscher Oberflächentext in Svelte-Dateien (Stringliterale und Textknoten)', () => {
+    const funde: string[] = [];
+    const lauf = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) lauf(p); else if (f.endsWith('.svelte')) pruefe(p); } };
+    const pruefe = (p: string) => {
+      const s = readFileSync(p, 'utf8'), ohneStil = s.slice(0, s.indexOf('<style') >= 0 ? s.indexOf('<style') : s.length).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '');
+      for (const m of ohneStil.matchAll(/'([A-ZÄÖÜ][a-zäöüß]+(?:[ ,!?…][^'{}<>=.]*)?)'/g)) if (!/^(Enter|Escape|Backspace|Tab|Space|Arrow\w+)$/.test(m[1]!)) funde.push(`${p}: '${m[1]}'`);
+      const vorlage = ohneStil.slice(ohneStil.lastIndexOf('</script>') + 1);
+      for (const m of vorlage.matchAll(/>([^<>{}]*[a-zäöüß]{3,}[^<>{}]*)</g)) if (!/&&|\|\|/.test(m[1]!)) funde.push(`${p}: >${m[1]!.trim()}<`);
+    };
+    lauf('src');
+    expect(funde).toEqual([]);
+  });
 });

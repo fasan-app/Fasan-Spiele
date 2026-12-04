@@ -41,3 +41,6 @@ export function tn(basis: Basis<Schluessel>, n: number, ...a: (string | number)[
 export const format = (x: string | number) => (typeof x === 'number' ? x.toLocaleString(sprache.code === 'qps' ? 'de' : sprache.code) : x);
 /** Datum ISO (2026-12-04) in der Schreibweise der Sprache */
 export const datum = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(sprache.code === 'qps' ? 'de' : sprache.code);
+
+/** Maßeinheit aus einem Code (ms, s, felder …); unbekannte (ältere gespeicherte Texte) bleiben, wie sie sind. */
+export const einheit = (code: string) => { const k = `einheit.${code}` as Schluessel; return k in de ? t(k) : code; };

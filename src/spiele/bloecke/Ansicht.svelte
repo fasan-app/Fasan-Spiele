@@ -3,6 +3,7 @@
      (abschaltbar). Antippen einer Gruppe (ab 2) räumt sie ab; Blöcke fallen sichtbar nach und rücken nach links. Am PC zeigt
      Darüberfahren die Gruppe und ihre Punkte; auf dem Handy markiert der erste Tipp die Gruppe, der zweite räumt ab (abschaltbar). -->
 <script lang="ts">
+  import { t, type Schluessel } from '../../texte';
   import { Strom } from '../../kern/zufall';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
@@ -36,16 +37,16 @@
 
 <div class="spiel">
   <div class="kopf zahl" aria-live="polite">
-    <span>Punkte <strong>{s.punkte}</strong></span>
-    <span class="leise">{zeige.size ? `+${punkteFuer(zeige.size)}` : `${rest(s)} übrig`}</span>
-    <span class="leise">Bestes {beste}</span>
+    <span>{t('bloecke.punkte')} <strong>{s.punkte}</strong></span>
+    <span class="leise">{zeige.size ? `+${punkteFuer(zeige.size)}` : t('bloecke.uebrig', rest(s))}</span>
+    <span class="leise">{t('bloecke.bestes', beste)}</span>
   </div>
   <div class="brett" style:aspect-ratio="{s.b} / {s.h}" style:width="min(100%, {s.b * 56}px, calc((100dvh - 330px) * {s.b / s.h}))"
     onpointerleave={() => zeigerArt === 'mouse' && (zeige = new Set())} role="grid" tabindex="-1">
     {#each s.spalten as sp, x (sp[0]?.id ?? x)}
       {#each sp as blk, y (blk.id)}
         <button class="block" class:zeig={zeige.has(`${x},${y}`)} style:left="{(x / s.b) * 100}%" style:bottom="{(y / s.h) * 100}%"
-          style:width="{100 / s.b}%" style:height="{100 / s.h}%" style:--c={SPIELFARBEN[blk.f]} aria-label="Farbe {blk.f + 1}"
+          style:width="{100 / s.b}%" style:height="{100 / s.h}%" style:--c={SPIELFARBEN[blk.f]} aria-label={t('bloecke.farbe', blk.f + 1)}
           onpointerdown={(e) => (zeigerArt = e.pointerType)}
           onpointerenter={(e) => e.pointerType === 'mouse' && ueber(x, y)} onclick={() => klick(x, y, zeigerArt === 'mouse')}>
           {#if wahl.formen}<span class="form">{ZEICHEN[blk.f]}</span>{/if}
@@ -53,19 +54,19 @@
       {/each}
     {/each}
     {#if vorbei(s)}
-      <div class="decke"><p>{rest(s) ? `Keine Gruppen mehr · ${rest(s)} übrig` : 'Alles abgeräumt! +1000'}</p><p class="zahl">{s.punkte} Punkte in {s.zuege} Zügen</p><button class="knopf" onclick={() => (s = frisch())}>Neues Spiel</button></div>
+      <div class="decke"><p>{rest(s) ? `${t('bloecke.keineGruppen')} · ${t('bloecke.uebrig', rest(s))}` : t('bloecke.alles')}</p><p class="zahl">{t('bloecke.ergebnis', s.punkte, s.zuege)}</p><button class="knopf" onclick={() => (s = frisch())}>{t('bloecke.neuesSpiel')}</button></div>
     {/if}
   </div>
   <div class="leiste">
-    <div class="wahl" role="radiogroup" aria-label="Größe">
-      {#each [['klein', 'Klein'], ['normal', 'Normal'], ['gross', 'Groß']] as [g, t] (g)}<button role="radio" aria-checked={wahl.groesse === g} class="chip" onclick={() => setze({ groesse: g as Groesse })}>{t}</button>{/each}
+    <div class="wahl" role="radiogroup" aria-label={t('bloecke.groesse')}>
+      {#each [['klein', 'bloecke.klein'], ['normal', 'arcade.opt.normal'], ['gross', 'bloecke.gross']] as [g, k] (g)}<button role="radio" aria-checked={wahl.groesse === g} class="chip" onclick={() => setze({ groesse: g as Groesse })}>{t(k as Schluessel)}</button>{/each}
     </div>
-    <div class="wahl" role="radiogroup" aria-label="Farben">
-      {#each [3, 4, 5] as f (f)}<button role="radio" aria-checked={wahl.farben === f} class="chip" onclick={() => setze({ farben: f })}>{f} Farben</button>{/each}
+    <div class="wahl" role="radiogroup" aria-label={t('bloecke.farben')}>
+      {#each [3, 4, 5] as f (f)}<button role="radio" aria-checked={wahl.farben === f} class="chip" onclick={() => setze({ farben: f })}>{t('bloecke.farben', f)}</button>{/each}
     </div>
-    <label class="schalter"><input type="checkbox" checked={wahl.formen} onchange={(e) => setze({ formen: e.currentTarget.checked })} /> Formen</label>
-    <label class="schalter"><input type="checkbox" checked={wahl.zweimal} onchange={(e) => setze({ zweimal: e.currentTarget.checked })} /> Erst zeigen, dann abräumen</label>
-    <button class="knopf leise" onclick={() => (s = frisch())}>Neues Spiel</button>
+    <label class="schalter"><input type="checkbox" checked={wahl.formen} onchange={(e) => setze({ formen: e.currentTarget.checked })} /> {t('bloecke.formen')}</label>
+    <label class="schalter"><input type="checkbox" checked={wahl.zweimal} onchange={(e) => setze({ zweimal: e.currentTarget.checked })} /> {t('bloecke.erstZeigenDannAbraeumen')}</label>
+    <button class="knopf leise" onclick={() => (s = frisch())}>{t('bloecke.neuesSpiel')}</button>
   </div>
 </div>
 

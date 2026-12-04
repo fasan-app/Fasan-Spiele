@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Timing: Erst tippen startet eine unsichtbare Uhr, zweites Tippen stoppt sie. Ziel: die gewählte Zeit. Die Uhr ist während
      des Laufens versteckt. Wert = Abweichung in Millisekunden. -->
 <script lang="ts">
+  import { t, format } from '../../texte';
   let { fertig, ziel = 2000 }: { fertig: (w: number | null | undefined) => void; ziel?: number } = $props();
   let t0 = 0, zustand: 'bereit' | 'laeuft' | 'fertig' = $state('bereit'), gemessen = $state(0);
   function tippen(ts: number) {
@@ -15,7 +16,7 @@
 
 <button class="flaeche" class:laeuft={zustand === 'laeuft'} onpointerdown={(e) => tippen(e.timeStamp)}
   onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tippen(e.timeStamp); } }}>
-  <span aria-live="polite">{zustand === 'bereit' ? 'Tippen zum Starten' : zustand === 'laeuft' ? `Nach ${(ziel / 1000).toLocaleString('de-DE')} s wieder tippen` : `${(gemessen / 1000).toFixed(2)} s (${gemessen >= ziel ? '+' : '−'}${Math.round(Math.abs(gemessen - ziel))} ms)`}</span>
+  <span aria-live="polite">{zustand === 'bereit' ? t('timing.bereit') : zustand === 'laeuft' ? t('timing.laeuft', format(ziel / 1000)) : `${(gemessen / 1000).toFixed(2)} s (${gemessen >= ziel ? '+' : '−'}${Math.round(Math.abs(gemessen - ziel))} ms)`}</span>
 </button>
 
 <style>

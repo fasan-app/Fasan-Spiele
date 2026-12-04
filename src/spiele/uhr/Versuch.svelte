@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Uhr lesen: Eine Zeigeruhr zeigt eine Zeit (5-Minuten-Schritte). Die passende Digitalzeit aus vier wählen.
      Wert = Zeit bis zur richtigen Antwort; falsch = daneben. -->
 <script lang="ts">
+  import { t } from '../../texte';
   import { Strom } from '../../kern/zufall';
   let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
   const st = Strom.frisch();
@@ -24,7 +25,7 @@
 </script>
 
 <div class="feld">
-  <svg viewBox="-100 -100 200 200" class="uhr" role="img" aria-label="Zeigeruhr">
+  <svg viewBox="-100 -100 200 200" class="uhr" role="img" aria-label={t('uhr.zeigeruhr')}>
     <circle r="96" fill="var(--flaeche)" stroke="var(--text)" stroke-width="4" />
     {#each Array(12) as _, i (i)}<line y1="-86" y2={i % 3 ? -80 : -72} stroke="var(--text)" stroke-width={i % 3 ? 3 : 5} transform="rotate({i * 30})" />{/each}
     <line y2="-48" stroke="var(--text)" stroke-width="8" stroke-linecap="round" transform="rotate({winkelH})" />

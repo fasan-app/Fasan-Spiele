@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Raumblick, eine Aufgabe: Vorlage oben, vier Antworten. Wert = Zeit bis zur richtigen Antwort, falsch = daneben. -->
 <script lang="ts">
+  import { t, type Schluessel } from '../../texte';
   import Figur3d from './Figur3d.svelte';
   import Ansicht2d from './Ansicht2d.svelte';
   import { drehAufgabe, ansichtAufgabe, type Figur } from './figuren';
@@ -16,16 +17,15 @@
     gewaehlt = i;
     setTimeout(() => fertig(i === a.richtig ? Math.round(performance.now() - t0) : null), i === a.richtig ? 450 : 1400);
   }
-  const SEITE: Record<string, string> = { oben: 'von oben', unten: 'von unten', vorn: 'von vorn', hinten: 'von hinten', rechts: 'von rechts', links: 'von links' };
 </script>
 
 <div class="aufgabe">
-  <p class="frage">{a.art === 'drehen' ? 'Welche Figur ist dieselbe, nur gedreht? (Spiegelbilder zählen nicht.)' : `Wie sieht die Figur ${SEITE[a.seite!]} aus?`}</p>
+  <p class="frage">{a.art === 'drehen' ? t('raumblick.frageDrehen') : t('raumblick.frageAnsicht', t(`raumblick.seite.${a.seite!}` as Schluessel))}</p>
   <div class="vorlage"><Figur3d figur={a.vorlage} farbe="#E9B23C" seiten={a.art === 'ansicht'} groesse={200} /></div>
   <div class="optionen">
     {#each a.optionen as o, i (i)}
       <button class="option" class:richtig={gewaehlt !== null && i === a.richtig} class:falsch={gewaehlt === i && i !== a.richtig}
-        onclick={() => waehle(i)} aria-label="Antwort {i + 1}">
+        onclick={() => waehle(i)} aria-label={t('raumblick.antwort', i + 1)}>
         {#if a.art === 'drehen'}<Figur3d figur={o as Figur} groesse={120} />{:else}<Ansicht2d zellen={o as string[]} />{/if}
       </button>
     {/each}
