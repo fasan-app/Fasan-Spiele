@@ -21,7 +21,7 @@ describe('Quiz', () => {
     const parteien = /(CDU|CSU|SPD|Grüne|FDP|Linke|AfD|BSW)/;
     for (const f of FRAGEN.filter((x) => x.kategorie === 'politik' && !x.entwurf)) {
       expect(parteien.test(f.frage + f.erklaerung), f.id).toBe(true);
-      expect(['gericht', 'amtlich', 'presse'], f.id).toContain(f.quelle.art);
+      expect(['gericht', 'amtlich', 'presse', 'transparenz'], f.id).toContain(f.quelle.art);
     }
   });
   it('Punkte belohnen ehrliche Sicherheit', () => {
