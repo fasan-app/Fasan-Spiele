@@ -14,7 +14,13 @@ describe('Quiz', () => {
       if (f.quelle.url) expect(f.quelle.url).toMatch(/^https:\/\//);
       expect(f.geprueft).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(QUIZ_KATEGORIEN[f.kategorie]).toBeTruthy();
+      expect(f.quelle.art).toBeTruthy();
     }
+  });
+  it('Politik nur, wenn jede Partei mit gleichem Maßstab vorkommt', () => {
+    const live = FRAGEN.filter((f) => f.kategorie === 'politik' && !f.entwurf);
+    if (live.length) for (const partei of ['CDU', 'CSU', 'SPD', 'Grüne', 'FDP', 'Linke', 'AfD'])
+      expect(live.some((f) => (f.frage + f.erklaerung).includes(partei)), partei).toBe(true);
   });
   it('Punkte belohnen ehrliche Sicherheit', () => {
     expect(punkte(true, 1)).toBe(100); expect(punkte(true, 0.5)).toBe(50);

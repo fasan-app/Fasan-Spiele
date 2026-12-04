@@ -2,7 +2,7 @@
 <!-- Fasan Spiele – Wissensquiz: Themen wählen, Fragen beantworten, bei jeder Antwort sagen, wie sicher man ist. Danach Erklärung mit
      Quelle. Am Ende zeigt die Auswertung, wie gut die eigene Sicherheit zur Trefferquote passte (Kalibrierung) – ohne Belehrung. -->
 <script lang="ts">
-  import { FRAGEN as ALLE, QUIZ_KATEGORIEN, punkte, type Frage, type QuizKategorie } from './fragen';
+  import { FRAGEN as ALLE, QUIZ_KATEGORIEN, QUELLEN_ART, punkte, type Frage, type QuizKategorie } from './fragen';
   import { Strom } from '../../kern/zufall';
   import { melde, tonBereit } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
@@ -85,7 +85,7 @@
       <div class="erklaerung">
         <p class="urteil" class:gut={p.richtig}>{p.richtig ? 'Richtig' : 'Nicht ganz'} · {p.punkte > 0 ? '+' : ''}{p.punkte} Punkte</p>
         <p>{f.erklaerung}</p>
-        <p class="quelle">Quelle: {#if f.quelle.url}<a href={f.quelle.url} target="_blank" rel="noopener noreferrer">{f.quelle.titel} ({host(f.quelle.url)})</a>{:else}{f.quelle.titel}: {f.quelle.rechnung}{/if} · geprüft {f.geprueft.split('-').reverse().join('.')}</p>
+        <p class="quelle">Quelle: {#if f.quelle.url}<a href={f.quelle.url} target="_blank" rel="noopener noreferrer">{f.quelle.titel} ({host(f.quelle.url)})</a>{:else}{f.quelle.titel}: {f.quelle.rechnung}{/if} · {f.quelle.art ? QUELLEN_ART[f.quelle.art] + ' · ' : ''}geprüft {f.geprueft.split('-').reverse().join('.')}</p>
         <button class="knopf" onclick={weiter}>{i + 1 < runde.length ? 'Weiter' : 'Auswertung'}</button>
       </div>
     {/if}
