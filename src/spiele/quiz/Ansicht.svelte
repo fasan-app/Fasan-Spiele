@@ -2,7 +2,7 @@
 <!-- Fasan Spiele – Wissensquiz: Themen wählen, Fragen beantworten, bei jeder Antwort sagen, wie sicher man ist. Danach Erklärung mit
      Quelle. Am Ende zeigt die Auswertung, wie gut die eigene Sicherheit zur Trefferquote passte (Kalibrierung) – ohne Belehrung. -->
 <script lang="ts">
-  import { FRAGEN as ALLE, QUIZ_KATEGORIEN, QUELLEN_ART, punkte, type Frage, type QuizKategorie } from './fragen';
+  import { FRAGEN as ALLE, QUIZ_KATEGORIEN, QUELLEN_ART, punkte, mischeAntworten, type Frage, type QuizKategorie } from './fragen';
   import { Strom } from '../../kern/zufall';
   import { melde, tonBereit } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
@@ -11,7 +11,14 @@
   // Entwürfe (z. B. Politik, solange nicht alle Parteien gleich vertreten sind) erscheinen nicht im Spiel
   const FRAGEN = ALLE.filter((f) => !f.entwurf);
   const SICHER = [[0.5, 'Geraten'], [0.7, 'Eher sicher'], [0.9, 'Sicher'], [1, 'Absolut']] as const;
-  let gewaehlt: Set<QuizKategorie> = $state(new Set(Object.keys(QUIZ_KATEGORIEN) as QuizKategorie[]));
+  const THEMEN = (Object.keys(QUIZ_KATEGORIEN) as QuizKategorie[]).filter((k) => FRAGEN.some((f) => f.kategorie === k && !f.entwurf));
+  let gewaehlt: Set<QuizKategorie> = $state(new Set(THEMEN));
+  /** Sind alle gewählt, wählt der erste Tipp nur dieses Thema; danach schaltet jeder Tipp um. */
+  function themaWaehlen(k: QuizKategorie) {
+    if (gewaehlt.size === THEMEN.length) { gewaehlt = new Set([k]); return; }
+    const n = new Set(gewaehlt); if (n.has(k)) n.delete(k); else n.add(k);
+    gewaehlt = n.size ? n : new Set(THEMEN);
+  }
   let runde: Frage[] = $state([]), i = $state(0), antwort: number | null = $state(null), sicher = $state(0.7);
   let protokoll: { richtig: boolean; sicher: number; punkte: number }[] = $state([]);
   let phase: 'wahl' | 'frage' | 'ende' = $state('wahl'), bestwert = $state(0);
@@ -21,7 +28,7 @@
   function start() {
     tonBereit();
     const z = Strom.frisch();
-    runde = z.mische(FRAGEN.filter((f) => gewaehlt.has(f.kategorie))).slice(0, 10);
+    runde = z.mische(FRAGEN.filter((f) => gewaehlt.has(f.kategorie))).slice(0, 10).map((f) => mischeAntworten(f, (a) => z.mische(a)));
     i = 0; antwort = null; protokoll = []; sicher = 0.7; phase = 'frage';
   }
   function waehle(k: number) {
@@ -49,11 +56,14 @@
 
 {#if phase === 'wahl'}
   <div class="wahl">
-    <h2 class="titel">Themen</h2>
+    <div class="kopf"><h2 class="titel">Themen</h2>
+      {#if gewaehlt.size < THEMEN.length}<button class="alle" onclick={() => (gewaehlt = new Set(THEMEN))}>Alle wählen</button>{/if}</div>
+    <p class="leise klein">Tippe ein Thema, um nur dieses zu spielen. Weitere kommen mit jedem Tipp dazu.</p>
     <div class="themen">
-      {#each Object.entries(QUIZ_KATEGORIEN).filter(([k]) => FRAGEN.some((f) => f.kategorie === k)) as [k, name] (k)}
-        {@const anz = FRAGEN.filter((f) => f.kategorie === k).length}
-        <button class="thema" aria-pressed={gewaehlt.has(k as QuizKategorie)} onclick={() => { const n = new Set(gewaehlt); if (n.has(k as QuizKategorie)) n.delete(k as QuizKategorie); else n.add(k as QuizKategorie); gewaehlt = n; }}>
+      {#each THEMEN as k (k)}
+        {@const anz = FRAGEN.filter((f) => f.kategorie === k && !f.entwurf).length}
+        {@const name = QUIZ_KATEGORIEN[k]}
+        <button class="thema" aria-pressed={gewaehlt.has(k)} onclick={() => themaWaehlen(k)}>
           <span>{name}</span><small>{anz} {anz === 1 ? 'Frage' : 'Fragen'}</small>
         </button>
       {/each}
@@ -111,7 +121,9 @@
   .wahl { display: grid; gap: var(--a3); }
   .titel { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--leise); margin: 0; }
   .themen { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--a2); }
-  .thema { display: grid; text-align: left; padding: var(--a3); min-height: 64px; border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; font-weight: 700; }
+  .kopf { display: flex; justify-content: space-between; align-items: center; }
+  .alle { background: none; border: 0; color: var(--akzent); font: inherit; font-weight: 700; cursor: pointer; padding: var(--a2); }
+  .thema { display: grid; align-content: start; gap: 2px; text-align: left; padding: var(--a3); min-height: 64px; border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; font-weight: 700; }
   .thema small { font-weight: 400; color: var(--leise); }
   .thema[aria-pressed='true'] { border-color: var(--akzent); background: var(--flaeche2); }
   .klein { font-size: 14px; margin: 0; }

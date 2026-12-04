@@ -116,6 +116,13 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Firefox und WebKit lokal (Playwright-Browser) für Zeichen- und Ladetests.
 - Bayer-Groth-Mischbeweis messen oder Alternative wählen.
 
+## 04.12. früh, Quiz-Ausbau
+- 72 Fragen (vorher 42), neues Thema „Umwelt und Klima“. Neu: ältere Skandale mit Folgen (Flick, Kohl-Spenden, Guttenberg, Wulff-Freispruch), Wort gehalten? (Bertelsmann-Bilanzen GroKo/Ampel, Mehrwertsteuer 2007, Atom-Kehrtwende 2010/11, Grüne und Kosovo 1999), Gegenfinanzierung (ZEW 2025), Parteistrafen seit 2017, Gericht verneint Vorwurf (Gröner/CDU).
+- Antworten werden je Runde gemischt. Test: richtige Antwort höchstens 1,3-mal so lang wie die längste falsche (vorher verriet in 55 von 72 Fragen die Länge die Lösung).
+- Themenwahl: erster Tipp wählt nur dieses Thema, „Alle wählen“ setzt zurück.
+- Politik-Test lässt jetzt auch Forschungsinstitute und Studien als Beleg zu.
+- Offen: Koalitionstracker-Quelle durch FragDenStaat-Original ersetzen; Linke-Fall mit Primärquelle; Zahlenantworten aufsteigend statt gemischt anzeigen; Spieltitel auf dem Handy abgeschnitten („Wis…“).
+
 ## 04.12. nachts (Version 0.4.0)
 
 - Startseite nach V3 (freigegeben, ohne Suche): Favoriten, eigene Reihenfolge (Ziehen oder Pfeile), zuletzt gespielt, Filter, Miniaturen je Spiel.
