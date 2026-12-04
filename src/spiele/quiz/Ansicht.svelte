@@ -2,12 +2,14 @@
 <!-- Fasan Spiele – Wissensquiz: Themen wählen, Fragen beantworten, bei jeder Antwort sagen, wie sicher man ist. Danach Erklärung mit
      Quelle. Am Ende zeigt die Auswertung, wie gut die eigene Sicherheit zur Trefferquote passte (Kalibrierung) – ohne Belehrung. -->
 <script lang="ts">
-  import { FRAGEN, QUIZ_KATEGORIEN, punkte, type Frage, type QuizKategorie } from './fragen';
+  import { FRAGEN as ALLE, QUIZ_KATEGORIEN, punkte, type Frage, type QuizKategorie } from './fragen';
   import { Strom } from '../../kern/zufall';
   import { melde, tonBereit } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
 
+  // Entwürfe (z. B. Politik, solange nicht alle Parteien gleich vertreten sind) erscheinen nicht im Spiel
+  const FRAGEN = ALLE.filter((f) => !f.entwurf);
   const SICHER = [[0.5, 'Geraten'], [0.7, 'Eher sicher'], [0.9, 'Sicher'], [1, 'Absolut']] as const;
   let gewaehlt: Set<QuizKategorie> = $state(new Set(Object.keys(QUIZ_KATEGORIEN) as QuizKategorie[]));
   let runde: Frage[] = $state([]), i = $state(0), antwort: number | null = $state(null), sicher = $state(0.7);
@@ -49,7 +51,7 @@
   <div class="wahl">
     <h2 class="titel">Themen</h2>
     <div class="themen">
-      {#each Object.entries(QUIZ_KATEGORIEN) as [k, name] (k)}
+      {#each Object.entries(QUIZ_KATEGORIEN).filter(([k]) => FRAGEN.some((f) => f.kategorie === k)) as [k, name] (k)}
         {@const anz = FRAGEN.filter((f) => f.kategorie === k).length}
         <button class="thema" aria-pressed={gewaehlt.has(k as QuizKategorie)} onclick={() => { const n = new Set(gewaehlt); if (n.has(k as QuizKategorie)) n.delete(k as QuizKategorie); else n.add(k as QuizKategorie); gewaehlt = n; }}>
           <span>{name}</span><small>{anz} {anz === 1 ? 'Frage' : 'Fragen'}</small>
