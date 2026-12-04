@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – 2048. Wischen in vier Richtungen, Pfeiltasten oder WASD. Spielstand bleibt über Neuladen erhalten. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { t } from '../../texte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { zufallsBytes } from '../../kern/zufall';
@@ -9,12 +11,12 @@
   import { schiebe, start, type Richtung, type Z2048 } from './regeln';
 
   let s: Z2048 = $state(start(bytesToHex(zufallsBytes(16))));
-  let beste = $state(0), zielGesehen = $state(false);
+  let beste = $state(0), zielGesehen = $state(false), gestartet = $state(false), bereit = $state(false);
   void (async () => {
     const g = await lesen<Z2048>('partie/2048');
-    if (g && !g.vorbei) s = g;
+    if (g && !g.vorbei) { s = g; gestartet = g.punkte > 0; } // angefangene Partie: ohne Umweg weiterspielen
     beste = (await lesen<number>('rekord/2048')) ?? 0;
-    zielGesehen = s.ziel;
+    zielGesehen = s.ziel; bereit = true;
   })();
 
   async function zug(r: Richtung) {
@@ -38,7 +40,12 @@
   const schrift = (v: number) => (FARBEN[v] ?? ['#1B1B1A', '#FFFFFF'])[1];
 </script>
 
-<svelte:window onkeydown={(e) => { const r = TASTEN[e.key]; if (r) { e.preventDefault(); void zug(r); } }} />
+<svelte:window onkeydown={(e) => { if (!gestartet) return; const r = TASTEN[e.key]; if (r) { e.preventDefault(); void zug(r); } }} />
+{#if bereit && !gestartet}
+  <Vorschalt spielen={() => (gestartet = true)}>
+    {#snippet stand()}<Werte werte={[{ wert: beste ? String(beste) : '–', text: t('vorschalt.bestwert') }]} />{/snippet}
+  </Vorschalt>
+{:else if bereit}
 <div class="raetsel">
   <div class="kopf zahl"><span>{t('bloecke.punkte')} <strong>{s.punkte}</strong></span><span class="leise">{t('bloecke.bestes', beste)}</span></div>
   <div class="brett" role="application" aria-label={t('z2048.spielfeldMitPfeiltastenOder')}
@@ -63,6 +70,7 @@
   </div>
   <button class="knopf leise" onclick={neuesSpiel}>{t('bloecke.neuesSpiel')}</button>
 </div>
+{/if}
 
 <style>
   .raetsel { display: flex; flex-direction: column; align-items: center; gap: var(--a4); }

@@ -2,6 +2,8 @@
 <!-- Fasan Spiele – Wort raten: Buchstaben tippen; jeder Fehlversuch nimmt einem Ballon die Luft (statt Galgen). 8 Fehlversuche frei.
      Tastatur geht auch. Allein oder zu zweit: der andere denkt sich ein Wort aus. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { t } from '../../texte';
   import { Strom } from '../../kern/zufall';
   import { lesen, schreiben } from '../../kern/speicher';
@@ -11,7 +13,7 @@
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ'.split('');
   const LEBEN = 8;
   let wort = $state(WOERTER[st.zahl(WOERTER.length)]!), geraten: string[] = $state([]), eigenes = $state(''), eingabe = $state(false);
-  let serie = $state(0), beste = $state(0);
+  let serie = $state(0), beste = $state(0), gestartet = $state(false);
   void lesen<number>('rekord/wortraten').then((b) => (beste = b ?? 0));
   const fehler = $derived(geraten.filter((b) => !wort.includes(b)).length);
   const gewonnen = $derived([...wort].every((b) => geraten.includes(b)));
@@ -26,7 +28,12 @@
   function neu(w?: string) { wort = w ?? WOERTER[st.zahl(WOERTER.length)]!; geraten = []; eingabe = false; eigenes = ''; }
 </script>
 
-<svelte:window onkeydown={(e) => { if (!eingabe && e.key.length === 1) { const b = e.key.toUpperCase(); if (ABC.includes(b)) rate(b); } }} />
+<svelte:window onkeydown={(e) => { if (gestartet && !eingabe && e.key.length === 1) { const b = e.key.toUpperCase(); if (ABC.includes(b)) rate(b); } }} />
+{#if !gestartet}
+  <Vorschalt spielen={() => (gestartet = true)}>
+    {#snippet stand()}<Werte werte={[{ wert: beste ? String(beste) : '–', text: t('vorschalt.besteSerie') }]} />{/snippet}
+  </Vorschalt>
+{:else}
 <div class="spiel">
   {#if eingabe}
     <div class="karte eigen">
@@ -52,6 +59,7 @@
     {#if beste}<p class="leise">{t('wortraten.serie', beste)}</p>{/if}
   {/if}
 </div>
+{/if}
 
 <style>
   .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); }

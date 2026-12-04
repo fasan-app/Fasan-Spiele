@@ -5,6 +5,9 @@
      Pausiert im Hintergrund. Einstellungen: Tempo, offener Rand, Größe. -->
 <script lang="ts">
   import { t, type Schluessel } from '../../texte';
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { onDestroy } from 'svelte';
   import { bytesToHex } from '@noble/hashes/utils.js';
   import { zufallsBytes } from '../../kern/zufall';
@@ -18,7 +21,9 @@
   const neu = () => start(bytesToHex(zufallsBytes(16)), wahl.groesse, wahl.groesse, wahl.durch, wahl.tempo);
   let s: Schlange = $state(neu());
   let vorher: [number, number][] = [], letzterTakt = 0; // Stand vor dem letzten Takt (für das Gleiten)
-  let laeuft = $state(false), beste = $state(0), canvas: HTMLCanvasElement | undefined = $state();
+  let laeuft = $state(false), beste = $state(0), canvas: HTMLCanvasElement | undefined = $state(), gestartet = $state(false);
+  // Leinwand erscheint erst nach „Spielen“: dann einmal zeichnen
+  $effect(() => { if (canvas) { vorher = s.koerper; zeichne(1); } });
   const schlange: Richtung[] = [];
   let bild = 0, zeitgeber: ReturnType<typeof setTimeout> | undefined;
   const rekordSchluessel = $derived(`rekord/schlange-${wahl.tempo}-${wahl.durch ? 'offen' : 'wand'}`);
@@ -106,8 +111,18 @@
   async function setze(t: Partial<Wahl>) { pause(); wahl = { ...wahl, ...t }; s = neu(); vorher = s.koerper; zeichne(1); await schreiben('schlange/wahl', wahl); await ladeBeste(); }
 </script>
 
-<svelte:window onkeydown={(e) => { const r = TASTEN[e.key]; if (r !== undefined) { e.preventDefault(); richtung(r); } else if (e.key === ' ') { e.preventDefault(); if (laeuft) pause(); else los(); } }}
+<svelte:window onkeydown={(e) => { if (!gestartet) return; const r = TASTEN[e.key]; if (r !== undefined) { e.preventDefault(); richtung(r); } else if (e.key === ' ') { e.preventDefault(); if (laeuft) pause(); else los(); } }}
   onresize={() => zeichne(1)} />
+{#if !gestartet}
+  <Vorschalt spielen={() => { gestartet = true; }}>
+    {#snippet optionen()}
+      <Wahl titel={t('buehne.tempo')} werte={(['arcade.opt.gemuetlich', 'arcade.opt.normal', 'schlange.flott'] as const).map((k, i) => ({ wert: i, text: t(k) }))} wert={wahl.tempo} onwahl={(x) => setze({ tempo: x })} />
+      <Wahl titel={t('schlange.rand')} werte={[{ wert: false, text: t('schlange.wand') }, { wert: true, text: t('schlange.offenerRand') }]} wert={wahl.durch} onwahl={(x) => setze({ durch: x })} />
+      <Wahl titel={t('bloecke.groesse')} werte={([[13, 'bloecke.klein'], [17, 'buehne.mittel'], [23, 'bloecke.gross']] as const).map(([g, k]) => ({ wert: g as number, text: t(k) }))} wert={wahl.groesse} onwahl={(x) => setze({ groesse: x })} />
+    {/snippet}
+    {#snippet stand()}<Werte werte={[{ wert: beste ? String(beste) : '–', text: t('vorschalt.bestwert') }]} />{/snippet}
+  </Vorschalt>
+{:else}
 <div class="spiel">
   <div class="kopf zahl"><span>{t('schlange.aepfel')} <strong>{s.punkte}</strong></span><span class="leise">{t('bloecke.bestes', beste)}</span></div>
   <div class="buehne">
@@ -120,18 +135,7 @@
       <div class="decke">
         <p>{s.ende ? t('schlange.vorbei', s.punkte) : s.punkte ? t('allg.pause') : t('schlange.start')}</p>
         <button class="knopf" onclick={los}>{t(s.ende ? 'vier.nochEinmal' : 'schlange.los')}</button>
-        {#if !s.punkte || s.ende}
-          <div class="wahl" role="radiogroup" aria-label={t('buehne.tempo')}>
-            {#each ['arcade.opt.gemuetlich', 'arcade.opt.normal', 'schlange.flott'] as k, i (k)}<button role="radio" aria-checked={wahl.tempo === i} class="chip" onclick={() => setze({ tempo: i })}>{t(k as Schluessel)}</button>{/each}
-          </div>
-          <div class="wahl" role="radiogroup" aria-label={t('schlange.rand')}>
-            <button role="radio" aria-checked={!wahl.durch} class="chip" onclick={() => setze({ durch: false })}>{t('schlange.wand')}</button>
-            <button role="radio" aria-checked={wahl.durch} class="chip" onclick={() => setze({ durch: true })}>{t('schlange.offenerRand')}</button>
-          </div>
-          <div class="wahl" role="radiogroup" aria-label={t('bloecke.groesse')}>
-            {#each [[13, 'bloecke.klein'], [17, 'buehne.mittel'], [23, 'bloecke.gross']] as [g, k] (g)}<button role="radio" aria-checked={wahl.groesse === g} class="chip" onclick={() => setze({ groesse: g as number })}>{t(k as Schluessel)}</button>{/each}
-          </div>
-        {/if}
+        <button class="knopf leise" onclick={() => (gestartet = false)}>{t('vorschalt.einstellungen')}</button>
       </div>
     {/if}
   </div>
@@ -143,6 +147,7 @@
     <button class="t runter" aria-label={t('schlange.runter')} onpointerdown={() => richtung(2)}>▼</button>
   </div>
 </div>
+{/if}
 
 <style>
   .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); }
@@ -152,9 +157,6 @@
   .decke { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--a2);
     background: color-mix(in srgb, var(--grund) 78%, transparent); border-radius: var(--r2); padding: var(--a3); }
   .decke p { margin: 0; font-weight: 700; font-size: 18px; text-align: center; }
-  .wahl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
-  .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
   .kreuz { display: grid; grid-template-areas: '. h .' 'l p r' '. u .'; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 56px); gap: 6px; }
   .t { border: none; border-radius: var(--r2); background: var(--flaeche); font-size: 20px; cursor: pointer; touch-action: manipulation; }
   .hoch { grid-area: h; } .links { grid-area: l; } .rechts { grid-area: r; } .runter { grid-area: u; } .pause { grid-area: p; background: var(--flaeche2); }

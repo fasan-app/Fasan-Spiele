@@ -2,9 +2,13 @@
 <!-- Fasan Spiele – Minensuche. Tippen deckt auf; langes Drücken, Rechtsklick oder der Markier-Schalter setzt eine Fahne. Tipp auf eine
      Zahl mit passenden Fahnen deckt die Nachbarn auf. Drei Größen. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
+  import { rekordWerte } from '../../ui/vorschalt';
   import { geschafft, rekord, zeitText, type Rekord } from '../../kern/rekorde';
   import { melde } from '../../ui/rueckmeldung';
   import { akkord, aufdecken, leer, markieren, zahl, type Minen } from './regeln';
@@ -14,7 +18,7 @@
   const st = Strom.frisch();
   let groesse: G = $state('klein');
   let s: Minen = $state(leer(9, 9, 10));
-  let modusFahne = $state(false), start = 0, jetzt = $state(0), rek: Rekord | null = $state(null);
+  let modusFahne = $state(false), start = 0, jetzt = $state(0), rek: Rekord | null = $state(null), gestartet = $state(false);
   const uhr = setInterval(() => { if (start && !s.ende) jetzt = Date.now() - start; }, 500);
   onDestroy(() => clearInterval(uhr));
   void rekord('minen-klein').then((r) => (rek = r));
@@ -58,6 +62,14 @@
   const FARBE = ['', '#0072B2', '#009E73', '#D55E00', '#1D4E89', '#8E44AD', '#00838F', 'var(--text)', 'var(--leise)'];
 </script>
 
+{#if !gestartet}
+  <Vorschalt spielen={() => { neu(); gestartet = true; }}>
+    {#snippet optionen()}
+      <Wahl titel={t('bloecke.groesse')} werte={(Object.keys(GROESSEN) as G[]).map((g) => ({ wert: g, text: t('minen.groesseWert', t(g === 'klein' ? 'bloecke.klein' : g === 'mittel' ? 'buehne.mittel' : 'bloecke.gross'), GROESSEN[g][2]) }))} bind:wert={groesse} onwahl={(g) => neu(g)} />
+    {/snippet}
+    {#snippet stand()}<Werte werte={rekordWerte(rek, t, true, zeitText).filter((_, i) => i !== 1)} />{/snippet}
+  </Vorschalt>
+{:else}
 <div class="raetsel">
   <div class="kopf zahl" aria-live="polite">
     <span>{t('minen.anzahl', s.anzahl - fahnen)}</span><span>{zeitText(jetzt)}</span>
@@ -76,13 +88,12 @@
   </div>
   <div class="leiste">
     <label class="schalter"><input type="checkbox" bind:checked={modusFahne} /> {t('minen.markieren')}</label>
-    {#each Object.keys(GROESSEN) as g (g)}
-      <button class="knopf klein" class:leise={groesse !== g} onclick={() => neu(g as G)}>{t(g === 'klein' ? 'bloecke.klein' : g === 'mittel' ? 'buehne.mittel' : 'bloecke.gross')}</button>
-    {/each}
+    <button class="knopf leise" onclick={() => neu()}>{t('bloecke.neuesSpiel')}</button>
+    <button class="knopf leise" onclick={() => (gestartet = false)}>{t('vorschalt.einstellungen')}</button>
   </div>
-  {#if rek?.geloest}<p class="leise zahl">{t('minen.rekord', rek.geloest, zeitText(rek.besteZeit ?? 0))}</p>{/if}
   <p class="leise klein">{t('minen.langesDrueckenOderRechtsklick')}</p>
 </div>
+{/if}
 
 <style>
   .raetsel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); }

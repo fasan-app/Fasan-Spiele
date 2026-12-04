@@ -2,6 +2,8 @@
 <!-- Fasan Spiele – Tauziehen: Wer schneller tippt, zieht das Seil zu sich. Zu zweit an einem Handy (obere Hälfte gedreht) oder
      gegen den Computer, der mit menschlich schwankendem Tempo tippt. Mehrere Finger gleichzeitig zählen einzeln. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
   import { t } from '../../texte';
   import { melde, tonBereit } from '../../ui/rueckmeldung';
   const STUFEN = [{ k: 'arcade.opt.gemuetlich', hz: 4.5 }, { k: 'arcade.opt.normal', hz: 6.5 }, { k: 'tauziehen.flink', hz: 8.5 }] as const;
@@ -36,19 +38,18 @@
 </script>
 
 {#if phase === 'wahl'}
-  <div class="wahl">
-    <div class="reihe" role="radiogroup" aria-label={t('tauziehen.gegner')}>
-      <button role="radio" aria-checked={modus === 'computer'} class="option" onclick={() => (modus = 'computer')}>{t('gr.modusComputer')}</button>
-      <button role="radio" aria-checked={modus === 'zwei'} class="option" onclick={() => (modus = 'zwei')}>{t('tauziehen.zuZweitAnEinem')}</button>
-    </div>
-    <div class="wechsel">
-      <div class="reihe" role="radiogroup" aria-label={t('buehne.stufe')} inert={modus !== 'computer'} class:aus={modus !== 'computer'}>
-        {#each STUFEN as s, k (s.k)}<button role="radio" aria-checked={stufe === k} class="option" onclick={() => (stufe = k)}>{t(s.k)}</button>{/each}
+  <Vorschalt spielen={los}>
+    {#snippet optionen()}
+      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zwei' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={modus} />
+      <!-- Stärke und Hinweis liegen übereinander: beim Umschalten springt nichts. -->
+      <div class="wechsel">
+        <div class:aus={modus !== 'computer'} inert={modus !== 'computer'}>
+          <Wahl titel={t('vorschalt.staerke')} werte={STUFEN.map((x, k) => ({ wert: k, text: t(x.k) }))} bind:wert={stufe} />
+        </div>
+        <p class="leise" class:aus={modus === 'computer'} aria-hidden={modus === 'computer'}>{t('tauziehen.legtDasHandyFlach')}</p>
       </div>
-      <p class="leise" class:aus={modus === 'computer'} aria-hidden={modus === 'computer'}>{t('tauziehen.legtDasHandyFlach')}</p>
-    </div>
-    <button class="knopf gross" onclick={los}>{t('arcade.los')}</button>
-  </div>
+    {/snippet}
+  </Vorschalt>
 {:else}
   <div class="feld spielflaeche">
     <button class="haelfte oben" class:computer={modus === 'computer'} disabled={modus === 'computer'} onpointerdown={(e) => { e.preventDefault(); zug(1); }} aria-label={t('tauziehen.blauZieht')}>
@@ -61,20 +62,15 @@
     <button class="haelfte unten" onpointerdown={(e) => { e.preventDefault(); zug(0); }} aria-label={t('tauziehen.orangeZieht')}>
       <span class="schild">{phase === 'zaehlen' ? zaehler : phase === 'ende' ? t(sieger === 0 ? 'tauziehen.gewonnen' : 'tauziehen.verloren') : t('tauziehen.tippen')}</span>
     </button>
-    {#if phase === 'ende'}<div class="ende"><button class="knopf" onclick={los}>{t('arcade.nochmal')}</button><button class="knopf leise" onclick={() => (phase = 'wahl')}>{t('app.zurueck')}</button></div>{/if}
+    {#if phase === 'ende'}<div class="ende"><button class="knopf" onclick={los}>{t('arcade.nochmal')}</button><button class="knopf leise" onclick={() => (phase = 'wahl')}>{t('vorschalt.einstellungen')}</button></div>{/if}
   </div>
 {/if}
 
 <style>
-  .wahl { display: grid; gap: var(--a3); }
   /* Beide Varianten liegen übereinander: der Knopf darunter bleibt beim Umschalten stehen. */
   .wechsel { display: grid; }
   .wechsel > * { grid-area: 1 / 1; margin: 0; align-self: start; transition: opacity var(--dauer, .2s) ease; }
   .wechsel > .aus { visibility: hidden; opacity: 0; }
-  .reihe { display: flex; flex-wrap: wrap; gap: var(--a2); }
-  .option { min-height: var(--ziel); padding: 0 var(--a4); border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer; }
-  .option[aria-checked='true'] { border-color: var(--akzent); }
-  .gross { min-height: 56px; font-size: 18px; }
   .feld { position: relative; flex: 1; min-height: 70dvh; display: grid; grid-template-rows: 1fr 1fr; border-radius: var(--r3); overflow: hidden; }
   .haelfte { border: 0; font-size: 32px; font-weight: 800; color: #fff; cursor: pointer; }
   .oben { background: #1D4E89; } .unten { background: #C2410C; }

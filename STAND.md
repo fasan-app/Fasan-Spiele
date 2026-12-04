@@ -141,6 +141,15 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Neu: Glücksrad (Krypto-Zufall), Raumblick (Figuren drehen, Ansichten erkennen; angelehnt an TMS-Aufgaben), Wissensquiz (12 belegte Fragen, Sicherheit + Kalibrierung).
 - Offen: Wiederholung für die übrigen Spiele (DOM-Spiele brauchen je eine Aufzeichnung), Trainer für weitere Spiele, Quiz-Inhalte ausbauen (jede Frage mit gelesener Quelle), Optik der älteren Spiele.
 
+## 04.12. abends (Vorschaltseite V1/V2)
+
+- Nutzer gibt 18:49 V1 und V2 frei. Gebaut: Spielrahmen mit „‹ Spiele“ (Wort statt nur Symbol), Anleitung ganzseitig (V1, „Verstanden, los geht’s“),
+  Vorschaltseite für alle 39 Spiele. Messspiele (16) über ui/Messspiel, Arcade (6) über ArcadeRahmen, 16 Spiele einzeln umgebaut, Zufallsrad nutzt die
+  Vorschaltseite des Rahmens. Einstellungen, die im Spiel oben standen (Lichter, Fluten, Schiebe, Minen, Blöcke), stehen jetzt dort; im Spiel „Einstellungen“.
+- Dabei gefunden und behoben: Texte mit Werten ohne Platzhalter (Atem-Takt, Blöcke-Farben, Zahlen-Ziffern zeigten nur „Takt“/„Farben“), feste
+  Attribut-Texte („Feld 3“, „Zeichen 2“, „erwartet“, „3 Leben“). Zwei neue Tests verhindern beide Fehlerklassen.
+- Offen: Vorführungen (Animation) überarbeiten (A12); Chat-Platz; Einstellungen je Spiel merken, wo noch nicht (Raumblick, Messspiele).
+
 ## 04.12. nachmittags (Startseite S1)
 
 - Nutzer wählt 16:39 Entwurf S1 „Regale“. Gebaut: `Hauptrahmen` (Kopf angeheftet, deckend; Reiter unten, ab 840 px oben; Ausblenden unten),

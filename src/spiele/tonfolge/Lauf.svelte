@@ -38,7 +38,7 @@
   <p class="leise" aria-live="polite">{phase === 'zeigen' ? t('tonfolge.hoer', laenge) : phase === 'eingeben' ? t('tonfolge.nach') : '…'}</p>
   <div class="kreis">
     {#each FELDER as feld, i (i)}
-      <button class="teil t{i}" class:an={an === i} style:--c={feld.c} aria-label="Feld {i + 1}" disabled={phase !== 'eingeben'} onpointerdown={() => tippe(i)}></button>
+      <button class="teil t{i}" class:an={an === i} style:--c={feld.c} aria-label={t('allg.feldNr', i + 1)} disabled={phase !== 'eingeben'} onpointerdown={() => tippe(i)}></button>
     {/each}
   </div>
 </div>

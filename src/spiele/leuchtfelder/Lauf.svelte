@@ -38,7 +38,7 @@
   <p class="leise" aria-live="polite">{phase === 'zeigen' ? t('leuchtfelder.merken', laenge) : phase === 'eingeben' ? t('leuchtfelder.jetzt') : richtig ? t('quiz.richtig') : t('leuchtfelder.falsch')}</p>
   <div class="gitter">
     {#each Array(9) as _, f (f)}
-      <button class="block" class:an={leucht === f || blitz === f} disabled={phase !== 'eingeben'} aria-label="Feld {f + 1}" onclick={() => tippe(f)}></button>
+      <button class="block" class:an={leucht === f || blitz === f} disabled={phase !== 'eingeben'} aria-label={t('allg.feldNr', f + 1)} onclick={() => tippe(f)}></button>
     {/each}
   </div>
 </div>

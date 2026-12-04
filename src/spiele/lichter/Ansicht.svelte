@@ -2,6 +2,10 @@
 <!-- Fasan Spiele – Lichter-Puzzle. Tippen schaltet Lampe und Nachbarn. Ziel: alle aus. Tastatur: Pfeile und Eingabe. -->
 <script lang="ts">
   import { t, tn } from '../../texte';
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
+  import { rekordWerte } from '../../ui/vorschalt';
   import { Strom } from '../../kern/zufall';
   import { geschafft, rekord, type Rekord } from '../../kern/rekorde';
   import { melde } from '../../ui/rueckmeldung';
@@ -13,13 +17,13 @@
   let stufe = $state(1);
   const neu = () => neuRaetsel(st, STUFEN[stufe]!.d, STUFEN[stufe]!.n);
   let s: Lichter = $state(neuRaetsel(st, 6, 5));
-  void lesen<number>('lichter/stufe').then((x) => { if (x !== undefined) { stufe = x; s = neu(); } });
+  void lesen<number>('lichter/stufe').then((x) => { if (x !== undefined) { stufe = x; s = neu(); } void rekord(`lichter-${stufe}`).then((r) => (rek = r)); });
+  let gestartet = $state(false);
   const N = $derived(s.n);
   function waehleStufe(i: number) { stufe = i; s = neu(); fertig = false; void schreiben('lichter/stufe', i); void rekord(`lichter-${i}`).then((r) => (rek = r)); }
   let rek: Rekord | null = $state(null);
   let fokus = $state(0);
   let fertig = $state(false);
-  void rekord('lichter-1').then((r) => (rek = r));
 
   async function tippe(i: number) {
     if (fertig) return;
@@ -33,12 +37,15 @@
   }
 </script>
 
+{#if !gestartet}
+  <Vorschalt spielen={() => { s = neu(); fertig = false; gestartet = true; }}>
+    {#snippet optionen()}<Wahl titel={t('vorschalt.staerke')} werte={STUFEN.map((x, i) => ({ wert: i, text: `${t(x.k)} · ${x.n}×${x.n}` }))} bind:wert={stufe} onwahl={waehleStufe} />{/snippet}
+    {#snippet stand()}<Werte werte={rekordWerte(rek, t)} />{/snippet}
+  </Vorschalt>
+{:else}
 <div class="raetsel">
   <p class="status" aria-live="polite">{fertig ? t('raetsel.geschafft', s.zuege) : `${t('lichter.ziel')} · ${tn('allg.zuege', s.zuege)}`}</p>
   <!-- svelte-ignore a11y_interactive_supports_focus -->
-  <div class="wahl" role="radiogroup" aria-label={t('buehne.stufe')}>
-    {#each STUFEN as st2, i (i)}<button role="radio" aria-checked={stufe === i} class="chip" onclick={() => waehleStufe(i)}>{t(st2.k)} {st2.n}×{st2.n}</button>{/each}
-  </div>
   <div class="gitter" role="grid" tabindex="-1" onkeydown={taste} style:grid-template-columns="repeat({N}, 1fr)">
     {#each s.an as an, i (i)}
       <button id="l{i}" class="lampe" class:an aria-pressed={an} aria-label={t('lichter.lampe', Math.floor(i / N) + 1, i % N + 1)} tabindex={i === fokus ? 0 : -1} onclick={() => tippe(i)}></button>
@@ -46,16 +53,14 @@
   </div>
   <div class="leiste">
     <button class="knopf" class:leise={!fertig} onclick={() => { s = neu(); fertig = false; }}>{t('lichter.neuesRaetsel')}</button>
-    {#if rek?.geloest}<span class="leise">{t('raetsel.rekord', rek.geloest, rek.besteZuege ?? 0)}</span>{/if}
+    <button class="knopf leise" onclick={() => (gestartet = false)}>{t('vorschalt.einstellungen')}</button>
   </div>
 </div>
+{/if}
 
 <style>
   .raetsel { display: flex; flex-direction: column; align-items: center; gap: var(--a4); }
   .status { margin: 0; font-weight: 600; font-size: 18px; }
-  .wahl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
-  .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
   .gitter { display: grid; gap: var(--a2); width: min(100%, 440px); }
   .lampe { aspect-ratio: 1; border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer; transition: background var(--dauer), box-shadow var(--dauer); }
   .lampe.an { background: #E9B23C; border-color: #E9B23C; box-shadow: 0 0 18px #E9B23C88; }

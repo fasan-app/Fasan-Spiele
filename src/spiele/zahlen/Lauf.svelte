@@ -44,7 +44,7 @@
 
 <svelte:window onkeydown={taste} />
 <div class="feld">
-  <p class="leise">{t('zahlen.ziffern', laenge)}</p>
+  <p class="leise">{t('zahlen.ziffernAnzahl', laenge)}</p>
   <div class="anzeige zahl" aria-live="assertive">
     {#if phase === 'zeigen'}{zeige >= 0 ? folge[zeige] : ''}
     {:else if phase === 'rueck'}<span class={richtig ? 'gut' : 'schlecht'}>{richtig ? t('quiz.richtig') : folge.join(' ')}</span>

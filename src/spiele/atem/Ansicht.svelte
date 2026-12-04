@@ -3,6 +3,9 @@
      keine Wertung, nur gezählte Minuten. Ehrlich: Langsames Atmen senkt kurzfristig den Blutdruck; Wirkung auf Angst eher klein. -->
 <script lang="ts">
   import { t } from '../../texte';
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { onDestroy } from 'svelte';
   import { anhaengen, lesen } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
@@ -36,22 +39,18 @@
   const dauer = $derived((ein ? TAKTE[takt]![0] : TAKTE[takt]![1]) * 1000);
 </script>
 
-<div class="atem">
+<div class="atem" class:vor={!laeuft}>
   {#if !laeuft}
-    <p class="anleitung">{t('atem.atmeMitDemKreis')}</p>
-    <div class="reihe" role="radiogroup" aria-label={t('atem.takt')}>
-      {#each TAKTE as [e, a], i (i)}
-        <button role="radio" aria-checked={takt === i} class="option" onclick={() => (takt = i)}>{t('atem.takt', e, a)}</button>
-      {/each}
-    </div>
-    <div class="reihe" role="radiogroup" aria-label={t('atem.dauer')}>
-      {#each [1, 3, 5, 10] as m (m)}
-        <button role="radio" aria-checked={minuten === m} class="option" onclick={() => (minuten = m)}>{t('zeit.minuten', m)}</button>
-      {/each}
-    </div>
-    <button class="knopf" onclick={start}>{t('atem.beginnen')}</button>
-    {#if gesamt}<p class="leise">{t('atem.bisher', gesamt)}</p>{/if}
-    <p class="leise klein">{t('atem.langsamesAtmenKannKurzfristig')}</p>
+    <Vorschalt spielen={start} spielenText={t('atem.beginnen')}>
+      {#snippet optionen()}
+        <Wahl titel={t('atem.takt')} werte={TAKTE.map(([e, a], i) => ({ wert: i, text: t('atem.taktWert', e, a) }))} bind:wert={takt} />
+        <Wahl titel={t('atem.dauer')} werte={[1, 3, 5, 10].map((m) => ({ wert: m, text: t('zeit.minuten', m) }))} bind:wert={minuten} />
+      {/snippet}
+      {#snippet stand()}
+        <Werte werte={[{ wert: String(gesamt), text: t('vorschalt.minuten') }]} />
+        <p class="leise klein">{t('atem.langsamesAtmenKannKurzfristig')}</p>
+      {/snippet}
+    </Vorschalt>
   {:else}
     <div class="buehne" aria-live="polite">
       <div class="kreis" class:gross={ein} style:transition-duration={einst.weniger ? '0ms' : `${dauer}ms`}></div>
@@ -64,10 +63,7 @@
 
 <style>
   .atem { display: flex; flex-direction: column; align-items: center; gap: var(--a4); flex: 1; text-align: center; }
-  .anleitung { font-size: 18px; margin: 0; max-width: 480px; }
-  .reihe { display: flex; flex-wrap: wrap; gap: var(--a2); justify-content: center; }
-  .option { min-height: var(--ziel); padding: 0 var(--a4); border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer; }
-  .option[aria-checked='true'] { border-color: var(--akzent); }
+  .atem.vor { align-items: stretch; text-align: left; }
   .klein { font-size: 14px; max-width: 420px; margin: 0; }
   .buehne { position: relative; width: min(80vw, 360px); aspect-ratio: 1; display: grid; place-items: center; margin-top: var(--a4); }
   .kreis { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--akzent); opacity: 0.85;

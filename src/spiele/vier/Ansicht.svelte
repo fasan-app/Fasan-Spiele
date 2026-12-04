@@ -3,6 +3,9 @@
      Zugkette und wird sofort gespeichert; beim Wiederöffnen geht es an derselben Stelle weiter. Tippen, Klicken, Ziehen über die
      Spalten und Tastatur (Pfeile, Eingabe) gehen alle. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { t, type Schluessel } from '../../texte';
   import { onDestroy } from 'svelte';
   import { fallDauer, fallWeg, bedenkzeit } from './bewegung';
@@ -33,6 +36,7 @@
   let bilanz: Record<string, [number, number, number]> = $state({});
   let letzteStufe = $state(2);
   let beginn = $state<'ich' | 'computer' | 'zufall'>('ich');
+  let gegen = $state<'computer' | 'zuzweit'>('computer');
 
   const worker = new Worker(new URL('./ki.worker.ts', import.meta.url), { type: 'module' });
   let anfrage = 0;
@@ -225,32 +229,22 @@
 </script>
 
 {#if !modus || !kette || !zustand}
-  <div class="wahl">
-    <section class="karte">
-      <h2>{t('gr.modusComputer')}</h2>
-      <div class="stufen" role="radiogroup" aria-label={t('vier.stufeWaehlen')}>
-        {#each [1, 2, 3, 4, 5] as s (s)}
-          {@const b = bilanz[String(s)]}
-          <button class="stufe" role="radio" aria-checked={gewaehlt === s} onclick={() => (gewaehlt = s)}>
-            <strong>{s}</strong><span>{stufeName(s)}</span>
-            {#if b}<small class="leise zahl">{b[0]}:{b[2]}{b[1] ? ` · ${t('statistik.remis', b[1])}` : ''}</small>{/if}
-          </button>
-        {/each}
+  <Vorschalt spielen={() => neu(gegen === 'zuzweit' ? { art: 'zuzweit' } : { art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (strom.bruch() < 0.5 ? 0 : 1) })}>
+    {#snippet optionen()}
+      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zuzweit' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={gegen} />
+      <!-- Stärke und „Wer beginnt“ gelten nur gegen den Computer; beim Umschalten bleibt ihr Platz (nichts springt). -->
+      <div class="optionen" class:aus={gegen !== 'computer'} inert={gegen !== 'computer'}>
+        <Wahl titel={t('vorschalt.staerke')} werte={[1, 2, 3, 4, 5].map((k) => ({ wert: k, text: stufeName(k) }))} bind:wert={gewaehlt} />
+        <Wahl titel={t('vier.werBeginnt')} werte={([['ich', 'vier.beginnIch'], ['computer', 'vier.beginnComputer'], ['zufall', 'vier.beginnZufall']] as const).map(([b, k]) => ({ wert: b, text: t(k) }))} bind:wert={beginn} />
+        <p class="leise klein">{t('vier.derComputerSiehtNur')}</p>
       </div>
-      <div class="beginn" role="radiogroup" aria-label={t('vier.werBeginnt2')}>
-        <span class="leise">{t('vier.werBeginnt')}</span>
-        {#each [['ich', 'vier.beginnIch'], ['computer', 'vier.beginnComputer'], ['zufall', 'vier.beginnZufall']] as [b, k] (b)}
-          <button role="radio" aria-checked={beginn === b} class="chip" onclick={() => (beginn = b as typeof beginn)}>{t(k as Schluessel)}</button>
-        {/each}
-      </div>
-      <button class="knopf start" onclick={() => neu({ art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (strom.bruch() < 0.5 ? 0 : 1) })}>{t('gr.starten')} · {t('allg.stufe', gewaehlt)}</button>
-      <p class="leise klein">{t('vier.derComputerSiehtNur')}</p>
-    </section>
-    <section class="karte">
-      <h2>{t('vier.zuZweitAnDiesem')}</h2>
-      <button class="knopf" onclick={() => neu({ art: 'zuzweit' })}>{t('gr.starten')}</button>
-    </section>
-  </div>
+    {/snippet}
+    {#snippet stand()}
+      {@const b = bilanz[String(gewaehlt)] ?? [0, 0, 0]}
+      <Werte werte={[{ wert: String(b[0]), text: t('vorschalt.siege') }, { wert: String(b[1]), text: t('vorschalt.remis') }, { wert: String(b[2]), text: t('vorschalt.niederlagen') }]} />
+      <p class="leise klein">{t('vorschalt.gegenStufe', stufeName(gewaehlt))}</p>
+    {/snippet}
+  </Vorschalt>
 {:else}
   <div class="spiel">
     <p class="status" aria-live="polite">
@@ -327,17 +321,8 @@
 {/if}
 
 <style>
-  .wahl { display: grid; gap: var(--a4); }
-  h2 { font-size: 17px; margin: 0 0 var(--a3); }
-  .stufen { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--a2); }
-  .stufe { min-height: 76px; border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-  .stufe strong { font-size: 22px; }
-  .stufe[aria-checked='true'] { border-color: var(--akzent); background: var(--flaeche); box-shadow: 0 0 0 2px var(--akzent) inset; }
-  .start { width: 100%; margin-top: var(--a3); min-height: 56px; font-size: 17px; }
-  .beginn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--a3); }
-  .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
-  .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
+  .optionen { display: grid; gap: var(--a4); transition: opacity var(--dauer); }
+  .optionen.aus { opacity: .35; }
   .klein { font-size: 14px; margin: var(--a3) 0 0; }
   .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); flex: 1; }
   .status { font-size: 18px; font-weight: 600; margin: 0; min-height: 28px; display: flex; align-items: center; gap: var(--a2); }

@@ -4,6 +4,9 @@
      Nichts verschiebt sich dabei: Alle Flächen haben feste Plätze, die Erklärung liegt über dem Spiel, nicht darin.
      Wahlweise mit Zeitdruck (Tempo-Bonus) und mit Sicherheitsangabe (Kalibrierung). Fragen, die du schon hattest, kommen zuletzt wieder. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { FRAGEN as ALLE, QUIZ_KATEGORIEN, QUIZ_FARBEN, QUELLEN_ART, punkte, tempoBonus, mischeAntworten, type Frage, type QuizKategorie } from './fragen';
   import { Strom } from '../../kern/zufall';
   import { melde, tonBereit } from '../../ui/rueckmeldung';
@@ -135,37 +138,35 @@
 {#if !bereit}
   <div class="quiz"></div>
 {:else if phase === 'start'}
-  <div class="quiz start">
-    <div class="karte duell">
-      <h2>{t('quiz.duell')}</h2>
-      <p class="leise">{t('quiz.duell.text')}</p>
-    </div>
-
-    <section aria-labelledby="th">
-      <div class="kopfzeile"><h3 id="th">{t('quiz.themen')}</h3>
-        <div class="lenker"><button class="text" onclick={alle} disabled={gewaehlt.size === THEMEN.length}>{t('quiz.alle')}</button><button class="text" onclick={keine} disabled={gewaehlt.size === 0}>{t('quiz.keine')}</button></div></div>
-      <div class="themen">
-        {#each THEMEN as k (k)}
-          <button class="thema" role="checkbox" aria-checked={gewaehlt.has(k)} style:--tf={farbe(k)} onclick={() => umschalten(k)}>
-            <span class="haken" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-            <span class="tname">{name(k)}</span><span class="tzahl zahl">{anzahl(k)}</span>
-          </button>
-        {/each}
+  <Vorschalt spielen={() => { if (gewaehlt.size) neuesSpiel(); }}>
+    {#snippet optionen()}
+      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'allein', text: t('vorschalt.allein') }, { wert: 'online', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} wert="allein" />
+      <section aria-labelledby="th">
+        <div class="kopfzeile"><h3 id="th">{t('quiz.themen')}</h3>
+          <div class="lenker"><button class="text" onclick={alle} disabled={gewaehlt.size === THEMEN.length}>{t('quiz.alle')}</button><button class="text" onclick={keine} disabled={gewaehlt.size === 0}>{t('quiz.keine')}</button></div></div>
+        <div class="themen">
+          {#each THEMEN as k (k)}
+            <button class="thema" role="checkbox" aria-checked={gewaehlt.has(k)} style:--tf={farbe(k)} onclick={() => umschalten(k)}>
+              <span class="haken" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+              <span class="tname">{name(k)}</span><span class="tzahl zahl">{anzahl(k)}</span>
+            </button>
+          {/each}
+        </div>
+        <p class="leise klein auswahl" class:warnung={gewaehlt.size === 0} aria-live="polite">{gewaehlt.size === 0 ? t('quiz.mindestensEins') : `${tn('quiz.themenAnz', gewaehlt.size)} · ${tn('quiz.fragenAnz', poolGroesse)}`}</p>
+      </section>
+      <div class="mit-text">
+        <Wahl titel={t('quiz.zeitdruck')} werte={[{ wert: false, text: t('allg.aus') }, { wert: true, text: t('allg.an') }]} bind:wert={zeitdruck} onwahl={merken} />
+        <p class="leise klein">{t('quiz.zeitdruck.text')}</p>
       </div>
-    </section>
-
-    <section aria-labelledby="op">
-      <h3 id="op" class="nur-leser">{t('einst.titel')}</h3>
-      <button class="schalter" role="switch" aria-checked={zeitdruck} onclick={() => { zeitdruck = !zeitdruck; merken(); }}>
-        <span class="stext"><b>{t('quiz.zeitdruck')}</b><small>{t('quiz.zeitdruck.text')}</small></span><span class="spur" aria-hidden="true"><span class="knauf"></span></span></button>
-      <button class="schalter" role="switch" aria-checked={mitSicherheit} onclick={() => { mitSicherheit = !mitSicherheit; merken(); }}>
-        <span class="stext"><b>{t('quiz.sicherheit')}</b><small>{t('quiz.sicherheit.text')}</small></span><span class="spur" aria-hidden="true"><span class="knauf"></span></span></button>
-    </section>
-    <div class="leiste">
-      <p class="leise klein">{gewaehlt.size === 0 ? t('quiz.mindestensEins') : `${tn('quiz.themenAnz', gewaehlt.size)} · ${tn('quiz.fragenAnz', poolGroesse)}${bestwert ? ` · ${t('allg.bestwert', format(bestwert))}` : ''}`}</p>
-      <button class="knopf gross" onclick={neuesSpiel} disabled={gewaehlt.size === 0}>{t('quiz.starten')}</button>
-    </div>
-  </div>
+      <div class="mit-text">
+        <Wahl titel={t('quiz.sicherheit')} werte={[{ wert: false, text: t('allg.aus') }, { wert: true, text: t('allg.an') }]} bind:wert={mitSicherheit} onwahl={merken} />
+        <p class="leise klein">{t('quiz.sicherheit.text')}</p>
+      </div>
+    {/snippet}
+    {#snippet stand()}
+      <Werte werte={[{ wert: bestwert ? format(bestwert) : '–', text: t('vorschalt.bestwert') }, { wert: format(FRAGEN.length), text: t('vorschalt.fragenGesamt') }]} />
+    {/snippet}
+  </Vorschalt>
 
 {:else if phase === 'wahl'}
   <div class="quiz wahl">
@@ -240,7 +241,7 @@
         <div class="kal">
           {#each kalibrierung as k (k.name)}
             <div class="kzeile"><span>{k.name} ({k.anzahl}×)</span>
-              <span class="kbalken"><span class="ist" style:width="{(k.ist ?? 0) * 100}%"></span><span class="soll" style:left="{k.soll * 100}%" title="erwartet"></span></span>
+              <span class="kbalken"><span class="ist" style:width="{(k.ist ?? 0) * 100}%"></span><span class="soll" style:left="{k.soll * 100}%" title={t('quiz.erwartet')}></span></span>
               <span class="zahl">{Math.round((k.ist ?? 0) * 100)} %</span></div>
           {/each}
         </div>
@@ -280,11 +281,14 @@
 {/snippet}
 
 <style>
+  .quiz.ende, .quiz.wahl { max-width: 640px; width: 100%; margin: 0 auto; }
+  .mit-text { display: grid; gap: var(--a1); }
+  .auswahl { margin: var(--a2) 0 0; }
+  .warnung { color: var(--schlecht); font-weight: 600; }
   .quiz { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a3); align-content: start; padding-bottom: 120px; }
-  .quiz.start, .quiz.ende, .quiz.wahl { max-width: 640px; width: 100%; margin: 0 auto; }
   .quiz.frage { max-width: 640px; width: 100%; margin: 0 auto; }
   h2 { font-size: 21px; line-height: 1.3; margin: 0; }
-  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--leise); margin: 0; }
+  h3 { font-size: 15px; font-weight: 600; color: var(--leise); margin: 0; } /* wie die Überschriften der Auswahlen (ui/Wahl) */
   .karte h3 { margin-bottom: var(--a3); }
   .kopfzeile { display: flex; justify-content: space-between; align-items: center; gap: var(--a3); min-height: 36px; flex-wrap: wrap; }
   .kopfzeile > * { min-width: 0; }
@@ -293,7 +297,6 @@
   .text { background: none; border: 0; color: var(--akzent); font: inherit; font-weight: 700; cursor: pointer; min-height: 40px; padding: 0 var(--a3); border-radius: var(--r1); }
   .text[disabled] { color: var(--leise); opacity: .5; cursor: default; }
   .lenker { display: flex; gap: var(--a1); }
-  .duell p { margin: var(--a2) 0 0; line-height: 1.5; }
 
   /* Themenwahl mit Häkchen: jede Kachel hat ihr Kästchen immer, nur der Haken erscheint – nichts verschiebt sich */
   .themen { display: grid; grid-template-columns: 1fr; gap: var(--a2); margin-top: var(--a2); }
@@ -306,17 +309,9 @@
   .tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tzahl { font-weight: 400; color: var(--leise); font-size: 14px; }
 
-  .schalter { display: flex; align-items: center; gap: var(--a4); width: 100%; min-height: 64px; padding: var(--a3) var(--a4); margin-top: var(--a2); text-align: left; background: var(--flaeche); border: 2px solid var(--linie); border-radius: var(--r2); color: var(--text); cursor: pointer; }
-  .stext { display: grid; gap: 2px; flex: 1; }
-  .stext small { color: var(--leise); font-size: 13px; line-height: 1.35; }
-  .spur { width: 48px; height: 28px; border-radius: 14px; background: var(--flaeche2); border: 2px solid var(--linie); position: relative; flex: none; transition: background var(--dauer), border-color var(--dauer); }
-  .knauf { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--leise); transition: transform var(--dauer), background var(--dauer); }
-  .schalter[aria-checked='true'] .spur { background: var(--akzent); border-color: var(--akzent); }
-  .schalter[aria-checked='true'] .knauf { transform: translateX(20px); background: var(--auf-akzent); }
 
   /* Leiste unten: immer sichtbar, immer an derselben Stelle */
   .leiste { position: sticky; bottom: 0; display: grid; gap: var(--a2); padding: var(--a3) 0 calc(var(--a3) + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--grund) 78%, transparent); }
-  .leiste p { text-align: center; margin: 0; min-height: 1.4em; }
   .gross { min-height: 56px; font-size: 18px; width: 100%; }
 
   /* Rundenbrett wie bei Quizduell */

@@ -2,6 +2,10 @@
 <!-- Fasan Spiele – Schiebepuzzle. Tipp auf einen Stein in Reihe/Spalte der Lücke schiebt; Pfeiltasten bewegen den Stein in die Lücke. -->
 <script lang="ts">
   import { t, tn } from '../../texte';
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
+  import { rekordWerte } from '../../ui/vorschalt';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { geschafft, rekord, zeitText, type Rekord } from '../../kern/rekorde';
@@ -16,7 +20,7 @@
   const N = $derived(s.n);
   void lesen<number>('schiebe/groesse').then((g) => { if (g) { groesse = g; s = neu(0); } void rekord(`schiebe-${groesse}`).then((r) => (rek = r)); });
   function waehle(g: number) { groesse = g; s = neu(0); fertig = false; start = 0; jetzt = 0; void schreiben('schiebe/groesse', g); void rekord(`schiebe-${g}`).then((r) => (rek = r)); }
-  let rek: Rekord | null = $state(null), fertig = $state(false), start = 0, jetzt = $state(0);
+  let rek: Rekord | null = $state(null), fertig = $state(false), start = 0, jetzt = $state(0), gestartet = $state(false);
   const uhr = setInterval(() => { if (start && !fertig) jetzt = Date.now() - start; }, 500);
   onDestroy(() => clearInterval(uhr));
   
@@ -40,12 +44,15 @@
   const pos = $derived(Object.fromEntries(s.feld.map((v, i) => [v, i])) as Record<number, number>);
 </script>
 
-<svelte:window onkeydown={taste} />
+<svelte:window onkeydown={(e) => gestartet && taste(e)} />
+{#if !gestartet}
+  <Vorschalt spielen={() => { s = neu(0); fertig = false; start = 0; jetzt = 0; gestartet = true; }}>
+    {#snippet optionen()}<Wahl titel={t('bloecke.groesse')} werte={[3, 4, 5].map((g) => ({ wert: g, text: t('schiebe.groesse', g, g * g - 1) }))} bind:wert={groesse} onwahl={waehle} />{/snippet}
+    {#snippet stand()}<Werte werte={rekordWerte(rek, t, true, zeitText)} />{/snippet}
+  </Vorschalt>
+{:else}
 <div class="raetsel">
   <p class="status zahl" aria-live="polite">{fertig ? t('schiebe.geschafft', s.zuege, zeitText(jetzt)) : `${tn('allg.zuege', s.zuege)} · ${zeitText(jetzt)}`}</p>
-  <div class="wahl" role="radiogroup" aria-label={t('bloecke.groesse')}>
-    {#each [3, 4, 5] as g (g)}<button role="radio" aria-checked={groesse === g} class="chip" onclick={() => waehle(g)}>{t('schiebe.groesse', g, g * g - 1)}</button>{/each}
-  </div>
   <div class="brett" style:--n={N}>
     {#each Array(N * N - 1) as _, k (k)}
       {@const v = k + 1}
@@ -55,9 +62,10 @@
   </div>
   <div class="leiste">
     <button class="knopf" class:leise={!fertig} onclick={() => { s = neu(0); fertig = false; start = 0; jetzt = 0; }}>{t('schiebe.neuMischen')}</button>
-    {#if rek?.geloest}<span class="leise zahl">{t('raetsel.rekord', rek.geloest, rek.besteZuege ?? 0)}, {zeitText(rek.besteZeit ?? 0)}</span>{/if}
+    <button class="knopf leise" onclick={() => (gestartet = false)}>{t('vorschalt.einstellungen')}</button>
   </div>
 </div>
+{/if}
 
 <style>
   .raetsel { display: flex; flex-direction: column; align-items: center; gap: var(--a4); }
@@ -68,8 +76,5 @@
   .stein::before { content: ''; position: absolute; inset: 3px; border-radius: var(--r2); background: var(--flaeche); z-index: -1; }
   .stein.richtig::before { background: color-mix(in srgb, var(--akzent) 18%, var(--flaeche)); }
   .brett { isolation: isolate; }
-  .wahl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
-  .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
   .leiste { display: flex; gap: var(--a3); align-items: center; flex-wrap: wrap; justify-content: center; }
 </style>

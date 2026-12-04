@@ -41,6 +41,16 @@ describe('Texte', () => {
     }
     expect(fehlt).toEqual([]);
   });
+  it('wer einem Text Werte mitgibt, bekommt sie auch angezeigt (Text hat Platzhalter)', () => {
+    const dateien: string[] = [];
+    const lauf = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) lauf(p); else if (/\.(ts|svelte)$/.test(f) && !p.includes('/texte/')) dateien.push(p); } };
+    lauf('src');
+    const ohne: string[] = [];
+    for (const p of dateien) for (const m of readFileSync(p, 'utf8').matchAll(/\bt\('([a-z0-9]+(?:\.[A-Za-z0-9]+)+)', /g)) {
+      const k = m[1]! as keyof typeof de; if (k in de && !/\{0\}/.test(de[k])) ohne.push(`${p}: ${k}`);
+    }
+    expect(ohne).toEqual([]);
+  });
   it('kein deutscher Oberflächentext in Svelte-Dateien (Stringliterale und Textknoten)', () => {
     const funde: string[] = [];
     const lauf = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) lauf(p); else if (f.endsWith('.svelte')) pruefe(p); } };
@@ -48,6 +58,8 @@ describe('Texte', () => {
       const s = readFileSync(p, 'utf8'), ohneStil = s.slice(0, s.indexOf('<style') >= 0 ? s.indexOf('<style') : s.length).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '');
       for (const m of ohneStil.matchAll(/'([A-ZÄÖÜ][a-zäöüß]+(?:[ ,!?…][^'{}<>=.]*)?)'/g)) if (!/^(Enter|Escape|Backspace|Tab|Space|Arrow\w+)$/.test(m[1]!)) funde.push(`${p}: '${m[1]}'`);
       const vorlage = ohneStil.slice(ohneStil.lastIndexOf('</script>') + 1);
+      // feste Texte in Attributen, die Menschen hören oder sehen (Vorleser, Tooltip, Platzhalter)
+      for (const m of vorlage.matchAll(/\b(aria-label|title|placeholder|alt)="([^"{]*[A-Za-zäöüß]{3,}[^"]*)"/g)) funde.push(`${p}: ${m[1]}="${m[2]}"`);
       for (const m of vorlage.matchAll(/>([^<>{}]*[a-zäöüß]{3,}[^<>{}]*)</g)) if (!/&&|\|\|/.test(m[1]!)) funde.push(`${p}: >${m[1]!.trim()}<`);
       for (const m of vorlage.matchAll(/>([^<>{}"'=]*[a-zäöüß]{3,}[^<>{}"'=]*)\{/g)) if (!/&&|\|\||[()$&]/.test(m[1]!)) funde.push(`${p}: >${m[1]!.trim()}{`);
       // Text zwischen zwei Ausdrücken oder nach einem Block, z. B. {#if n}· {n} daneben{/if} (Attribute ausgenommen)

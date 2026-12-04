@@ -7,11 +7,15 @@
   import { bilanz, ergebnisse, geraetKennung, median, speichern, type Art, type Ergebnis, type Massstab } from '../kern/messung';
   import { melde, tonBereit } from './rueckmeldung';
   import { einheit, format, t } from '../texte';
+  import Vorschalt from './Vorschalt.svelte';
+  import Werte from './Werte.svelte';
 
-  let { spiel, massstab, versuche = 5, anleitung, platzFuer = [], aufgabe }: {
+  let { spiel, massstab, versuche = 5, anleitung, platzFuer = [], optionen, aufgabe }: {
     spiel: string; massstab: Massstab; versuche?: number; anleitung: string;
     /** Andere Anleitungen derselben Seite: ihr Platz bleibt reserviert, damit beim Wechsel nichts springt. */
     platzFuer?: string[];
+    /** Einstellungen des Spiels (z. B. Art und Stufe) für die Vorschaltseite. */
+    optionen?: Snippet;
     aufgabe: Snippet<[(wert: number | null | undefined) => void, number]>;
   } = $props();
 
@@ -24,7 +28,8 @@
   let versuch = $state(0);
   let letztes: Ergebnis | null = $state(null);
 
-  $effect(() => { void (async () => { geraet = await geraetKennung(); liste = await ergebnisse(spiel); })(); });
+  // Spiel-Kennung vor dem ersten await lesen: so lädt die Bilanz neu, wenn eine Einstellung die Kennung ändert.
+  $effect(() => { const s = spiel; void (async () => { geraet = await geraetKennung(); liste = await ergebnisse(s); })(); });
 
   const b = $derived(bilanz(liste, geraet, massstab));
   const hatVortest = $derived(liste.some((e) => e.geraet === geraet && e.art === 'vortest'));
@@ -58,54 +63,39 @@
     <button class="knopf leise klein abbrechen" onclick={() => (phase = 'wahl')}>{t('allg.abbrechen')}</button>
   </div>
 {:else}
-  <div class="wahl">
-    {#if phase === 'fertig' && letztes}
-      <section class="karte ergebnis" aria-live="polite">
-        <p class="leise">{t('mess.ergebnis')}</p>
-        <p class="gross zahl">{fmt(letztes.wert)}</p>
-        <p class="leise">{t('mess.mittel', werte.length)}{fehler ? t('mess.daneben', fehler) : ''}.</p>
-      </section>
-    {/if}
-    <div class="anleitung"><p>{anleitung}</p>{#each platzFuer as a, i (i)}<p class="platz" aria-hidden="true">{a}</p>{/each}</div>
-    <div class="knoepfe">
-      {#if !hatVortest}
-        <button class="knopf" onclick={() => starten('vortest')}>{t('mess.vortestStarten')}</button>
-        <p class="leise klein">{t('mess.erklaerung')}</p>
-      {:else}
-        <button class="knopf" onclick={() => starten('training')}>{t('mess.trainieren')}</button>
-        <button class="knopf leise" onclick={() => starten('nachtest')}>{t('mess.nachtest')}</button>
+  <Vorschalt spielen={() => starten(hatVortest ? 'training' : 'vortest')} spielenText={t(hatVortest ? 'mess.trainieren' : 'mess.vortestStarten')} {optionen}>
+    {#snippet stand()}
+      {#if phase === 'fertig' && letztes}
+        <div class="ergebnis" aria-live="polite">
+          <span class="leise">{t('mess.ergebnis')}</span>
+          <span class="gross zahl">{fmt(letztes.wert)}</span>
+          <span class="leise klein">{t('mess.mittel', werte.length)}{fehler ? t('mess.daneben', fehler) : ''}.</span>
+        </div>
       {/if}
-    </div>
-    {#if b.anzahl}
-      <section class="karte bilanz">
-        <h2>{t('mess.bilanz')}</h2>
-        <dl>
-          <div><dt>{t('mess.vortest')}</dt><dd class="zahl">{fmt(b.vorher)}</dd></div>
-          <div><dt>{t('mess.zuletzt')}</dt><dd class="zahl">{fmt(b.nachher)}</dd></div>
-          <div><dt>{t('mess.bestes')}</dt><dd class="zahl">{fmt(b.bestes)}</dd></div>
-          <div><dt>{t('mess.veraenderung')}</dt><dd class="zahl" class:gut={b.besser === true} class:schlecht={b.besser === false}>
-            {b.aenderung === null ? '–' : `${b.aenderung > 0 ? '+' : ''}${b.aenderung.toFixed(0)} %`}</dd></div>
-        </dl>
-        <p class="leise klein">{t('mess.transfer')}</p>
-      </section>
-    {/if}
-  </div>
+      <Werte werte={[
+        { wert: fmt(b.vorher), text: t('mess.vortest') }, { wert: fmt(b.nachher), text: t('mess.zuletzt') }, { wert: fmt(b.bestes), text: t('mess.bestes') },
+        { wert: b.aenderung === null ? '–' : `${b.aenderung > 0 ? '+' : ''}${b.aenderung.toFixed(0)} %`, text: t('mess.veraenderung'), ton: b.besser === true ? 'gut' : b.besser === false ? 'schlecht' : undefined },
+      ]} />
+      <p class="leise klein">{hatVortest ? t('mess.transfer') : t('mess.erklaerung')}</p>
+    {/snippet}
+    {#snippet zusatz()}
+      <div class="anleitung"><p>{anleitung}</p>{#each platzFuer as a, i (i)}<p class="platz" aria-hidden="true">{a}</p>{/each}</div>
+    {/snippet}
+    {#snippet fuss()}
+      {#if hatVortest}<button class="knopf leise neben" onclick={() => starten('nachtest')}>{t('mess.nachtest')}</button>{/if}
+    {/snippet}
+  </Vorschalt>
 {/if}
 
 <style>
   .lauf { display: flex; flex-direction: column; flex: 1; gap: var(--a3); }
   .stand { margin: 0; text-align: center; }
   .abbrechen { align-self: center; }
-  .wahl { display: flex; flex-direction: column; gap: var(--a4); }
-  .anleitung { display: grid; font-size: 18px; }
+  .anleitung { display: grid; font-size: 17px; line-height: 1.45; }
   .anleitung > p { grid-area: 1 / 1; margin: 0; }
   .anleitung > .platz { visibility: hidden; }
-  .knoepfe { display: flex; flex-wrap: wrap; gap: var(--a2); align-items: center; }
   .klein { font-size: 14px; margin: 0; }
-  .gross { font-size: 44px; font-weight: 700; margin: 0; }
-  .ergebnis p { margin: 0; }
-  h2 { font-size: 15px; margin: 0 0 var(--a2); color: var(--leise); }
-  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--a3); margin: 0 0 var(--a3); }
-  dt { color: var(--leise); font-size: 14px; } dd { margin: 0; font-size: 20px; font-weight: 600; }
-  .gut { color: var(--gut); } .schlecht { color: var(--schlecht); }
+  .ergebnis { display: grid; gap: 2px; padding-bottom: var(--a2); border-bottom: 1px solid var(--linie); }
+  .gross { font-size: 40px; font-weight: 700; line-height: 1.1; }
+  .neben { flex: none; min-height: 56px; }
 </style>

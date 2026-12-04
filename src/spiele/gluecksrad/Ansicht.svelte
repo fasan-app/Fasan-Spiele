@@ -3,6 +3,9 @@
      und Joker. Konsonanten raten, Vokale kaufen, lösen. Gegen den Computer (5 Stufen) oder zu mehreren an einem Gerät.
      Alle Flächen haben feste Plätze: Das Rad und die Lösungseingabe erscheinen als eigene Ebene darüber, nichts verschiebt sich. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { tick } from 'svelte';
   import { regeln, rad, tafel, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
   import { kiZug, STUFEN } from './ki';
@@ -25,7 +28,7 @@
   let radOffen = $state(false), radWartet = $state(false), radText = $state(''), beschaeftigt = $state(false);
   let loesenOffen = $state(false), eingabe = $state(''), meldung = $state(''), feldEl: HTMLInputElement | undefined = $state();
   let radKomp: Rad | undefined = $state(), radFlaeche: HTMLElement | undefined = $state();
-  let gesehen: string[] = [], kiStrom = Strom.frisch();
+  let gesehen: string[] = $state([]), kiStrom = Strom.frisch();
 
   void (async () => {
     const e = await lesen<{ modus?: 'computer' | 'geraet'; anzahl?: number; stufe?: number }>('gluecksrad/einstellung');
@@ -178,21 +181,20 @@
 </script>
 
 {#if ansicht === 'start'}
-  <div class="start">
-    <div class="karte kopfkarte">
-      <h2>{t('spiel.gluecksrad.name')}</h2>
-      <p class="leise">{t('gr.intro')}</p>
-    </div>
-    <div class="gruppe" role="radiogroup" aria-label={t('gr.mitspieler')}>
-      <button role="radio" aria-checked={modus === 'computer'} onclick={() => { modus = 'computer'; merken(); }}><b>{t('gr.modusComputer')}</b><small>{t('gr.modusComputer.text')}</small></button>
-      <button role="radio" aria-checked={modus === 'geraet'} onclick={() => { modus = 'geraet'; merken(); }}><b>{t('gr.modusGeraet')}</b><small>{t('gr.modusGeraet.text')}</small></button>
-    </div>
-    <div class="zeile"><span class="beschr">{t('gr.spielerZahl')}</span>
-      <div class="chips" role="radiogroup" aria-label={t('gr.spielerZahl')}>{#each [2, 3] as n (n)}<button class="chip" role="radio" aria-checked={anzahl === n} onclick={() => { anzahl = n; merken(); }}>{n}</button>{/each}</div></div>
-    <div class="zeile" class:aus={modus !== 'computer'}><span class="beschr">{t('gr.staerke')}</span>
-      <div class="chips" role="radiogroup" aria-label={t('gr.staerke')}>{#each STUFEN as n, k (n)}<button class="chip" role="radio" aria-checked={stufe === k + 1} disabled={modus !== 'computer'} onclick={() => { stufe = k + 1; merken(); }}>{t(n)}</button>{/each}</div></div>
-    <button class="knopf gross" onclick={starten}>{t('gr.starten')}</button>
-  </div>
+  <Vorschalt spielen={starten}>
+    {#snippet optionen()}
+      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'geraet' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={modus} onwahl={merken} />
+      <Wahl titel={t('gr.spielerZahl')} werte={[2, 3].map((n) => ({ wert: n, text: String(n) }))} bind:wert={anzahl} onwahl={merken} />
+      <!-- Stärke gilt nur gegen den Computer; ihr Platz bleibt, damit nichts springt. -->
+      <div class="nur-computer" class:aus={modus !== 'computer'} inert={modus !== 'computer'}>
+        <Wahl titel={t('vorschalt.staerke')} werte={STUFEN.map((n, k) => ({ wert: k + 1, text: t(n) }))} bind:wert={stufe} onwahl={merken} />
+      </div>
+      <p class="leise erklaerung">{t(modus === 'computer' ? 'gr.modusComputer.text' : 'gr.modusGeraet.text')}</p>
+    {/snippet}
+    {#snippet stand()}
+      <Werte werte={[{ wert: String(gesehen.length), text: t('vorschalt.raetselGespielt') }]} />
+    {/snippet}
+  </Vorschalt>
 {:else if s}
   <div class="spiel">
     <div class="spieler" style:--n={s.n}>
@@ -271,20 +273,16 @@
 {/if}
 
 <style>
+  .nur-computer { transition: opacity var(--dauer); }
+  .nur-computer.aus { opacity: .35; }
+  .erklaerung { margin: 0; font-size: 15px; min-height: 2.9em; }
   .start { display: grid; gap: var(--a3); max-width: 560px; width: 100%; margin: 0 auto; }
-  .kopfkarte h2 { margin: 0 0 var(--a2); font-size: 22px; }
-  .kopfkarte p { margin: 0; line-height: 1.5; }
   .gruppe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--a2); }
-  .gruppe button { display: grid; gap: 2px; text-align: left; padding: var(--a3); min-height: 72px; border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; align-content: center; }
-  .gruppe button small { color: var(--leise); }
-  .gruppe button[aria-checked='true'] { border-color: var(--akzent); background: var(--flaeche2); }
   .zeile { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); align-items: center; gap: var(--a2); }
   .zeile.aus { opacity: .45; }
   .beschr { font-weight: 700; font-size: 14px; color: var(--leise); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { min-height: var(--ziel); min-width: var(--ziel); padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; font-weight: 600; }
-  .chip[aria-checked='true'] { background: var(--text); color: var(--grund); border-color: var(--text); }
-  .chip[disabled] { cursor: default; }
   .gross { min-height: 56px; font-size: 18px; margin-top: var(--a2); }
 
   .spiel { display: grid; gap: var(--a2); max-width: 640px; width: 100%; margin: 0 auto; padding-bottom: var(--a4); }

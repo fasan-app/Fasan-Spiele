@@ -10,6 +10,9 @@
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { Rekorder, Abspieler, type Aufnahme } from './aufnahme';
   import { standbild, VideoAufnahme } from '../../ui/medien';
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   let huelle: HTMLDivElement;
   let stoppBis = 0; // Treffer-Stopp: Welt hält wenige Millisekunden an, damit ein Treffer Gewicht bekommt
 
@@ -17,6 +20,7 @@
     id: string; titel: string; hinweis: string; neu: (option: number, samen: number) => Arcade;
     optionen?: string[]; option?: number;
   } = $props();
+  const stufenTexte = $derived(optionen); // eigener Name: im Snippet „optionen“ der Vorschaltseite wäre der Name verdeckt
 
   let leinwand: HTMLCanvasElement;
   let spiel: Arcade | null = null;
@@ -162,13 +166,27 @@
   const sek = (s: number) => `${Math.floor(s / 120 / 60)}:${String(Math.floor(s / 120) % 60).padStart(2, '0')}`;
 </script>
 
-<div class="arcade spielflaeche" bind:this={huelle}>
+{#if phase === 'start'}
+  <Vorschalt spielen={starten}>
+    {#snippet optionen()}
+      {#if stufenTexte.length}<Wahl titel={t('arcade.schwierigkeit')} werte={stufenTexte.map((text, k) => ({ wert: k, text }))} bind:wert={option} />{/if}
+      <p class="steuerhinweis">{hinweis}</p>
+    {/snippet}
+    {#snippet stand()}
+      <Werte werte={[{ wert: bestwert ? format(bestwert) : '–', text: t('vorschalt.bestwert') }, { wert: aufnahmen[0] ? format(aufnahmen[0].punkte) : '–', text: t('vorschalt.letztePartie') }]} />
+    {/snippet}
+    {#snippet zusatz()}
+      {#if aufnahmen.length}<button class="knopf leise ansehen" onclick={() => ansehen(aufnahmen[0]!)}>{t('arcade.letztePartie', format(aufnahmen[0]!.punkte))}</button>{/if}
+    {/snippet}
+  </Vorschalt>
+{/if}
+<div class="arcade spielflaeche" class:verborgen={phase === 'start'} bind:this={huelle}>
   <canvas bind:this={leinwand} onpointerdown={runter} onpointermove={bewegen} onpointerup={hoch} onpointercancel={hoch}
     aria-label={t('arcade.flaeche', titel)}></canvas>
   {#if phase === 'laeuft' || phase === 'pause'}
     <div class="hud">
       <span class="punkte">{format(punkte)}</span>
-      {#if leben > 0}<span class="leben" aria-label="{leben} Leben">{'♥'.repeat(Math.min(leben, 6))}</span>{/if}
+      {#if leben > 0}<span class="leben" aria-label={t('arcade.lebenAnzahl', leben)}>{'♥'.repeat(Math.min(leben, 6))}</span>{/if}
       <span class="stufe">{t('allg.stufe', stufe)}</span>
       <button class="pause" onclick={() => (phase = phase === 'pause' ? 'laeuft' : 'pause')} aria-label={t(phase === 'pause' ? 'allg.weiter' : 'allg.pause')}>{phase === 'pause' ? '▶' : 'Ⅱ'}</button>
     </div>
@@ -191,20 +209,9 @@
       </div>
     </div>
   {/if}
-  {#if phase !== 'laeuft' && phase !== 'wiederholung'}
+  {#if phase === 'pause' || phase === 'vorbei'}
     <div class="schicht" class:durchsichtig={phase === 'pause'}>
-      {#if phase === 'start'}
-        <h2>{titel}</h2>
-        <p>{hinweis}</p>
-        {#if optionen.length}
-          <div class="optionen" role="radiogroup" aria-label={t('arcade.schwierigkeit')}>
-            {#each optionen as o, k (o)}<button role="radio" aria-checked={option === k} onclick={(ev) => { ev.stopPropagation(); option = k; }}>{o}</button>{/each}
-          </div>
-        {/if}
-        {#if bestwert}<p class="best">{t('allg.bestwert', format(bestwert))}</p>{/if}
-        <button class="knopf gross" onclick={starten}>{t('arcade.los')}</button>
-        {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>{t('arcade.letztePartie', format(aufnahmen[0]!.punkte))}</button>{/if}
-      {:else if phase === 'pause'}
+      {#if phase === 'pause'}
         <h2>{t('arcade.pause')}</h2>
         <button class="knopf gross" onclick={() => (phase = 'laeuft')}>{t('allg.weiter')}</button>
       {:else}
@@ -212,6 +219,7 @@
         <p class="ergebnis">{tn('allg.punkte', punkte)}</p>
         <p class="best">{neuerBestwert ? t('arcade.neuerBestwert') : t('allg.bestwert', format(bestwert))}</p>
         <button class="knopf gross" onclick={starten}>{t('arcade.nochmal')}</button>
+        <button class="knopf leise hell" onclick={() => (phase = 'start')}>{t('vorschalt.einstellungen')}</button>
         {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>{t('arcade.wiederholungAnsehen')}</button>{/if}
       {/if}
     </div>
@@ -219,6 +227,9 @@
 </div>
 
 <style>
+  .verborgen { display: none; }
+  .steuerhinweis { margin: 0; color: var(--leise); font-size: 16px; line-height: 1.45; }
+  .ansehen { justify-self: start; align-self: flex-start; }
   .arcade { position: relative; flex: 1; min-height: 440px; border-radius: var(--r3); overflow: hidden; background: #07080C; color: #fff; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   .hud { position: absolute; top: 8px; left: 12px; right: 8px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
@@ -241,7 +252,4 @@
   .knoepfe .haupt { background: #FFD166; color: #07080C; font-weight: 800; }
   .rec { color: #FF5A6A; font-weight: 700; font-size: 14px; }
   .hell { color: #fff; border-color: rgb(255 255 255 / .5); }
-  .optionen { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  .optionen button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid rgb(255 255 255 / .3); background: transparent; color: #fff; cursor: pointer; font: inherit; }
-  .optionen button[aria-checked='true'] { background: #fff; color: #07080C; border-color: #fff; }
 </style>

@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Bühne: Instrument, Lied, Stufe und Tempo wählen, spielen, Ergebnis mit Sternen und Bestwert. -->
 <script lang="ts">
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { t } from '../../texte';
   import Buehne from './Buehne.svelte';
   import { LIEDER } from './lieder';
@@ -54,8 +57,9 @@
 </script>
 
 {#if phase === 'wahl'}
-  <div class="wahl">
-    <h2 class="titel">{t('buehne.instrument')}</h2>
+  <Vorschalt spielen={los} spielenText={t('buehne.aufDieBuehne')}>
+    {#snippet optionen()}
+    <h3 class="titel">{t('buehne.instrument')}</h3>
     <div class="instrumente" role="radiogroup" aria-label={t('buehne.instrument')}>
       {#each INSTRUMENTE as i (i.id)}
         <button role="radio" aria-checked={instrument === i.id} class="instrument" onclick={() => (instrument = i.id)}>
@@ -65,7 +69,7 @@
       {/each}
     </div>
 
-    <h2 class="titel">{t('buehne.lied')}</h2>
+    <h3 class="titel">{t('buehne.lied')}</h3>
     <ul class="lieder">
       {#each LIEDER as l (l.id)}
         <li><button class="lied" class:an={liedId === l.id} aria-pressed={liedId === l.id} onclick={() => (liedId = l.id)}>
@@ -75,22 +79,20 @@
       {/each}
     </ul>
 
-    <h2 class="titel">{t('buehne.stufe')}</h2>
-    <div class="reihe" role="radiogroup" aria-label={t('buehne.stufe')}>
-      {#each STUFE_NAME as n, k (n)}<button role="radio" aria-checked={stufe === k} class="option" onclick={() => (stufe = k as Stufe)}>{t(n)}</button>{/each}
-    </div>
-    <h2 class="titel">{t('buehne.tempo')}</h2>
-    <div class="reihe" role="radiogroup" aria-label={t('buehne.tempo')}>
-      {#each TEMPI as [f, n] (f)}<button role="radio" aria-checked={faktor === f} class="option" onclick={() => (faktor = f)}>{t(n)}</button>{/each}
-    </div>
+    <Wahl titel={t('vorschalt.staerke')} werte={STUFE_NAME.map((n, k) => ({ wert: k as Stufe, text: t(n) }))} bind:wert={stufe} />
+    <Wahl titel={t('buehne.tempo')} werte={TEMPI.map(([f, n]) => ({ wert: f, text: t(n) }))} bind:wert={faktor} />
     <details class="mehr">
       <summary>{t('buehne.tonKommtZuSpaet')}</summary>
       <p class="leise klein">{t('buehne.beiBluetoothKopfhoerernKommt')}</p>
       <label class="regler">{t('buehne.ausgleich', latenz)} <input type="range" min="0" max="300" step="10" bind:value={latenz} /></label>
     </details>
     {#if !einst.ton}<p class="karte hinweis">{t('buehne.derTonIstIn')}</p>{/if}
-    <button class="knopf gross" onclick={los}>{t('buehne.aufDieBuehne')}</button>
-  </div>
+    {/snippet}
+    {#snippet stand()}
+      {@const r = rekorde[schluessel()]}
+      <Werte werte={[{ wert: r ? String(r.punkte) : '–', text: t('vorschalt.bestwert') }, { wert: r ? '★'.repeat(r.sterne) || '–' : '–', text: t('vorschalt.sterne') }]} />
+    {/snippet}
+  </Vorschalt>
 {:else if phase === 'spiel'}
   {#key runde}<Buehne {lied} {instrument} {stufe} {faktor} {latenz} ende={fertig} />{/key}
   <button class="knopf leise abbruch" onclick={() => (phase = 'wahl')}>{t('buehne.aufhoeren')}</button>
@@ -115,8 +117,7 @@
 {/if}
 
 <style>
-  .wahl { display: grid; gap: var(--a2); padding-bottom: var(--a5); }
-  .titel { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--leise); margin: var(--a3) 0 0; }
+  .titel { font-size: 15px; font-weight: 600; color: var(--leise); margin: 0 0 calc(-1 * var(--a2)); }
   .instrumente { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--a2); }
   .instrument { display: grid; justify-items: start; gap: 2px; padding: var(--a3); border-radius: var(--r2); border: 2px solid var(--linie);
     background: var(--flaeche); color: var(--text); cursor: pointer; text-align: left; }
@@ -132,11 +133,8 @@
   .lied.an { border-color: var(--akzent); background: var(--flaeche2); }
   .leer { opacity: .22; }
   .reihe { display: flex; flex-wrap: wrap; gap: var(--a2); }
-  .option { min-height: var(--ziel); padding: 0 var(--a4); border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer; }
-  .option[aria-checked='true'] { border-color: var(--akzent); }
   .mehr summary { cursor: pointer; min-height: var(--ziel); display: flex; align-items: center; color: var(--akzent); }
   .regler { display: grid; gap: var(--a1); }
-  .gross { margin-top: var(--a3); font-size: 18px; min-height: 56px; }
   .abbruch { margin-top: var(--a2); align-self: center; }
   .ergebnis { text-align: center; display: grid; gap: var(--a2); justify-items: center; }
   .gross-sterne { font-size: 44px; color: #E9B23C; margin: 0; letter-spacing: 4px; }

@@ -4,6 +4,9 @@
      Darüberfahren die Gruppe und ihre Punkte; auf dem Handy markiert der erste Tipp die Gruppe, der zweite räumt ab (abschaltbar). -->
 <script lang="ts">
   import { t, type Schluessel } from '../../texte';
+  import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Wahl from '../../ui/Wahl.svelte';
+  import Werte from '../../ui/Werte.svelte';
   import { Strom } from '../../kern/zufall';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
@@ -32,9 +35,20 @@
     if (vorbei(s)) { melde('ende'); if (s.punkte > beste) { beste = s.punkte; void schreiben(schl, beste); } }
   }
   function ueber(x: number, y: number) { const g = gruppe(s, x, y); zeige = new Set(g.length >= 2 ? g.map(([a, c]) => `${a},${c}`) : []); }
-  let zeigerArt = 'mouse';
+  let zeigerArt = 'mouse', gestartet = $state(false);
 </script>
 
+{#if !gestartet}
+  <Vorschalt spielen={() => { s = frisch(); zeige = new Set(); gestartet = true; }}>
+    {#snippet optionen()}
+      <Wahl titel={t('bloecke.groesse')} werte={(['klein', 'normal', 'gross'] as const).map((g, i) => ({ wert: g, text: t((['bloecke.klein', 'arcade.opt.normal', 'bloecke.gross'] as const)[i]!) }))} wert={wahl.groesse} onwahl={(g) => setze({ groesse: g })} />
+      <Wahl titel={t('bloecke.farben')} werte={[3, 4, 5].map((f) => ({ wert: f, text: t('bloecke.farbenAnzahl', f) }))} wert={wahl.farben} onwahl={(f) => setze({ farben: f })} />
+      <Wahl titel={t('bloecke.formen')} werte={[{ wert: false, text: t('allg.aus') }, { wert: true, text: t('allg.an') }]} wert={wahl.formen} onwahl={(f) => setze({ formen: f })} />
+      <Wahl titel={t('bloecke.erstZeigenDannAbraeumen')} werte={[{ wert: false, text: t('allg.aus') }, { wert: true, text: t('allg.an') }]} wert={wahl.zweimal} onwahl={(z) => setze({ zweimal: z })} />
+    {/snippet}
+    {#snippet stand()}<Werte werte={[{ wert: beste ? String(beste) : '–', text: t('vorschalt.bestwert') }]} />{/snippet}
+  </Vorschalt>
+{:else}
 <div class="spiel">
   <div class="kopf zahl" aria-live="polite">
     <span>{t('bloecke.punkte')} <strong>{s.punkte}</strong></span>
@@ -58,17 +72,11 @@
     {/if}
   </div>
   <div class="leiste">
-    <div class="wahl" role="radiogroup" aria-label={t('bloecke.groesse')}>
-      {#each [['klein', 'bloecke.klein'], ['normal', 'arcade.opt.normal'], ['gross', 'bloecke.gross']] as [g, k] (g)}<button role="radio" aria-checked={wahl.groesse === g} class="chip" onclick={() => setze({ groesse: g as Groesse })}>{t(k as Schluessel)}</button>{/each}
-    </div>
-    <div class="wahl" role="radiogroup" aria-label={t('bloecke.farben')}>
-      {#each [3, 4, 5] as f (f)}<button role="radio" aria-checked={wahl.farben === f} class="chip" onclick={() => setze({ farben: f })}>{t('bloecke.farben', f)}</button>{/each}
-    </div>
-    <label class="schalter"><input type="checkbox" checked={wahl.formen} onchange={(e) => setze({ formen: e.currentTarget.checked })} /> {t('bloecke.formen')}</label>
-    <label class="schalter"><input type="checkbox" checked={wahl.zweimal} onchange={(e) => setze({ zweimal: e.currentTarget.checked })} /> {t('bloecke.erstZeigenDannAbraeumen')}</label>
     <button class="knopf leise" onclick={() => (s = frisch())}>{t('bloecke.neuesSpiel')}</button>
+    <button class="knopf leise" onclick={() => (gestartet = false)}>{t('vorschalt.einstellungen')}</button>
   </div>
 </div>
+{/if}
 
 <style>
   .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); }
@@ -83,10 +91,5 @@
     background: color-mix(in srgb, var(--grund) 78%, transparent); z-index: 1; }
   .decke p { margin: 0; font-weight: 700; text-align: center; }
   .leiste { display: flex; flex-wrap: wrap; gap: var(--a2); align-items: center; justify-content: center; }
-  .wahl { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
-  .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
-  .schalter { display: flex; align-items: center; gap: var(--a2); min-height: var(--ziel); cursor: pointer; }
-  .schalter input { width: 22px; height: 22px; accent-color: var(--akzent); }
   @media (prefers-reduced-motion: reduce) { .block { transition: none; } }
 </style>
