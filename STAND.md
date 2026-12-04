@@ -141,6 +141,15 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Neu: Glücksrad (Krypto-Zufall), Raumblick (Figuren drehen, Ansichten erkennen; angelehnt an TMS-Aufgaben), Wissensquiz (12 belegte Fragen, Sicherheit + Kalibrierung).
 - Offen: Wiederholung für die übrigen Spiele (DOM-Spiele brauchen je eine Aufzeichnung), Trainer für weitere Spiele, Quiz-Inhalte ausbauen (jede Frage mit gelesener Quelle), Optik der älteren Spiele.
 
+## 04.12. nachmittags (Startseite S1)
+
+- Nutzer wählt 16:39 Entwurf S1 „Regale“. Gebaut: `Hauptrahmen` (Kopf angeheftet, deckend; Reiter unten, ab 840 px oben; Ausblenden unten),
+  `Regal` (waagerecht, Maske am Rand), `Sammlung` (#/sammlung/<name>, Liste mit Stern), `Suche` (#/suche), `Bald` (Freunde, Ranglisten).
+  Daten der Startseite werden vor dem ersten Zeichnen geladen (nichts rutscht nach). Eigene Reihenfolge per Ziehen entfällt.
+- Geprüft: Bildschirmfotos 390 px in Ruhe/Spieltisch/Bauhaus, hell/dunkel, Menü, Sammlung, Suche, Freunde, Desktop 1280, Pseudosprache 320 px
+  (kein Überlauf); e2e mit den neuen Wegen. Nicht geprüft: echtes iPhone, Leistung auf altem Android.
+- Offen: Vorschaltseite V1/V2 wartet auf Freigabe; danach „‹ Spiele“ mit Wort im Spielrahmen zurück.
+
 ## 04.12. mittags (Fundament)
 - Quiz nach Quizduell (6 × 3, Themen mit Häkchen, Blatt mit Erklärung, Zeitdruck und Sicherheit wählbar), alle 72 Fragen allein verständlich mit 4 glaubwürdigen Antworten (Tests). Fragen nach Thema in `src/spiele/quiz/daten/`.
 - Glücksrad wie im Fernsehen (Regeln rein und getestet, 1000 Partien Computer gegen Computer, 160 Rätsel). Altes Rad: „Zufallsrad“.

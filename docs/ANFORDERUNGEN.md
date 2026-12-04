@@ -13,16 +13,16 @@ Jede Anweisung des Nutzers sinngemäß, mit Datum und Stand. Stand: `neu` (nicht
 - A7 Weitere Verbesserungen selbst kritisch recherchieren. Stand: laufend.
 - A8 Modularer Aufbau wie Split; andere Sprachen ohne Codeänderung. Stand: teilweise: Texte erledigt 78ee2b6 (751 Schlüssel, Test texte.test.ts); Inhalte (Quizfragen, Rätsel, Glücksrad-Alphabet) sind noch deutsch und brauchen je Sprache eigene Datendateien.
 - A9 Design separat festgelegt, strikt nach den Split-Entscheidungen; Bildschirm effizient nutzen. Stand: neu.
-- A10 Startseite: klare, angeheftete Menüleiste (Fasan-Symbol, „Spiele“, Freunde, Profil, Einstellungen). Stand: Gegenvorschlag 04.12. (Reiter unten auf dem Handy, siehe docs/recherche/2026-12-04-…); Entwürfe zur Wahl.
+- A10 Startseite: klare, angeheftete Menüleiste (Fasan-Symbol, „Spiele“, Freunde, Profil, Einstellungen). Stand: erledigt 04.12. nach Entwurf S1 (Nutzer 16:39): oben angeheftet Fasan-Zeichen, Titel, Suche, Avatar (Profil kommt später, Statistik, Einstellungen); unten Spiele/Freunde/Ranglisten, ab 840 px oben. Beleg: proben/start.py, e2e.
 - A11 Vorschaltseite für alle Spiele homogen; Beschreibung nur beim ersten Öffnen groß, sonst auf der Vorschaltseite. Stand: Entwurf V1/V2 vorgelegt (https://claude.ai/artifact/PGPkqDHyCPg8T1fzeLZvj2), wartet auf Freigabe.
 - A12 Anleitungs-Animation hochwertig, Text-Hervorhebung ruhig statt hektisch. Stand: neu.
 - A13 Alle Texte in Sprachdateien. Stand: erledigt 78ee2b6, Beleg: tests/texte.test.ts (kein Text in .svelte), proben/restsprache.py (Pseudosprache: kein unübersetzter Text auf allen 42 Bildschirmen). Englisch: Gerüst, 750 Texte offen.
-- A14 Scrollbarkeit sichtbar (Ausblenden am Rand). Stand: neu (Maske statt Unschärfe, Begründung in der Recherche).
+- A14 Scrollbarkeit sichtbar (Ausblenden am Rand). Stand: teilweise: Startseite (unterer Rand) und Regale (rechter Rand) blenden per Maske aus; Spielseiten offen.
 - A15 Scrollen mit hochwertigem Federwiderstand. Stand: geprüft: Federn ist im Spielrahmen (overscroll contain) und auf der Startseite bereits nativ an; nur Spielflächen sperren es bewusst. Kein Nachbau.
 - A16 Hochwertige Animation beim Warten auf Eingabe. Stand: neu (Regel A2 aus Split: kein Dauerpulsieren, ein Impuls, dann stehendes Zeichen).
-- A17 Platzhalter für Chat, Einladungen usw. Stand: neu („Kommt später“, deaktiviert mit Grund).
+- A17 Platzhalter für Chat, Einladungen usw. Stand: teilweise: Freunde (Einladen, Partien, Chat) und Ranglisten als „Kommt später“ mit Grund; Profil im Avatar-Menü. Vorschaltseite V1/V2 wartet auf Freigabe.
 - A18 Design darf in keiner Sprache zerfallen. Stand: teilweise: Pseudosprache (+40 %) ohne waagerechten Überlauf auf Start, Quiz, Glücksrad und allen Startbildschirmen der Spiele; Umbruchregeln global. Offen: Schriften nur „latin“ (für Polnisch, Türkisch u. a. fehlt latin-ext), Prüfung tiefer Spielzustände.
-- A19 Spieleliste ist zu lang; bessere Lösung. Stand: Entwürfe S1/S2/S3 vorgelegt, wartet auf Freigabe.
-- A21 Profil nicht doppelt (Avatar oben genügt), unten nur Spiele, Freunde, Ranglisten (Nutzer 13:21). Stand: in Entwürfen umgesetzt.
+- A19 Spieleliste ist zu lang; bessere Lösung. Stand: erledigt 04.12. mit S1 „Regale“: Weiterspielen, Favoriten, Zuletzt, Gemeinsam, Kurz, je Kategorie; „Alle ›“ als Liste; Suche. Eigene Reihenfolge (Ziehen) entfällt dadurch.
+- A21 Profil nicht doppelt (Avatar oben genügt), unten nur Spiele, Freunde, Ranglisten (Nutzer 13:21). Stand: erledigt 04.12. (nur Avatar oben).
 - A20 Vorschläge des Nutzers kritisch prüfen, Gegenvorschläge mit Recherche. Stand: Regel, gilt dauerhaft (CLAUDE.md).
 - A22 Viel mehr Quizfragen mit gelesenen Quellen, gleicher Maßstab für alle Parteien (Nutzer 03./04.12.). Stand 04.12.: 92 Fragen, jedes Thema ≥ 5; keine Lexikonquelle mehr; Koalitionstracker aus dem FragDenStaat-Original (271 Vorhaben; Anteile nach Statista, das Original zeigt keine Summen). Offen: Linke-Fall aus Primärquelle (Bundestagsdrucksache zu Sanktionen nach Parteiengesetz), weitere Fragen je Thema bis ≥ 8.

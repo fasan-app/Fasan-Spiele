@@ -1,0 +1,132 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Fasan Spiele – Rahmen der Hauptbereiche nach Entwurf S1 (freigegeben 04.12. 16:39):
+     oben angeheftet Fasan-Zeichen, Titel, Suche, Avatar (Profil, Statistik, Einstellungen);
+     unten drei Reiter mit Symbol und Wort (Apple HIG: Tab-Leiste auf dem iPhone unten). Ab 840 px wandern die Reiter in die obere Leiste.
+     Kopf bekommt einen Schatten, sobald Inhalt darunter liegt; unten blendet der Inhalt weich aus, solange noch etwas folgt
+     (NN/g „Illusion of Completeness“). Keine Unschärfe: backdrop-filter ruckelt auf alten Android-Geräten (Recherche 04.12.). -->
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import Logo from '../ui/Logo.svelte';
+  import { t } from '../texte';
+
+  type Bereich = 'spiele' | 'freunde' | 'ranglisten';
+  let { bereich, titel, children }: { bereich: Bereich; titel: string; children: Snippet } = $props();
+
+  const REITER: [Bereich, string][] = [['spiele', '#/'], ['freunde', '#/freunde'], ['ranglisten', '#/ranglisten']];
+  let oben = $state(true), unten = $state(false), menue = $state(false);
+  function lage() {
+    const s = document.scrollingElement!;
+    oben = s.scrollTop < 4;
+    unten = s.scrollTop + innerHeight >= s.scrollHeight - 4;
+  }
+  $effect(() => {
+    lage();
+    const ro = new ResizeObserver(lage); ro.observe(document.body);
+    addEventListener('scroll', lage, { passive: true }); addEventListener('resize', lage);
+    return () => { ro.disconnect(); removeEventListener('scroll', lage); removeEventListener('resize', lage); };
+  });
+  // Menü schließt bei Tipp daneben und mit Escape
+  $effect(() => {
+    if (!menue) return;
+    const zu = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest('.konto')) menue = false; };
+    addEventListener('pointerdown', zu); addEventListener('keydown', zu);
+    return () => { removeEventListener('pointerdown', zu); removeEventListener('keydown', zu); };
+  });
+</script>
+
+{#snippet symbol(b: Bereich)}
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    {#if b === 'spiele'}<rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><circle cx="17" cy="17" r="3.6" />
+    {:else if b === 'freunde'}<circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><circle cx="16.5" cy="9.5" r="2.6" /><path d="M15.8 14.6c2.3.1 4 1.6 4.7 4.4" />
+    {:else}<path d="M8 20.5V11h8v9.5M3.5 20.5V15H8M16 17h4.5v3.5M2.5 20.5h19" /><path d="M12 3.2l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" />{/if}
+  </svg>
+{/snippet}
+
+{#snippet reiter(klasse: string)}
+  <nav class={klasse} aria-label={t('nav.haupt')}>
+    {#each REITER as [b, ziel] (b)}
+      <a href={ziel} class:an={bereich === b} aria-current={bereich === b ? 'page' : undefined}>{@render symbol(b)}<span>{t(`nav.${b}`)}</span></a>
+    {/each}
+  </nav>
+{/snippet}
+
+<header class="kopf" class:schatten={!oben}>
+  <div class="innen">
+    <a class="marke" href="#/" aria-label={t('nav.spiele')}><Logo hoehe={22} /></a>
+    <h1>{titel}</h1>
+    {@render reiter('reiter-oben')}
+    <span class="frei"></span>
+    <a class="rund" href="#/suche" aria-label={t('nav.suchen')}>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>
+    </a>
+    <span class="konto">
+      <button class="rund" aria-haspopup="menu" aria-expanded={menue} aria-label={t('nav.konto')} onclick={() => (menue = !menue)}>
+        <span class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="9" r="4" /><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6z" /></svg>
+        </span>
+      </button>
+      <div class="menue karte" role="menu" class:offen={menue} inert={!menue}>
+        <span class="eintrag aus" role="menuitem" aria-disabled="true">{t('konto.profil')}<small>{t('konto.profilGrund')}</small></span>
+        <a class="eintrag" role="menuitem" href="#/statistik">{t('start.statistik')}</a>
+        <a class="eintrag" role="menuitem" href="#/einstellungen">{t('einst.titel')}</a>
+      </div>
+    </span>
+  </div>
+</header>
+
+<main class="inhalt">{@render children()}</main>
+
+<div class="ausblenden" class:weg={unten} aria-hidden="true"></div>
+{@render reiter('reiter-unten')}
+
+<style>
+  .kopf { position: sticky; top: 0; z-index: 30; padding-top: env(safe-area-inset-top);
+    background: var(--grund); /* deckend: keine Schrift auf durchscheinender Fläche (Prüfliste C2) */ transition: box-shadow var(--dauer); }
+  .kopf.schatten { box-shadow: 0 1px 0 var(--linie), 0 6px 16px rgb(0 0 0 / .08); }
+  .innen { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: var(--a1); min-height: 56px; padding: 0 var(--a2) 0 var(--a3); }
+  .marke { color: var(--akzent); display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: var(--ziel); }
+  h1 { font-size: 22px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
+  .frei { flex: 1; }
+  .rund { width: var(--ziel); height: var(--ziel); display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
+    background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; flex: none; }
+  .rund:active { background: var(--flaeche2); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--flaeche2); color: var(--leise); display: grid; place-items: center;
+    box-shadow: inset 0 0 0 1.5px var(--linie); }
+  .konto { position: relative; }
+  /* Menü liegt über dem Inhalt: Öffnen verschiebt nichts. */
+  .menue { --kurz: calc(var(--dauer) * .7); position: absolute; right: 0; top: calc(100% + 4px); min-width: 250px; max-width: calc(100vw - 24px); display: grid; padding: var(--a1);
+    box-shadow: 0 12px 30px rgb(0 0 0 / .18); opacity: 0; visibility: hidden; transform: translateY(-4px) scale(.98); transform-origin: top right;
+    transition: opacity var(--kurz) ease-out, transform var(--kurz) ease-out, visibility 0s linear var(--kurz); }
+  .menue.offen { opacity: 1; visibility: visible; transform: none; transition: opacity var(--kurz) ease-out, transform var(--kurz) ease-out, visibility 0s; }
+  .eintrag { display: grid; align-content: center; min-height: var(--ziel); padding: var(--a2) var(--a3); border-radius: var(--r1); color: var(--text);
+    text-decoration: none; font-weight: 600; }
+  a.eintrag:active, a.eintrag:hover { background: var(--flaeche2); }
+  .eintrag.aus { color: var(--leise); font-weight: 600; }
+  .eintrag small { font-weight: 400; font-size: 14px; }
+
+  .inhalt { max-width: 1080px; margin: 0 auto; padding: var(--a2) var(--a4) calc(88px + env(safe-area-inset-bottom)); }
+
+  .reiter-unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
+    padding-bottom: env(safe-area-inset-bottom); background: var(--flaeche); box-shadow: 0 -1px 0 var(--linie); }
+  .reiter-unten a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 60px; padding: var(--a1);
+    color: var(--leise); text-decoration: none; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.15; }
+  .reiter-unten a.an { color: var(--akzent); }
+  .reiter-unten a:active { background: var(--flaeche2); }
+  .reiter-oben { display: none; }
+  .ausblenden { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); height: 40px; z-index: 29; pointer-events: none;
+    background: linear-gradient(transparent, var(--grund)); transition: opacity var(--dauer); }
+  .ausblenden.weg { opacity: 0; }
+
+  @media (min-width: 840px) {
+    .reiter-unten { display: none; }
+    .ausblenden { bottom: 0; }
+    .inhalt { padding-bottom: var(--a7); }
+    h1 { display: none; }
+    .reiter-oben { display: flex; gap: var(--a1); margin-left: var(--a3); }
+    .reiter-oben a { display: inline-flex; align-items: center; gap: var(--a2); min-height: 40px; padding: 0 var(--a3); border-radius: 999px;
+      color: var(--leise); text-decoration: none; font-weight: 600; }
+    .reiter-oben a.an { color: var(--text); background: var(--flaeche2); }
+    .reiter-oben a:hover { color: var(--text); }
+  }
+  :root[data-stil='bauhaus'] .avatar { border-radius: 0; }
+</style>
