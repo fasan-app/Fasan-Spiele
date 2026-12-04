@@ -134,3 +134,16 @@ describe('Schlange, Fluten, Blöcke, Wörter', () => {
     expect(WOERTER).toContain('KÄSE'); expect(WOERTER).toContain('BAUER');
   });
 });
+
+import { tipp } from '../src/spiele/vier/tipps';
+import { vierRegeln as vr } from '../src/spiele/vier/regeln';
+describe('Vier-Trainer', () => {
+  const nach = (zuege: number[]) => zuege.reduce((z, s) => vr.ziehe(z, s), vr.start(2));
+  it('erkennt eigenen Sieg, Abwehr und die Mitte', () => {
+    expect(tipp(nach([0, 6, 1, 6, 2, 5])).art).toBe('gewinn'); // Spieler 0 hat 0,1,2 unten
+    expect(tipp(nach([0, 6, 1, 6, 2, 5])).spalte).toBe(3);
+    expect(tipp(nach([0, 6, 1, 6, 2])).art).toBe('abwehr');
+    expect(tipp(nach([0, 6, 1, 6, 2])).spalte).toBe(3);
+    expect(tipp(vr.start(2)).spalte).toBe(3);
+  });
+});

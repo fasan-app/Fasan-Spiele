@@ -31,6 +31,7 @@ const FOLGEN: Record<string, Geste[]> = {
   vier: [t(24, 6, 0, 'Spalte tippen'), t(32, 6, 1)],
   tauziehen: [t(24, 36, 1, 'schnell tippen', 500), t(24, 36, 2, undefined, 500)],
   kartoffel: [t(24, 28, 1, 'Zeichen tippen'), t(24, 28, 2, 'weitergeben!')],
+  gluecksrad: [w(14, 30, 36, 14, 0, 'kräftig wischen'), t(24, 26, 2, 'Ergebnis steht fest')],
   buehne: [t(20, 41, 1, 'im Takt tippen', 900), t(32, 41, 1, undefined, 700), h(16, 41, 2, 'lange Note halten')],
   mauerbrecher: [t(24, 41, 1, 'abschießen'), w(16, 41, 34, 41, 0, 'Schläger ziehen')],
   paddel: [w(18, 38, 34, 38, 0, 'Schläger ziehen'), w(34, 38, 22, 38, 1)],

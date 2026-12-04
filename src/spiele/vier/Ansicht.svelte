@@ -10,6 +10,9 @@
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
+  import { zeichneVier, farben as stilFarben } from './bild';
+  import { tipp, type Tipp } from './tipps';
+  import { VideoAufnahme, standbild } from '../../ui/medien';
   import { einst } from '../../app/einstellungen.svelte';
   import { REIHEN, SPALTEN, vierRegeln, type VierZustand } from './regeln';
 
@@ -109,7 +112,7 @@
   }
 
   function ziehen(spalte: number, vomComputer = false) {
-    if (!kette || !zustand) return;
+    if (!kette || !zustand || (wieder !== null && !vomComputer)) return;
     const wer = kette.amZug;
     if (!wer || (wer === 'computer') !== vomComputer) return;
     const r = kette.anhaengen(kette.naechstes(wer, spalte));
@@ -138,10 +141,57 @@
 
   function beenden() { modus = null; kette = null; zustand = null; denkt = false; anfrage++; void schreiben(SPEICHER, null); }
 
+  // Wiederholung: Stand nach `wieder` Zügen, aus der Zugkette nachgerechnet (nie gespeichert, immer abgeleitet)
+  let wieder = $state<number | null>(null), wiederLaeuft = $state(false), video: VideoAufnahme | null = $state(null);
+  const wZuege = $derived.by(() => { void zustand; return kette ? kette.alle.map((g) => g.zug as number) : []; });
+  const stand = (n: number) => wZuege.slice(0, n).reduce((z, zug) => vierRegeln.ziehe(z, zug), vierRegeln.start(2));
+  const bild = $derived(wieder !== null && kette ? stand(wieder) : zustand);
+  let wTakt: ReturnType<typeof setInterval> | undefined;
+  $effect(() => {
+    clearInterval(wTakt);
+    if (wiederLaeuft) wTakt = setInterval(() => { if (wieder !== null && wieder < wZuege.length) wieder++; else wiederLaeuft = false; }, 900);
+    return () => clearInterval(wTakt);
+  });
+  function wiederholung() { wieder = 0; wiederLaeuft = true; schweben = null; }
+  async function vierStandbild() {
+    if (!bild) return;
+    const cv = document.createElement('canvas'); cv.width = 700; cv.height = 700;
+    zeichneVier(cv.getContext('2d')!, bild, stilFarben(), undefined, wieder !== null ? `Zug ${wieder} von ${wZuege.length}` : '');
+    await standbild(cv, `fasan-vier-zug-${wieder ?? wZuege.length}`);
+  }
+  /// Video der ganzen Partie: jeder Stein fällt wie im Spiel, eine Leinwand außerhalb des Bildschirms wird aufgenommen.
+  function vierVideo() {
+    if (video) { video.stopp(); return; }
+    const cv = document.createElement('canvas'); cv.width = 700; cv.height = 700;
+    const c = cv.getContext('2d')!, f = stilFarben();
+    zeichneVier(c, vierRegeln.start(2), f);
+    video = new VideoAufnahme(cv, 'fasan-vier-partie', () => (video = null));
+    let n = 0, t0 = performance.now();
+    const schritt = (t: number) => {
+      if (!video) return;
+      const vorher = stand(n), zug = wZuege[n];
+      if (zug === undefined) { zeichneVier(c, vorher, f, undefined, 'Ende'); setTimeout(() => video?.stopp(), 1200); return; }
+      const nachher = vierRegeln.ziehe(vorher, zug), r = oberste(nachher, zug), d = fallDauer(r) * 1.55, u = Math.min(1, (t - t0) / d);
+      zeichneVier(c, nachher, f, { c: zug, r, dy: fallWeg(u, r), p: vorher.amZug }, `Zug ${n + 1} von ${wZuege.length}`);
+      if (t - t0 > d + 450) { n++; t0 = t; }
+      requestAnimationFrame(schritt);
+    };
+    requestAnimationFrame(schritt);
+  }
+  // Trainer: auf Wunsch ein Hinweis; eingeschaltet meldet er sich von selbst, wenn es wirklich zählt (Sieg, Abwehr, Falle, Doppeldrohung)
+  let trainer = $state(false), gezeigt: Tipp | null = $state(null);
+  $effect(() => { void lesen<boolean>('vier/trainer').then((t) => (trainer = !!t)); });
+  const menschDran = $derived(!!kette && !!zustand && wieder === null && !denkt && (kette.amZug === 'du' || modus?.art === 'zuzweit'));
+  $effect(() => {
+    void zustand;
+    gezeigt = null;
+    if (trainer && menschDran && zustand && !vierRegeln.ende(zustand)) { const t = tipp(zustand); if (t.art !== 'regel') gezeigt = t; }
+  });
   const ende = $derived(zustand ? vierRegeln.ende(zustand) : null);
-  const linie = $derived(new Set((zustand?.linie ?? []).map(([c, r]) => `${c},${r}`)));
+  const linie = $derived(new Set((bild?.linie ?? []).map(([c, r]) => `${c},${r}`)));
   const text = $derived.by(() => {
     if (!zustand || !kette || !modus) return '';
+    if (wieder !== null) return `Wiederholung · Zug ${wieder} von ${wZuege.length}`;
     if (ende) {
       if (!ende.sieger.length) return 'Unentschieden – das Brett ist voll.';
       const w = kette.kopf.spieler[ende.sieger[0]!];
@@ -208,7 +258,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <svg viewBox="0 -40 700 680" class="brett" role="grid" aria-label="Spielbrett, Pfeiltasten wählen die Spalte, Eingabe lässt den Stein fallen" tabindex="0"
       onkeydown={tasten}
-      onpointerdown={(e) => { if (ende || denkt) return; haelt = true; (e.currentTarget as Element).setPointerCapture(e.pointerId); schweben = spalteAus(e); }}
+      onpointerdown={(e) => { if (ende || denkt || wieder !== null) return; haelt = true; (e.currentTarget as Element).setPointerCapture(e.pointerId); schweben = spalteAus(e); }}
       onpointermove={(e) => { if (haelt || e.pointerType === 'mouse') { const c = spalteAus(e); if (c !== schweben && haelt) melde('tick'); schweben = c; } }}
       onpointerleave={() => { if (!haelt) schweben = null; }}
       onpointercancel={() => { haelt = false; schweben = null; }}
@@ -216,7 +266,7 @@
       <!-- schwebender Stein: bleibt als Element bestehen, damit er gleitet statt zu springen -->
       <circle class="gleiten" cx="50" cy="0" r="34" fill={farbe(zustand.amZug)}
         style:transform="translateX({(denkt ? (computerSpalte ?? 3) : (schweben ?? zeiger)) * 100}px)"
-        style:opacity={(denkt && computerSpalte !== null) || (!denkt && !ende && schweben !== null) ? 1 : 0} />
+        style:opacity={wieder === null && ((denkt && computerSpalte !== null) || (!denkt && !ende && schweben !== null)) ? 1 : 0} />
       <g transform="translate(0 40)">
         <defs>
           <mask id="loecher">
@@ -225,7 +275,7 @@
           </mask>
         </defs>
         <rect width="700" height="600" rx="28" fill="var(--loch)" />
-        {#each zustand.felder as spalte, c (c)}
+        {#each (bild ?? zustand).felder as spalte, c (c)}
           <g class:wackeln={wackeln === c}>
             {#each spalte as p, r (r)}
               {#if p >= 0}
@@ -236,13 +286,36 @@
           </g>
         {/each}
         <rect width="700" height="600" rx="28" fill="var(--brett)" mask="url(#loecher)" />
-        {#if !ende && (denkt ? computerSpalte !== null : schweben !== null)}
+        {#if gezeigt?.spalte != null && wieder === null}
+          <rect x={gezeigt.spalte * 100 + 6} y="6" width="88" height="588" rx="18" fill="none" stroke="#E9B23C" stroke-width="6" stroke-dasharray="14 10" class="tippspalte" />
+        {/if}
+        {#if wieder === null && !ende && (denkt ? computerSpalte !== null : schweben !== null)}
           <rect class="spalte" x={(denkt ? computerSpalte! : schweben!) * 100 + 4} y="4" width="92" height="592" rx="20" fill={farbe(zustand.amZug)} opacity="0.16" />
         {/if}
         <rect x={zeiger * 100 + 4} y="4" width="92" height="592" rx="20" fill="none" stroke="var(--akzent)" stroke-width="4" class="zeiger" />
       </g>
     </svg>
+    {#if gezeigt}<p class="karte hinweis" role="status"><strong>Trainer:</strong> {gezeigt.text}</p>{/if}
+    {#if wieder !== null}
+      <div class="wsteuer" role="toolbar" aria-label="Wiederholung">
+        <span class="leise zahl">Zug {wieder} von {wZuege.length}</span>
+        <input type="range" min="0" max={wZuege.length} value={wieder} aria-label="Zug wählen" oninput={(e) => { wiederLaeuft = false; wieder = Number((e.currentTarget as HTMLInputElement).value); }} />
+        <div class="wknoepfe">
+          <button onclick={() => { wiederLaeuft = false; wieder = 0; }} aria-label="Zum Anfang">⏮</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = Math.max(0, wieder! - 1); }} aria-label="Ein Zug zurück">◀︎</button>
+          <button class="haupt" onclick={() => { if (wieder! >= wZuege.length) wieder = 0; wiederLaeuft = !wiederLaeuft; }} aria-label={wiederLaeuft ? 'Anhalten' : 'Abspielen'}>{wiederLaeuft ? 'Ⅱ' : '▶'}</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = Math.min(wZuege.length, wieder! + 1); }} aria-label="Ein Zug vor">▶︎</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = wZuege.length; }} aria-label="Zum Ende">⏭</button>
+          <button onclick={vierStandbild} aria-label="Standbild speichern">📷</button>
+          <button onclick={vierVideo} aria-label={video ? 'Video beenden' : 'Partie als Video speichern'}>{video ? '■' : '🎬'}</button>
+          <button onclick={() => { wiederLaeuft = false; wieder = null; }} aria-label="Wiederholung schließen">✕</button>
+        </div>
+      </div>
+    {/if}
     <div class="leiste">
+      {#if menschDran && !ende}<button class="knopf leise" onclick={() => zustand && (gezeigt = tipp(zustand))}>Tipp</button>{/if}
+      <label class="trainer"><input type="checkbox" bind:checked={trainer} onchange={() => schreiben('vier/trainer', trainer)} /> Trainer</label>
+      {#if wieder === null && !denkt && wZuege.length}<button class="knopf leise" onclick={wiederholung}>Wiederholung</button>{/if}
       {#if ende}
         <button class="knopf" onclick={() => modus && neu(modus.art === 'computer' ? { ...modus, du: 1 - modus.du } : modus)}>Noch einmal</button>
       {/if}
@@ -272,6 +345,16 @@
   .brett:focus-visible .zeiger { stroke-width: 6; }
   .zeiger { opacity: 0; }
   .brett:focus-visible .zeiger { opacity: 1; }
+  .hinweis { margin: var(--a2) auto 0; max-width: 720px; border-left: 4px solid #E9B23C; }
+  .trainer { display: inline-flex; align-items: center; gap: var(--a1); min-height: var(--ziel); padding: 0 var(--a2); cursor: pointer; }
+  .trainer input { width: 22px; height: 22px; accent-color: var(--akzent); }
+  .tippspalte { animation: puls 1.4s ease-in-out infinite; pointer-events: none; }
+  @keyframes puls { 50% { opacity: .35; } }
+  .wsteuer { display: grid; gap: var(--a1); width: min(100%, 720px); margin: var(--a2) auto 0; }
+  .wsteuer input { width: 100%; accent-color: var(--akzent); }
+  .wknoepfe { display: flex; gap: 4px; }
+  .wknoepfe button { flex: 1; min-width: 0; height: var(--ziel); border: 0; border-radius: var(--r1); background: var(--flaeche2); color: var(--text); font-size: 16px; cursor: pointer; }
+  .wknoepfe .haupt { background: var(--akzent); color: var(--auf-akzent); }
   .gleiten { transition: transform 220ms cubic-bezier(.3,.7,.3,1), opacity 160ms; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .25)); }
   .spalte { transition: x 160ms; pointer-events: none; }
   .wackeln { animation: wackeln 0.3s; }
