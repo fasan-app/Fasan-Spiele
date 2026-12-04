@@ -8,12 +8,13 @@
   import { lesen, schreiben, nurFluechtig } from '../kern/speicher';
   import { version, jetztWechseln, aufUpdatesPruefen, VERSION_TEXT } from './version.svelte';
   import { melde } from '../ui/rueckmeldung';
+  import { t, tn } from '../texte';
 
   type Filter = 'alle' | 'allein' | 'zuzweit' | 'kurz' | Kategorie;
   type Sortierung = 'eigene' | 'name' | 'zuletzt';
-  const FILTER: [Filter, string][] = [['alle', 'Alle'], ['allein', 'Allein'], ['zuzweit', 'Zu zweit'], ['kurz', 'Kurz'],
-    ...(Object.entries(KATEGORIEN) as [Kategorie, string][])];
-  const SORTIERUNG: [Sortierung, string][] = [['eigene', 'Eigene Reihenfolge'], ['name', 'Name'], ['zuletzt', 'Zuletzt gespielt']];
+  const FILTER = $derived<[Filter, string][]>([['alle', t('start.filter.alle')], ['allein', t('start.filter.allein')], ['zuzweit', t('start.filter.zuzweit')], ['kurz', t('start.filter.kurz')],
+    ...(Object.entries(KATEGORIEN) as [Kategorie, string][])]);
+  const SORTIERUNG = $derived<[Sortierung, string][]>([['eigene', t('start.sort.eigene')], ['name', t('start.sort.name')], ['zuletzt', t('start.sort.zuletzt')]]);
 
   let favoriten: string[] = $state([]);
   let reihenfolge: string[] = $state(SPIELE.map((s) => s.id));
@@ -31,9 +32,9 @@
     zuletzt = (await lesen<Record<string, number>>('zuletzt')) ?? {};
     sortierung = (await lesen<Sortierung>('start/sortierung')) ?? 'eigene';
     const v = await lesen<{ modus: { art: string; stufe?: number } }>('partie/vier/lokal');
-    if (v) offen.push({ id: 'vier', text: v.modus.art === 'computer' ? `gegen den Computer, Stufe ${v.modus.stufe}` : 'zu zweit' });
+    if (v) offen.push({ id: 'vier', text: v.modus.art === 'computer' ? t('start.offen.computer', v.modus.stufe ?? 1) : t('start.offen.zuzweit') });
     const z = await lesen<{ vorbei: boolean; punkte: number }>('partie/2048');
-    if (z && !z.vorbei && z.punkte > 0) offen.push({ id: 'z2048', text: `${z.punkte} Punkte` });
+    if (z && !z.vorbei && z.punkte > 0) offen.push({ id: 'z2048', text: tn('allg.punkte', z.punkte) });
   })();
 
   const spielVon = (id: string) => SPIELE.find((s) => s.id === id)!;
@@ -41,7 +42,7 @@
     : filter === 'zuzweit' ? /2/.test(s.spieler) : filter === 'kurz' ? (MINI[s.id]?.min ?? 5) <= 3 : s.kategorie === filter;
   const alle = $derived.by(() => {
     const liste = reihenfolge.map(spielVon).filter(passt);
-    if (sortierung === 'name') return [...liste].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    if (sortierung === 'name') return [...liste].sort((a, b) => a.name.localeCompare(b.name));
     if (sortierung === 'zuletzt') return [...liste].sort((a, b) => (zuletzt[b.id] ?? 0) - (zuletzt[a.id] ?? 0));
     return liste;
   });
@@ -79,13 +80,13 @@
   async function ziehEnde() { if (gezogen) { gezogen = null; await schreiben('reihenfolge', reihenfolge); } }
 
   let sortMenue = $state(false);
-  const relativ = (t: number) => {
-    const m = Math.round((Date.now() - t) / 60000);
-    if (m < 2) return 'gerade eben'; if (m < 60) return `vor ${m} Min.`;
-    const h = Math.round(m / 60); if (h < 24) return `vor ${h} Std.`;
-    const d = Math.round(h / 24); return d === 1 ? 'gestern' : `vor ${d} Tagen`;
+  const relativ = (zeitpunkt: number) => {
+    const m = Math.round((Date.now() - zeitpunkt) / 60000);
+    if (m < 2) return t('zeit.geradeEben'); if (m < 60) return t('zeit.vorMin', m);
+    const h = Math.round(m / 60); if (h < 24) return t('zeit.vorStd', h);
+    const d = Math.round(h / 24); return d === 1 ? t('zeit.gestern') : t('zeit.vorTagen', d);
   };
-  const meta = (s: SpielEintrag) => `${KATEGORIEN[s.kategorie]} · ${s.spieler === '1' ? 'allein' : s.spieler === '2' ? 'zu zweit' : s.spieler} · ${MINI[s.id]?.min ?? 5} Min.`;
+  const meta = (s: SpielEintrag) => `${KATEGORIEN[s.kategorie]} · ${s.spieler === '1' ? t('start.allein') : s.spieler === '2' ? t('start.zuzweit') : s.spieler} · ${t('zeit.minuten', MINI[s.id]?.min ?? 5)}`;
 </script>
 
 {#snippet zeile(s: SpielEintrag, unter: string, griff = false)}
@@ -95,14 +96,14 @@
       <span class="text"><span class="name">{s.name}</span><span class="unter">{unter}</span></span>
     </a>
     {#if bearbeiten && griff}
-      <button class="klein-knopf" onclick={() => verschiebe(s.id, -1)} aria-label="{s.name} nach oben">↑</button>
-      <button class="klein-knopf" onclick={() => verschiebe(s.id, 1)} aria-label="{s.name} nach unten">↓</button>
+      <button class="klein-knopf" onclick={() => verschiebe(s.id, -1)} aria-label={t('start.nachOben', s.name)}>↑</button>
+      <button class="klein-knopf" onclick={() => verschiebe(s.id, 1)} aria-label={t('start.nachUnten', s.name)}>↓</button>
       <span class="griff" role="presentation" onpointerdown={(e) => ziehStart(e, s.id)} onpointermove={ziehen} onpointerup={ziehEnde} onpointercancel={ziehEnde}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </span>
     {:else}
       <button class="stern" class:an={favoriten.includes(s.id)} onclick={() => stern(s.id)} aria-pressed={favoriten.includes(s.id)}
-        aria-label="{s.name} {favoriten.includes(s.id) ? 'aus den Favoriten nehmen' : 'als Favorit merken'}">
+        aria-label={t(favoriten.includes(s.id) ? 'start.favWeg' : 'start.favDazu', s.name)}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" stroke-linejoin="round" stroke-width="1.6"/></svg>
       </button>
     {/if}
@@ -111,24 +112,24 @@
 
 <main>
   <header>
-    <a class="leiste" href="#/statistik">Statistik</a>
+    <a class="leiste" href="#/statistik">{t('start.statistik')}</a>
     <span class="rechts">
-      <button class="leiste" onclick={() => (bearbeiten = !bearbeiten)}>{bearbeiten ? 'Fertig' : 'Bearbeiten'}</button>
-      <a class="zahnrad" href="#/einstellungen" aria-label="Einstellungen">
+      <button class="leiste" onclick={() => (bearbeiten = !bearbeiten)}>{bearbeiten ? t('allg.fertig') : t('start.bearbeiten')}</button>
+      <a class="zahnrad" href="#/einstellungen" aria-label={t('einst.titel')}>
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8.2" stroke-width="3.4" stroke-dasharray="3.2 3.24"/><circle cx="12" cy="12" r="6.2" stroke-width="2.2"/><circle cx="12" cy="12" r="2.4" stroke-width="2"/></svg>
       </a>
     </span>
   </header>
-  <h1>Spiele</h1>
+  <h1>{t('start.titel')}</h1>
 
   {#if version.neu}
-    <p class="karte hinweis neu">Eine neue Version ist bereit. <button class="knopf klein" onclick={jetztWechseln}>Jetzt neu laden</button></p>
+    <p class="karte hinweis neu">{t('version.neu')} <button class="knopf klein" onclick={jetztWechseln}>{t('version.neuLaden')}</button></p>
   {/if}
   {#if nurFluechtig}
-    <p class="karte hinweis">Dieser Browser speichert gerade nichts dauerhaft. Ergebnisse gehen beim Schließen verloren.</p>
+    <p class="karte hinweis">{t('speicher.fluechtig')}</p>
   {/if}
 
-  <div class="chips" role="toolbar" aria-label="Sortieren und filtern">
+  <div class="chips" role="toolbar" aria-label={t('start.sortFilter')}>
     <span class="sortwahl">
       <button class="chip dunkel" aria-haspopup="menu" aria-expanded={sortMenue} onclick={() => (sortMenue = !sortMenue)}>
         {SORTIERUNG.find(([k]) => k === sortierung)?.[1]} <span aria-hidden="true">▾</span></button>
@@ -144,35 +145,35 @@
   {/if}
 
   {#if offen.length && !bearbeiten}
-    <h2>Weiterspielen</h2>
+    <h2>{t('start.weiterspielen')}</h2>
     <ul class="gruppe">
       {#each offen as o (o.id)}{@render zeile(spielVon(o.id), o.text)}{/each}
     </ul>
   {/if}
   {#if favs.length && !bearbeiten}
-    <h2>Favoriten</h2>
+    <h2>{t('start.favoriten')}</h2>
     <ul class="gruppe">{#each favs as s (s.id)}{@render zeile(s, meta(s))}{/each}</ul>
   {/if}
   {#if kuerzlich.length && !bearbeiten}
-    <h2>Zuletzt gespielt</h2>
+    <h2>{t('start.zuletzt')}</h2>
     <ul class="gruppe">{#each kuerzlich as s (s.id)}{@render zeile(s, relativ(zuletzt[s.id]!))}{/each}</ul>
   {/if}
 
-  <h2>{bearbeiten ? 'Reihenfolge ändern' : filter === 'alle' ? 'Alle Spiele' : FILTER.find(([k]) => k === filter)?.[1]} <span class="zahl">{alle.length}</span></h2>
+  <h2>{bearbeiten ? t('start.reihenfolge') : filter === 'alle' ? t('start.alleSpiele') : FILTER.find(([k]) => k === filter)?.[1]} <span class="zahl">{alle.length}</span></h2>
   {#if bearbeiten && sortierung !== 'eigene'}
-    <p class="leise klein-text">Die eigene Reihenfolge gilt, wenn oben „Eigene Reihenfolge“ gewählt ist.</p>
+    <p class="leise klein-text">{t('start.reihenfolgeHinweis')}</p>
   {/if}
   <ul class="gruppe" bind:this={liste}>
     {#each alle as s (s.id)}{@render zeile(s, meta(s), true)}{/each}
   </ul>
-  {#if !alle.length}<p class="leise">Kein Spiel passt zu diesem Filter.</p>{/if}
+  {#if !alle.length}<p class="leise">{t('start.keinTreffer')}</p>{/if}
 
   <footer>
-    <p>Version {VERSION_TEXT}
-      <button class="leiste" onclick={aufUpdatesPruefen} disabled={version.pruefung === 'laeuft'}>Auf Updates prüfen</button></p>
-    {#if version.pruefung === 'laeuft'}<p role="status">Prüfe …</p>
-    {:else if version.pruefung === 'aktuell'}<p role="status">Du hast die neueste Version.</p>
-    {:else if version.pruefung === 'fehler'}<p role="status">Prüfen geht gerade nicht (offline oder Vorschau).</p>{/if}
+    <p>{t('version.text', VERSION_TEXT)}
+      <button class="leiste" onclick={aufUpdatesPruefen} disabled={version.pruefung === 'laeuft'}>{t('version.pruefen')}</button></p>
+    {#if version.pruefung === 'laeuft'}<p role="status">{t('version.prueft')}</p>
+    {:else if version.pruefung === 'aktuell'}<p role="status">{t('version.aktuell')}</p>
+    {:else if version.pruefung === 'fehler'}<p role="status">{t('version.fehler')}</p>{/if}
   </footer>
 </main>
 

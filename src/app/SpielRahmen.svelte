@@ -5,6 +5,7 @@
   import type { SpielEintrag } from '../spiele/katalog';
   import { lesen, schreiben } from '../kern/speicher';
   import Vorfuehrung from '../ui/Vorfuehrung.svelte';
+  import { t } from '../texte';
   let schritt = $state(0), anleitungOffen = $state(false);
   let { spiel }: { spiel: SpielEintrag } = $props();
   const ansicht = $derived(spiel.laden());
@@ -46,29 +47,29 @@
 
 <div class="rahmen"><div class="innen">
   <header>
-    <a class="knopf leise klein symbol" href="#/" aria-label="Zurück zur Übersicht" title="Zurück"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7" /></svg></a>
+    <a class="knopf leise klein symbol" href="#/" aria-label={t('app.zurUebersicht')} title={t('app.zurueck')}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7" /></svg></a>
     <h1>{spiel.name}</h1>
     {#if vollbildMoeglich}
-      <button class="knopf leise klein symbol" onclick={vollbildUmschalten} aria-label={vollbild ? 'Vollbild beenden' : 'Vollbild'} title={vollbild ? 'Vollbild beenden' : 'Vollbild'}>
+      <button class="knopf leise klein symbol" onclick={vollbildUmschalten} aria-label={t(vollbild ? 'app.vollbildAus' : 'app.vollbild')} title={t(vollbild ? 'app.vollbildAus' : 'app.vollbild')}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           {#if vollbild}<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />{:else}<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />{/if}
         </svg>
       </button>
     {/if}
-    <button class="knopf leise klein symbol" onclick={() => dialog?.showModal()} aria-label="So geht's" title="So geht's"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 17h.01" /></svg></button>
+    <button class="knopf leise klein symbol" onclick={() => dialog?.showModal()} aria-label={t('app.soGehts')} title={t('app.soGehts')}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 17h.01" /></svg></button>
   </header>
   <svelte:boundary>
     {#await ansicht}
-      <p class="leise mitte">Lädt …</p>
+      <p class="leise mitte">{t('app.laedt')}</p>
     {:then m}
       <m.default />
     {:catch}
-      <p class="karte mitte">Das Spiel ließ sich nicht laden. Prüfe die Verbindung und versuche es noch einmal.</p>
+      <p class="karte mitte">{t('app.ladeFehler')}</p>
     {/await}
     {#snippet failed(_fehler, neu)}
       <div class="karte mitte">
-        <p>Hier ist etwas schiefgegangen. Deine bisherigen Ergebnisse sind gespeichert.</p>
-        <button class="knopf" onclick={neu}>Neu starten</button>
+        <p>{t('app.absturz')}</p>
+        <button class="knopf" onclick={neu}>{t('app.neuStarten')}</button>
       </div>
     {/snippet}
   </svelte:boundary>
@@ -76,13 +77,13 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog bind:this={dialog} class="anleitung" ontoggle={() => (anleitungOffen = !!dialog?.open)} aria-labelledby="anl-titel" onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
-  <h2 id="anl-titel">So geht's: {spiel.name}</h2>
+  <h2 id="anl-titel">{t('app.soGehtsTitel', spiel.name)}</h2>
   {#if anleitungOffen}<Vorfuehrung {spiel} bind:schritt />{/if}
   <ol>{#each spiel.anleitung as text, i (i)}<li class:jetzt={i === schritt}>{text}</li>{/each}</ol>
   {#if iphone && !eigenstaendig}
-    <p class="leise tipp">Tipp fürs iPhone: Teilen, dann „Zum Home-Bildschirm“. So startet Fasan Spiele ohne Browserleiste.</p>
+    <p class="leise tipp">{t('app.iphoneTipp')}</p>
   {/if}
-  <form method="dialog"><button class="knopf">Verstanden</button></form>
+  <form method="dialog"><button class="knopf">{t('app.verstanden')}</button></form>
 </dialog>
 
 <style>

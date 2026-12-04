@@ -9,14 +9,15 @@
   import { melde, tonBereit } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
+  import { t, tn, format, datum as datumText } from '../../texte';
 
   const RUNDEN = 6, PRO = 3;
   const FRAGEN = ALLE.filter((f) => !f.entwurf);
-  const SICHER = [[0.5, 'Geraten'], [0.7, 'Eher sicher'], [0.9, 'Sicher'], [1, 'Absolut']] as const;
+  const SICHER = [[0.5, 'quiz.sicher.geraten'], [0.7, 'quiz.sicher.eher'], [0.9, 'quiz.sicher.sicher'], [1, 'quiz.sicher.absolut']] as const;
   const THEMEN = (Object.keys(QUIZ_KATEGORIEN) as QuizKategorie[]).filter((k) => FRAGEN.some((f) => f.kategorie === k));
   const anzahl = (k: QuizKategorie) => FRAGEN.filter((f) => f.kategorie === k).length;
   type Thema = QuizKategorie | 'mix';
-  const name = (k: Thema) => (k === 'mix' ? 'Gemischt' : QUIZ_KATEGORIEN[k]);
+  const name = (k: Thema) => (k === 'mix' ? t('quiz.gemischt') : QUIZ_KATEGORIEN[k]);
   const farbe = (k: Thema) => (k === 'mix' ? '#64748B' : QUIZ_FARBEN[k]);
 
   let bereit = $state(false), phase: 'start' | 'wahl' | 'frage' | 'ende' = $state('start');
@@ -116,10 +117,10 @@
   const richtigAnz = $derived(protokoll.filter((p) => p.ok).length);
   const kalibrierung = $derived(SICHER.map(([s, n]) => {
     const g = protokoll.filter((p) => p.sicher === s);
-    return { name: n, soll: s, anzahl: g.length, ist: g.length ? g.filter((p) => p.ok).length / g.length : null };
+    return { name: t(n), soll: s, anzahl: g.length, ist: g.length ? g.filter((p) => p.ok).length / g.length : null };
   }).filter((k) => k.anzahl));
   const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
-  const datum = (d: string) => d.split('-').reverse().join('.');
+  const datum = (d: string) => datumText(d);
 
   function taste(e: KeyboardEvent) {
     if (phase !== 'frage' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -136,13 +137,13 @@
 {:else if phase === 'start'}
   <div class="quiz start">
     <div class="karte duell">
-      <h2>Quizduell-Runde</h2>
-      <p class="leise">6 Runden mit je 3 Fragen. Vor jeder Runde wählst du eines von drei Themen. Vier Antworten, eine stimmt. Danach liest du kurz nach, woher die Antwort kommt.</p>
+      <h2>{t('quiz.duell')}</h2>
+      <p class="leise">{t('quiz.duell.text')}</p>
     </div>
 
     <section aria-labelledby="th">
-      <div class="kopfzeile"><h3 id="th">Themen</h3>
-        <div class="lenker"><button class="text" onclick={alle} disabled={gewaehlt.size === THEMEN.length}>Alle</button><button class="text" onclick={keine} disabled={gewaehlt.size === 0}>Keine</button></div></div>
+      <div class="kopfzeile"><h3 id="th">{t('quiz.themen')}</h3>
+        <div class="lenker"><button class="text" onclick={alle} disabled={gewaehlt.size === THEMEN.length}>{t('quiz.alle')}</button><button class="text" onclick={keine} disabled={gewaehlt.size === 0}>{t('quiz.keine')}</button></div></div>
       <div class="themen">
         {#each THEMEN as k (k)}
           <button class="thema" role="checkbox" aria-checked={gewaehlt.has(k)} style:--tf={farbe(k)} onclick={() => umschalten(k)}>
@@ -154,23 +155,23 @@
     </section>
 
     <section aria-labelledby="op">
-      <h3 id="op" class="nur-leser">Einstellungen</h3>
+      <h3 id="op" class="nur-leser">{t('einst.titel')}</h3>
       <button class="schalter" role="switch" aria-checked={zeitdruck} onclick={() => { zeitdruck = !zeitdruck; merken(); }}>
-        <span class="stext"><b>Zeitdruck</b><small>Pro Frage läuft eine Uhr. Wer schneller antwortet, bekommt bis zu 50 Punkte mehr.</small></span><span class="spur" aria-hidden="true"><span class="knauf"></span></span></button>
+        <span class="stext"><b>{t('quiz.zeitdruck')}</b><small>{t('quiz.zeitdruck.text')}</small></span><span class="spur" aria-hidden="true"><span class="knauf"></span></span></button>
       <button class="schalter" role="switch" aria-checked={mitSicherheit} onclick={() => { mitSicherheit = !mitSicherheit; merken(); }}>
-        <span class="stext"><b>Sicherheit angeben</b><small>Sag vor jeder Antwort, wie sicher du bist. Am Ende siehst du, wie gut das passte.</small></span><span class="spur" aria-hidden="true"><span class="knauf"></span></span></button>
+        <span class="stext"><b>{t('quiz.sicherheit')}</b><small>{t('quiz.sicherheit.text')}</small></span><span class="spur" aria-hidden="true"><span class="knauf"></span></span></button>
     </section>
     <div class="leiste">
-      <p class="leise klein">{gewaehlt.size === 0 ? 'Wähle mindestens ein Thema.' : `${gewaehlt.size} ${gewaehlt.size === 1 ? 'Thema' : 'Themen'} · ${poolGroesse} Fragen${bestwert ? ` · Bestwert ${bestwert}` : ''}`}</p>
-      <button class="knopf gross" onclick={neuesSpiel} disabled={gewaehlt.size === 0}>Spiel starten</button>
+      <p class="leise klein">{gewaehlt.size === 0 ? t('quiz.mindestensEins') : `${tn('quiz.themenAnz', gewaehlt.size)} · ${tn('quiz.fragenAnz', poolGroesse)}${bestwert ? ` · ${t('allg.bestwert', format(bestwert))}` : ''}`}</p>
+      <button class="knopf gross" onclick={neuesSpiel} disabled={gewaehlt.size === 0}>{t('quiz.starten')}</button>
     </div>
   </div>
 
 {:else if phase === 'wahl'}
   <div class="quiz wahl">
-    <div class="kopfzeile"><h2>Runde {ergebnisse.length + 1} von {RUNDEN}</h2><span class="zahl punkte">{summe} P.</span></div>
+    <div class="kopfzeile"><h2>{t('quiz.runde', ergebnisse.length + 1, RUNDEN)}</h2><span class="zahl punkte">{t('quiz.p', summe)}</span></div>
     {@render brett()}
-    <p class="leise anleitung">Wähle ein Thema für diese Runde.</p>
+    <p class="leise anleitung">{t('quiz.themaWaehlen')}</p>
     <div class="angebot">
       {#each [0, 1, 2] as n (n)}
         {#if angebot[n]}
@@ -178,27 +179,27 @@
         {:else}<div class="wahlkarte leer" aria-hidden="true"></div>{/if}
       {/each}
     </div>
-    <button class="text zufall" onclick={zufallsThema}>Überrasch mich</button>
+    <button class="text zufall" onclick={zufallsThema}>{t('quiz.zufall')}</button>
   </div>
 
 {:else if phase === 'frage'}
   {@const f = fragen[i]!}
   <div class="quiz frage" style:--tf={farbe(ergebnisse[ergebnisse.length - 1]!.kat)}>
     <div class="kopfzeile">
-      <span class="chip"><span class="punkt"></span>{name(ergebnisse[ergebnisse.length - 1]!.kat)} · Runde {ergebnisse.length} von {RUNDEN}</span>
-      <span class="zahl punkte">{summe} P.</span>
+      <span class="chip"><span class="punkt"></span>{name(ergebnisse[ergebnisse.length - 1]!.kat)} · {t('quiz.runde', ergebnisse.length, RUNDEN)}</span>
+      <span class="zahl punkte">{t('quiz.p', summe)}</span>
     </div>
-    <div class="reihenpunkte" aria-label="Frage {i + 1} von {fragen.length}">
+    <div class="reihenpunkte" aria-label={t('quiz.frageVon', i + 1, fragen.length)}>
       {#each fragen as _, n (n)}
         {@const ok = ergebnisse[ergebnisse.length - 1]!.ok[n]}
         <span class="dot" class:jetzt={n === i && antwort === null} class:richtig={ok === true} class:falsch={ok === false}>{ok === true ? '✓' : ok === false ? '✕' : n + 1}</span>
       {/each}
     </div>
-    <div class="zeit" class:aus={!zeitdruck} class:knapp={rest <= 5 && zeitdruck} role="timer" aria-label={zeitdruck ? `Noch ${Math.ceil(rest)} Sekunden` : 'ohne Zeitdruck'}><span style:width="{zeitdruck && gesamt ? (rest / gesamt) * 100 : 0}%"></span></div>
+    <div class="zeit" class:aus={!zeitdruck} class:knapp={rest <= 5 && zeitdruck} role="timer" aria-label={zeitdruck ? t('quiz.nochSek', Math.ceil(rest)) : t('quiz.ohneZeit')}><span style:width="{zeitdruck && gesamt ? (rest / gesamt) * 100 : 0}%"></span></div>
     <div class="fragekarte karte" bind:this={karte}><h2>{f.frage}</h2></div>
     {#if mitSicherheit}
-      <div class="sicher" role="radiogroup" aria-label="Wie sicher bist du?">
-        {#each SICHER as [s, n] (s)}<button role="radio" aria-checked={sicher === s} disabled={antwort !== null} onclick={() => (sicher = s)}>{n}</button>{/each}
+      <div class="sicher" role="radiogroup" aria-label={t('quiz.wieSicher')}>
+        {#each SICHER as [s, n] (s)}<button role="radio" aria-checked={sicher === s} disabled={antwort !== null} onclick={() => (sicher = s)}>{t(n)}</button>{/each}
       </div>
     {/if}
     <div class="antworten">
@@ -213,15 +214,15 @@
   <div class="blatt" class:offen={antwort !== null} class:klein={eingeklappt} inert={antwort === null} aria-live="polite">
     {#if blatt}
       {@const b = blatt}
-      <button class="griff" onclick={() => (eingeklappt = !eingeklappt)} aria-label={eingeklappt ? 'Erklärung aufklappen' : 'Erklärung einklappen'} aria-expanded={!eingeklappt}><span></span></button>
+      <button class="griff" onclick={() => (eingeklappt = !eingeklappt)} aria-label={t(eingeklappt ? 'quiz.aufklappen' : 'quiz.einklappen')} aria-expanded={!eingeklappt}><span></span></button>
       <div class="kopf">
-        <p class="urteil" class:gut={b.ok}>{b.gewaehlt === -1 ? 'Zeit abgelaufen' : b.ok ? 'Richtig' : 'Nicht ganz'}<span class="zahl">· {b.punkte > 0 ? '+' : ''}{b.punkte} P.{b.bonus ? ` (davon ${b.bonus} Tempo)` : ''}</span></p>
-        <button class="knopf" onclick={weiter}>{i + 1 < fragen.length ? 'Weiter' : ergebnisse.length >= RUNDEN ? 'Auswertung' : 'Nächste Runde'}</button>
+        <p class="urteil" class:gut={b.ok}>{t(b.gewaehlt === -1 ? 'quiz.zeitAbgelaufen' : b.ok ? 'quiz.richtig' : 'quiz.nichtGanz')}<span class="zahl">· {b.punkte > 0 ? '+' : ''}{t('quiz.p', b.punkte)}{b.bonus ? ` ${t('quiz.tempo', b.bonus)}` : ''}</span></p>
+        <button class="knopf" onclick={weiter}>{t(i + 1 < fragen.length ? 'allg.weiter' : ergebnisse.length >= RUNDEN ? 'quiz.auswertung' : 'quiz.naechsteRunde')}</button>
       </div>
       <div class="text-bereich">
-        {#if !b.ok}<p class="loesung">Richtig war: <b>{b.frage.antworten[b.frage.richtig]}</b></p>{/if}
+        {#if !b.ok}<p class="loesung">{t('quiz.richtigWar')} <b>{b.frage.antworten[b.frage.richtig]}</b></p>{/if}
         <p>{b.frage.erklaerung}</p>
-        <p class="quelle">Quelle: {#if b.frage.quelle.url}<a href={b.frage.quelle.url} target="_blank" rel="noopener noreferrer">{b.frage.quelle.titel} ({host(b.frage.quelle.url)})</a>{:else}{b.frage.quelle.titel}: {b.frage.quelle.rechnung}{/if} · {b.frage.quelle.art ? QUELLEN_ART[b.frage.quelle.art] + ' · ' : ''}geprüft {datum(b.frage.geprueft)}</p>
+        <p class="quelle">{t('quiz.quelle')} {#if b.frage.quelle.url}<a href={b.frage.quelle.url} target="_blank" rel="noopener noreferrer">{b.frage.quelle.titel} ({host(b.frage.quelle.url)})</a>{:else}{b.frage.quelle.titel}: {b.frage.quelle.rechnung}{/if} · {b.frage.quelle.art ? QUELLEN_ART[b.frage.quelle.art] + ' · ' : ''}{t('quiz.geprueft', datum(b.frage.geprueft))}</p>
       </div>
     {/if}
   </div>
@@ -229,13 +230,13 @@
 {:else}
   <div class="quiz ende">
     <div class="karte ergebnis">
-      <p class="gross-zahl zahl">{summe} Punkte</p>
-      <p class="leise">{richtigAnz} von {protokoll.length} richtig{summe >= bestwert && summe > 0 ? ' · neuer Bestwert' : ` · Bestwert ${bestwert}`}</p>
+      <p class="gross-zahl zahl">{tn('allg.punkte', summe)}</p>
+      <p class="leise">{t('quiz.vonRichtig', richtigAnz, protokoll.length)}{summe >= bestwert && summe > 0 ? ` · ${t('quiz.neuerBestwert')}` : ` · ${t('allg.bestwert', format(bestwert))}`}</p>
     </div>
     {@render brett()}
     {#if mitSicherheit && kalibrierung.length}
       <section class="karte">
-        <h3>Wie gut passte deine Sicherheit?</h3>
+        <h3>{t('quiz.kalibrierung')}</h3>
         <div class="kal">
           {#each kalibrierung as k (k.name)}
             <div class="kzeile"><span>{k.name} ({k.anzahl}×)</span>
@@ -243,30 +244,30 @@
               <span class="zahl">{Math.round((k.ist ?? 0) * 100)} %</span></div>
           {/each}
         </div>
-        <p class="leise klein">Der Strich zeigt, wie oft du bei dieser Sicherheit richtig liegen solltest. Liegt der Balken darunter, warst du zu sicher; darüber, zu vorsichtig. Das gilt für alle Menschen – auch für Fachleute.</p>
+        <p class="leise klein">{t('quiz.kalibrierung.text')}</p>
       </section>
     {/if}
     {#if protokoll.some((p) => !p.ok)}
       <section class="karte nachlesen">
-        <h3>Zum Nachlesen</h3>
+        <h3>{t('quiz.nachlesen')}</h3>
         {#each protokoll.filter((p) => !p.ok) as p (p.frage.id)}
           <details><summary>{p.frage.frage}</summary>
-            <p class="loesung">Richtig war: <b>{p.frage.antworten[p.frage.richtig]}</b></p>
+            <p class="loesung">{t('quiz.richtigWar')} <b>{p.frage.antworten[p.frage.richtig]}</b></p>
             <p>{p.frage.erklaerung}</p>
-            <p class="quelle">Quelle: {#if p.frage.quelle.url}<a href={p.frage.quelle.url} target="_blank" rel="noopener noreferrer">{p.frage.quelle.titel} ({host(p.frage.quelle.url)})</a>{:else}{p.frage.quelle.titel}: {p.frage.quelle.rechnung}{/if}</p>
+            <p class="quelle">{t('quiz.quelle')} {#if p.frage.quelle.url}<a href={p.frage.quelle.url} target="_blank" rel="noopener noreferrer">{p.frage.quelle.titel} ({host(p.frage.quelle.url)})</a>{:else}{p.frage.quelle.titel}: {p.frage.quelle.rechnung}{/if}</p>
           </details>
         {/each}
       </section>
     {/if}
     <div class="leiste">
-      <button class="knopf gross" onclick={neuesSpiel}>Neue Partie</button>
-      <button class="knopf leise gross" onclick={() => (phase = 'start')}>Themen ändern</button>
+      <button class="knopf gross" onclick={neuesSpiel}>{t('quiz.neuePartie')}</button>
+      <button class="knopf leise gross" onclick={() => (phase = 'start')}>{t('quiz.themenAendern')}</button>
     </div>
   </div>
 {/if}
 
 {#snippet brett()}
-  <div class="brett" role="table" aria-label="Alle Runden">
+  <div class="brett" role="table" aria-label={t('quiz.alleRunden')}>
     {#each [0, 1, 2, 3, 4, 5] as r (r)}
       {@const e = ergebnisse[r]}
       <div class="brettzeile" role="row" style:--tf={e ? farbe(e.kat) : 'var(--linie)'}>
@@ -279,13 +280,14 @@
 {/snippet}
 
 <style>
-  .quiz { display: grid; gap: var(--a3); align-content: start; padding-bottom: 120px; }
+  .quiz { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a3); align-content: start; padding-bottom: 120px; }
   .quiz.start, .quiz.ende, .quiz.wahl { max-width: 640px; width: 100%; margin: 0 auto; }
   .quiz.frage { max-width: 640px; width: 100%; margin: 0 auto; }
   h2 { font-size: 21px; line-height: 1.3; margin: 0; }
   h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--leise); margin: 0; }
   .karte h3 { margin-bottom: var(--a3); }
-  .kopfzeile { display: flex; justify-content: space-between; align-items: center; gap: var(--a3); min-height: 36px; }
+  .kopfzeile { display: flex; justify-content: space-between; align-items: center; gap: var(--a3); min-height: 36px; flex-wrap: wrap; }
+  .kopfzeile > * { min-width: 0; }
   .punkte { font-weight: 800; }
   .klein { font-size: 14px; margin: 0; }
   .text { background: none; border: 0; color: var(--akzent); font: inherit; font-weight: 700; cursor: pointer; min-height: 40px; padding: 0 var(--a3); border-radius: var(--r1); }

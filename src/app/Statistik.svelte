@@ -7,6 +7,7 @@
   import { bilanz, geraetKennung, type Bilanz, type Ergebnis } from '../kern/messung';
   import type { Rekord } from '../kern/rekorde';
   import { zeitText } from '../kern/rekorde';
+  import { t, tn } from '../texte';
 
   interface Zeile { name: string; b: Bilanz; einheit: string; nachkomma: number }
   let trainings: Zeile[] = $state([]), raetsel: { name: string; r: Rekord }[] = $state([]), punkte: { name: string; wert: number }[] = $state([]);
@@ -20,7 +21,7 @@
       if (!e) continue;
       const id = k.slice(11), basis = finde(id.replace(/-\d$/, ''));
       const einheit = e.einheit ?? '', nachkomma = einheit === 's' ? 1 : 0;
-      trainings.push({ name: (basis?.name ?? id) + (id.startsWith('morse-') ? ` (Stufe ${Number(id.slice(6)) + 1})` : ''),
+      trainings.push({ name: (basis?.name ?? id) + (id.startsWith('morse-') ? ` (${t('allg.stufe', Number(id.slice(6)) + 1)})` : ''),
         b: bilanz(l, g, { einheit, besser: e.besser ?? 'kleiner' }), einheit, nachkomma });
     }
     for (const k of await schluessel('rekord/')) {
@@ -36,15 +37,15 @@
 </script>
 
 <main>
-  <header><a class="knopf leise klein" href="#/">‹ Zurück</a><h1>Deine Statistik</h1></header>
+  <header><a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a><h1>{t('statistik.titel')}</h1></header>
   {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !Object.keys(vier).length && !atem}
-    <p class="karte">Noch nichts gespielt. Deine Ergebnisse erscheinen hier, sobald du loslegst.</p>
+    <p class="karte">{t('statistik.leer')}</p>
   {/if}
   {#if trainings.length}
     <section class="karte">
-      <h2>Training</h2>
+      <h2>{t('mess.training')}</h2>
       <table>
-        <thead><tr><th>Spiel</th><th>Vortest</th><th>Zuletzt</th><th>Bestes</th><th>Veränderung</th></tr></thead>
+        <thead><tr><th>{t('statistik.spiel')}</th><th>{t('mess.vortest')}</th><th>{t('mess.zuletzt')}</th><th>{t('mess.bestes')}</th><th>{t('mess.veraenderung')}</th></tr></thead>
         <tbody>
           {#each trainings as z (z.name)}
             <tr><td>{z.name}</td><td class="zahl">{f(z.b.vorher, z)}</td><td class="zahl">{f(z.b.nachher, z)}</td><td class="zahl">{f(z.b.bestes, z)}</td>
@@ -52,25 +53,25 @@
           {/each}
         </tbody>
       </table>
-      <p class="leise klein">Verbesserung gilt für genau diese Aufgaben und dieses Gerät.</p>
+      <p class="leise klein">{t('statistik.hinweis')}</p>
     </section>
   {/if}
   {#if raetsel.length || punkte.length}
     <section class="karte">
-      <h2>Rätsel</h2>
+      <h2>{t('kategorie.raetsel')}</h2>
       <ul>
-        {#each raetsel as x (x.name)}<li><span>{x.name}</span><span class="zahl leise">{x.r.geloest} gelöst{x.r.besteZuege !== null ? ` · ${x.r.besteZuege} Züge` : ''}{x.r.besteZeit !== null ? ` · ${zeitText(x.r.besteZeit)}` : ''}</span></li>{/each}
-        {#each punkte as x (x.name)}<li><span>{x.name}</span><span class="zahl leise">Bestwert {x.wert}</span></li>{/each}
+        {#each raetsel as x (x.name)}<li><span>{x.name}</span><span class="zahl leise">{t('statistik.geloest', x.r.geloest)}{x.r.besteZuege !== null ? ` · ${tn('allg.zuege', x.r.besteZuege)}` : ''}{x.r.besteZeit !== null ? ` · ${zeitText(x.r.besteZeit)}` : ''}</span></li>{/each}
+        {#each punkte as x (x.name)}<li><span>{x.name}</span><span class="zahl leise">{t('allg.bestwert', x.wert)}</span></li>{/each}
       </ul>
     </section>
   {/if}
   {#if Object.keys(vier).length}
     <section class="karte">
-      <h2>Vier in einer Reihe gegen den Computer</h2>
-      <ul>{#each Object.entries(vier) as [s, [g, u, v]] (s)}<li><span>Stufe {s}</span><span class="zahl leise">{g} gewonnen · {v} verloren{u ? ` · ${u} remis` : ''}</span></li>{/each}</ul>
+      <h2>{t('statistik.vier')}</h2>
+      <ul>{#each Object.entries(vier) as [s, [g, u, v]] (s)}<li><span>{t('allg.stufe', s)}</span><span class="zahl leise">{t('statistik.bilanz', g, v)}{u ? ` · ${t('statistik.remis', u)}` : ''}</span></li>{/each}</ul>
     </section>
   {/if}
-  {#if atem}<section class="karte"><h2>Atem-Kreis</h2><p>{atem} Minuten geatmet.</p></section>{/if}
+  {#if atem}<section class="karte"><h2>{t('spiel.atem.name')}</h2><p>{t('statistik.atem', atem)}</p></section>{/if}
 </main>
 
 <style>

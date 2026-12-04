@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Spielkachel: ganze Fläche ist ein Link (wo man Tippen erwartet, kann man tippen). Farbe immer plus Form. -->
 <script lang="ts">
   import type { SpielEintrag } from '../spiele/katalog';
+  import { t } from '../texte';
   let { spiel }: { spiel: SpielEintrag } = $props();
   const r = $derived(spiel.form === 'kreis' ? '50%' : spiel.form === 'raute' ? '4px' : '4px');
 </script>
@@ -12,7 +13,7 @@
     <span class="f2" style:background={spiel.farben[1]} style:border-radius={spiel.form === 'balken' ? '3px' : r}></span>
   </span>
   <span class="name">{spiel.name}</span>
-  <span class="meta leise">{spiel.spieler === '1' ? 'allein' : `${spiel.spieler} Spieler`}</span>
+  <span class="meta leise">{spiel.spieler === '1' ? t('start.allein') : t('allg.spielerAnzahl', spiel.spieler)}</span>
 </a>
 
 <style>

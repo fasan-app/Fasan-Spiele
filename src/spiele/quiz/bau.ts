@@ -6,18 +6,21 @@
 //  3. Genau vier Antworten, alle glaubwürdig und ähnlich lang. Wer nichts weiß, soll nicht ausschließen können.
 //  4. Politik: gleicher Maßstab für alle Parteien (Gericht, Rechnungshof, Bundestag, belegte Presse), nicht gleiche Anzahl.
 //     Die Gegenposition steht immer dabei. Die Erklärung lädt zum Weiterlesen ein, ohne zu belehren. MPL-2.0
+import { t, type Schluessel } from '../../texte';
 
 export type QuizKategorie = 'mythen' | 'tiere' | 'pflanzen' | 'koerper' | 'zufall' | 'geld' | 'psychologie' | 'ernaehrung' | 'politik' | 'medien' | 'gesundheit' | 'gesellschaft' | 'umwelt';
-export const QUIZ_KATEGORIEN: Record<QuizKategorie, string> = {
-  mythen: 'Mythen', tiere: 'Tiere', pflanzen: 'Pflanzen', koerper: 'Körper', zufall: 'Wahrscheinlichkeit', geld: 'Geld', psychologie: 'Psychologie', ernaehrung: 'Ernährung', politik: 'Politik', medien: 'Medien und Gerüchte', gesundheit: 'Gesundheit', gesellschaft: 'Gesellschaft', umwelt: 'Umwelt und Klima',
-};
+const KAT_LISTE: QuizKategorie[] = ['mythen', 'tiere', 'pflanzen', 'koerper', 'zufall', 'geld', 'psychologie', 'ernaehrung', 'politik', 'medien', 'gesundheit', 'gesellschaft', 'umwelt'];
+/** Namen der Themen aus den Sprachdateien (quiz.kat.<thema>) */
+export const QUIZ_KATEGORIEN = {} as Record<QuizKategorie, string>;
+for (const k of KAT_LISTE) Object.defineProperty(QUIZ_KATEGORIEN, k, { get: () => t(`quiz.kat.${k}` as Schluessel), enumerable: true });
 /** Farbton je Thema (Kopf der Frage, Themenwahl). Nur zur Orientierung, nie als einziges Merkmal. */
 export const QUIZ_FARBEN: Record<QuizKategorie, string> = {
   mythen: '#8E44AD', tiere: '#D97706', pflanzen: '#16A34A', koerper: '#DC2626', zufall: '#0EA5E9', geld: '#CA8A04', psychologie: '#DB2777', ernaehrung: '#EA580C', politik: '#1D4ED8', medien: '#0F766E', gesundheit: '#E11D48', gesellschaft: '#7C3AED', umwelt: '#15803D',
 };
 /** Art der Quelle, von stark nach schwach. Ziel: Studie (begutachtet), Gericht oder Amt. „lexikon“ wird nach und nach ersetzt. */
 export type QuellenArt = 'studie' | 'forschung' | 'transparenz' | 'gericht' | 'amtlich' | 'faktencheck' | 'presse' | 'lexikon' | 'rechnung';
-export const QUELLEN_ART: Record<QuellenArt, string> = { studie: 'Studie, begutachtet', forschung: 'Forschungsinstitut', transparenz: 'Transparenzplattform (Originaldokumente)', gericht: 'Gericht', amtlich: 'Amtliche Stelle', faktencheck: 'Faktencheck', presse: 'Presse', lexikon: 'Lexikon (wird ersetzt)', rechnung: 'Rechnung' };
+export const QUELLEN_ART = {} as Record<QuellenArt, string>;
+for (const k of ['studie', 'forschung', 'transparenz', 'gericht', 'amtlich', 'faktencheck', 'presse', 'lexikon', 'rechnung'] as QuellenArt[]) Object.defineProperty(QUELLEN_ART, k, { get: () => t(`quiz.quelle.${k}` as Schluessel), enumerable: true });
 export interface Frage {
   id: string; kategorie: QuizKategorie; frage: string; antworten: string[]; richtig: number; erklaerung: string;
   quelle: { titel: string; url?: string; rechnung?: string; art?: QuellenArt }; geprueft: string;

@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Animierte Anleitung: die Miniatur des Spiels groß, darüber ein Finger, der die Bedienung vormacht (tippen,
      halten, wischen). Der passende Schritt der Anleitung leuchtet mit. Bei „weniger Bewegung“ steht die Vorführung still. -->
 <script lang="ts">
+  import { t, type Schluessel } from '../texte';
   import type { SpielEintrag } from '../spiele/katalog';
   import { miniatur } from '../spiele/miniaturen';
   import { gesten, type Geste } from '../spiele/vorfuehrungen';
@@ -51,7 +52,7 @@
       <circle r="1.4" fill="#1B1B1A" opacity=".35" />
     </g>
   </svg>
-  {#if g.text}<span class="unter">{g.text}</span>{/if}
+  {#if g.text}<span class="unter">{t(g.text as Schluessel)}</span>{/if}
 </div>
 
 <style>

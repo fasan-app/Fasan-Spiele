@@ -6,6 +6,7 @@
   import type { Snippet } from 'svelte';
   import { bilanz, ergebnisse, geraetKennung, median, speichern, type Art, type Ergebnis, type Massstab } from '../kern/messung';
   import { melde, tonBereit } from './rueckmeldung';
+  import { t } from '../texte';
 
   let { spiel, massstab, versuche = 5, anleitung, aufgabe }: {
     spiel: string; massstab: Massstab; versuche?: number; anleitung: string;
@@ -48,42 +49,42 @@
 {#if phase === 'laeuft'}
   <div class="lauf">
     <p class="leise stand" aria-live="polite">
-      {art === 'vortest' ? 'Vortest' : art === 'nachtest' ? 'Nachtest' : 'Training'}{#if versuche > 1}&nbsp;· Versuch {Math.min(werte.length + 1, versuche)} von {versuche}{/if}
+      {t(`mess.${art}`)}{#if versuche > 1}&nbsp;· {t('mess.versuch', Math.min(werte.length + 1, versuche), versuche)}{/if}
       {#if fehler}· {fehler} daneben{/if}
     </p>
     {#key versuch}{@render aufgabe(fertig, versuch)}{/key}
-    <button class="knopf leise klein abbrechen" onclick={() => (phase = 'wahl')}>Abbrechen</button>
+    <button class="knopf leise klein abbrechen" onclick={() => (phase = 'wahl')}>{t('allg.abbrechen')}</button>
   </div>
 {:else}
   <div class="wahl">
     {#if phase === 'fertig' && letztes}
       <section class="karte ergebnis" aria-live="polite">
-        <p class="leise">Dein Ergebnis</p>
+        <p class="leise">{t('mess.ergebnis')}</p>
         <p class="gross zahl">{fmt(letztes.wert)}</p>
-        <p class="leise">Mittelwert aus {werte.length} Versuchen{fehler ? `, ${fehler} daneben` : ''}.</p>
+        <p class="leise">{t('mess.mittel', werte.length)}{fehler ? t('mess.daneben', fehler) : ''}.</p>
       </section>
     {/if}
     <p class="anleitung">{anleitung}</p>
     <div class="knoepfe">
       {#if !hatVortest}
-        <button class="knopf" onclick={() => starten('vortest')}>Vortest starten</button>
-        <p class="leise klein">Der Vortest misst deinen Ausgangswert. Danach trainierst du und vergleichst mit dem Nachtest.</p>
+        <button class="knopf" onclick={() => starten('vortest')}>{t('mess.vortestStarten')}</button>
+        <p class="leise klein">{t('mess.erklaerung')}</p>
       {:else}
-        <button class="knopf" onclick={() => starten('training')}>Trainieren</button>
-        <button class="knopf leise" onclick={() => starten('nachtest')}>Nachtest</button>
+        <button class="knopf" onclick={() => starten('training')}>{t('mess.trainieren')}</button>
+        <button class="knopf leise" onclick={() => starten('nachtest')}>{t('mess.nachtest')}</button>
       {/if}
     </div>
     {#if b.anzahl}
       <section class="karte bilanz">
-        <h2>Bilanz auf diesem Gerät</h2>
+        <h2>{t('mess.bilanz')}</h2>
         <dl>
-          <div><dt>Vortest</dt><dd class="zahl">{fmt(b.vorher)}</dd></div>
-          <div><dt>Zuletzt</dt><dd class="zahl">{fmt(b.nachher)}</dd></div>
-          <div><dt>Bestes</dt><dd class="zahl">{fmt(b.bestes)}</dd></div>
-          <div><dt>Veränderung</dt><dd class="zahl" class:gut={b.besser === true} class:schlecht={b.besser === false}>
+          <div><dt>{t('mess.vortest')}</dt><dd class="zahl">{fmt(b.vorher)}</dd></div>
+          <div><dt>{t('mess.zuletzt')}</dt><dd class="zahl">{fmt(b.nachher)}</dd></div>
+          <div><dt>{t('mess.bestes')}</dt><dd class="zahl">{fmt(b.bestes)}</dd></div>
+          <div><dt>{t('mess.veraenderung')}</dt><dd class="zahl" class:gut={b.besser === true} class:schlecht={b.besser === false}>
             {b.aenderung === null ? '–' : `${b.aenderung > 0 ? '+' : ''}${b.aenderung.toFixed(0)} %`}</dd></div>
         </dl>
-        <p class="leise klein">Das zeigt, wie du in genau dieser Aufgabe besser wirst. Ob sich das auf andere Fähigkeiten überträgt, ist wissenschaftlich nicht belegt. Zeiten sind nur auf demselben Gerät vergleichbar.</p>
+        <p class="leise klein">{t('mess.transfer')}</p>
       </section>
     {/if}
   </div>

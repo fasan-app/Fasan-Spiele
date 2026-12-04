@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MPL-2.0
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { de } from '../src/texte/de';
+import { SPRACHEN, t, tn, sprache } from '../src/texte';
+
+const platzhalter = (s: string) => [...s.matchAll(/\{(\d+)\}/g)].map((m) => m[1]).sort().join(',');
+
+describe('Texte', () => {
+  it('kein deutscher Text ist leer', () => {
+    for (const [k, v] of Object.entries(de)) expect(v.trim(), k).not.toBe('');
+  });
+  it('jede fertige Sprache hat alle Schlüssel mit denselben Platzhaltern; unfertige werden gezählt', () => {
+    for (const s of SPRACHEN) {
+      const fehlt = Object.keys(de).filter((k) => !(k in s.texte));
+      const falsch = Object.entries(s.texte).filter(([k, v]) => k in de && platzhalter(v!) !== platzhalter(de[k as keyof typeof de]));
+      expect(falsch.map(([k]) => k), `${s.code}: Platzhalter`).toEqual([]);
+      if (s.fertig) expect(fehlt, `${s.code}: fehlende Schlüssel`).toEqual([]);
+      else console.info(`Sprache ${s.code}: ${fehlt.length} von ${Object.keys(de).length} Texten fehlen noch`);
+      for (const k of Object.keys(s.texte)) expect(k in de, `${s.code}: unbekannter Schlüssel ${k}`).toBe(true);
+    }
+  });
+  it('Platzhalter und Mehrzahl', () => {
+    sprache.code = 'de';
+    expect(t('allg.stufe', 3)).toBe('Stufe 3');
+    expect(tn('allg.punkte', 1)).toBe('1 Punkt');
+    expect(tn('allg.punkte', 1250)).toBe('1.250 Punkte');
+    sprache.code = 'qps';
+    expect(t('allg.stufe', 3)).toMatch(/^⟦.*3.*⟧$/);
+    sprache.code = 'de';
+  });
+  it('jeder Schlüssel im Code existiert (t(…) mit festem Schlüssel)', () => {
+    const dateien: string[] = [];
+    const lauf = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) lauf(p); else if (/\.(ts|svelte)$/.test(f)) dateien.push(p); } };
+    lauf('src');
+    dateien.splice(0, dateien.length, ...dateien.filter((p) => !p.includes('/texte/')));
+    const fehlt: string[] = [];
+    for (const p of dateien) for (const m of readFileSync(p, 'utf8').matchAll(/\btn?\('([a-z0-9]+(?:\.[A-Za-z0-9]+)+)'/g)) {
+      const k = m[1]!; if (!(k in de) && !(`${k}.eins` in de)) fehlt.push(`${p}: ${k}`);
+    }
+    expect(fehlt).toEqual([]);
+  });
+});

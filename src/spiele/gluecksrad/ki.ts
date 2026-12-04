@@ -7,7 +7,8 @@ import { type S, type Z, FELDER, KONSONANTEN, VOKALE, gross, istBuchstabe, konso
 /** Konsonanten und Vokale ungefähr nach Häufigkeit in deutschen Texten */
 const HAEUFIG_K = 'NRSTHDLGMCBFKWZPVJYXQ'.split('');
 const HAEUFIG_V = 'EAIUOÄÜÖ'.split('');
-export const STUFEN = ['Leicht', 'Locker', 'Mittel', 'Stark', 'Profi'] as const;
+/** Namen der Stufen als Schlüssel der Sprachdateien */
+export const STUFEN = ['ki.stufe1', 'ki.stufe2', 'ki.stufe3', 'ki.stufe4', 'ki.stufe5'] as const;
 
 /** Eine falsche, aber naheliegende Lösung: ein noch verdeckter Buchstabe wird durch einen anderen ersetzt. */
 function daneben(s: S, z: Strom): string {

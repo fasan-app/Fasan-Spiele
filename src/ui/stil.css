@@ -44,6 +44,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.45 var(--schrift); -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; }
+/* Lange Wörter (andere Sprachen, zusammengesetzte Wörter) brechen statt das Layout zu sprengen; Silbentrennung nach html[lang]. */
+html { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+button, a, label, p, h1, h2, h3, li, td, th, span, small, b, strong { overflow-wrap: anywhere; }
 /* Im Spiel scrollt die Seite nie: Browserleiste bleibt stehen, kein Neuladen durch Ziehen, kein Gummiband. */
 html.im-spiel, html.im-spiel body { overflow: hidden; overscroll-behavior: none; height: 100%; }
 /* Spielflächen: keine Browser-Gesten, kein Markieren, kein Lupen-Menü bei langem Drücken. */

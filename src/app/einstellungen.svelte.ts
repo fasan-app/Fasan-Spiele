@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Fasan Spiele – Einstellungen (Stil, Hell/Dunkel, Akzent, Ton, Vibration), sofort wirksam und sofort gespeichert. MPL-2.0
 import { lesen, schreiben } from '../kern/speicher';
+import { sprache, SPRACHEN } from '../texte';
 
 export type Stil = 'ruhe' | 'spieltisch' | 'bauhaus';
 export interface Einstellungen {
@@ -10,15 +11,26 @@ export interface Einstellungen {
   ton: boolean;
   vibration: boolean;
   weniger: boolean; // weniger Bewegung (zusätzlich zur Systemeinstellung)
+  sprache: string; // 'system' oder ein Sprachcode aus src/texte
 }
-const STANDARD: Einstellungen = { stil: 'ruhe', hell: 'system', akzent: null, ton: true, vibration: true, weniger: false };
+const STANDARD: Einstellungen = { stil: 'ruhe', hell: 'system', akzent: null, ton: true, vibration: true, weniger: false, sprache: 'system' };
 
 export const einst: Einstellungen = $state({ ...STANDARD });
 
 const systemDunkel = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
+/** Sprache: gewählt, sonst die des Geräts, wenn sie fertig übersetzt ist, sonst Deutsch. Die Pseudosprache gibt es nur im Test. */
+function spracheWaehlen(): string {
+  const fertig = SPRACHEN.filter((x) => x.fertig).map((x) => x.code);
+  if (einst.sprache !== 'system' && (fertig.includes(einst.sprache) || einst.sprache === 'qps')) return einst.sprache;
+  const geraet = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2));
+  return geraet.find((l) => fertig.includes(l)) ?? 'de';
+}
+
 export function anwenden(): void {
   const r = document.documentElement;
+  sprache.code = spracheWaehlen();
+  r.lang = sprache.code === 'qps' ? 'de' : sprache.code;
   r.dataset.stil = einst.stil;
   r.dataset.hell = einst.hell === 'system' ? (systemDunkel?.matches ? 'dunkel' : 'hell') : einst.hell;
   if (einst.akzent) { r.dataset.akzent = ''; r.style.setProperty('--eigener-akzent', einst.akzent); }

@@ -4,6 +4,7 @@
 <script lang="ts">
   import type { Feld } from './regeln';
   import { melde, spieleTon } from '../../ui/rueckmeldung';
+  import { t } from '../../texte';
 
   let { felder, wartet = false, onschwung }: { felder: Feld[]; wartet?: boolean; onschwung?: (schwung: number) => void } = $props();
   const FARBEN = ['#E5484D', '#F28C28', '#E9B23C', '#2BB673', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899'];
@@ -46,10 +47,10 @@
   };
   const farbe = (f: Feld, i: number) => (f.t === 'bankrott' ? '#111111' : f.t === 'aussetzen' ? '#F4F2EE' : f.t === 'joker' ? '#E9B23C' : FARBEN[i % FARBEN.length]!);
   const schrift = (f: Feld, i: number) => (f.t === 'aussetzen' || f.t === 'joker' || (f.t === 'geld' && FARBEN[i % FARBEN.length] === '#E9B23C') ? '#1B1B1A' : '#FFFFFF');
-  const text = (f: Feld) => (f.t === 'geld' ? String(f.betrag) : f.t === 'bankrott' ? 'BANKROTT' : f.t === 'aussetzen' ? 'AUSSETZEN' : '★ JOKER');
+  const text = (f: Feld) => (f.t === 'geld' ? String(f.betrag) : t(`gr.feld.${f.t}`).toLocaleUpperCase());
 </script>
 
-<div class="rad spielflaeche" class:wartet role="button" tabindex={wartet ? 0 : -1} aria-label="Glücksrad drehen" aria-disabled={!wartet}
+<div class="rad spielflaeche" class:wartet role="button" tabindex={wartet ? 0 : -1} aria-label={t('gr.drehen')} aria-disabled={!wartet}
   onpointerdown={runter} onpointerup={hoch} onkeydown={(e) => { if (wartet && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); onschwung?.(1); } }}>
   <svg viewBox="-205 -218 410 428" aria-hidden="true">
     <defs><radialGradient id="radglanz"><stop offset="0" stop-color="#fff" stop-opacity=".3" /><stop offset=".55" stop-color="#fff" stop-opacity="0" /></radialGradient></defs>

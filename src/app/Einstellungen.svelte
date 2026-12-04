@@ -3,51 +3,50 @@
 <script lang="ts">
   import { einst, aendern, type Stil } from './einstellungen.svelte';
   import { melde } from '../ui/rueckmeldung';
-  const STILE: [Stil, string, string][] = [
-    ['ruhe', 'Ruhe', 'Hell, ruhig, viel Luft'], ['spieltisch', 'Spieltisch', 'Dunkel oder Filz, warm'], ['bauhaus', 'Bauhaus', 'Klare Formen, Grundfarben'],
-  ];
+  import { t } from '../texte';
+  const STILE: Stil[] = ['ruhe', 'spieltisch', 'bauhaus'];
   const AKZENTE = [null, '#C2410C', '#0072B2', '#009E73', '#8E44AD', '#B3261E', '#E9B23C'];
   const vibrationMoeglich = typeof navigator.vibrate === 'function' || /iP(hone|ad)/.test(navigator.userAgent);
 </script>
 
 <main>
   <header>
-    <a class="knopf leise klein" href="#/">‹ Zurück</a>
-    <h1>Stil und Rückmeldung</h1>
+    <a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a>
+    <h1>{t('einst.titel')}</h1>
   </header>
 
   <section class="karte">
-    <h2>Stil</h2>
-    <div class="wahl" role="radiogroup" aria-label="Stil">
-      {#each STILE as [id, name, text] (id)}
+    <h2>{t('einst.stil')}</h2>
+    <div class="wahl" role="radiogroup" aria-label={t('einst.stil')}>
+      {#each STILE as id (id)}
         <button role="radio" aria-checked={einst.stil === id} class="option" onclick={() => aendern({ stil: id })}>
-          <strong>{name}</strong><span class="leise">{text}</span>
+          <strong>{t(`einst.stil.${id}`)}</strong><span class="leise">{t(`einst.stil.${id}.text`)}</span>
         </button>
       {/each}
     </div>
-    <h2>Helligkeit</h2>
-    <div class="reihe" role="radiogroup" aria-label="Helligkeit">
-      {#each [['system', 'Wie das Gerät'], ['hell', 'Hell'], ['dunkel', 'Dunkel']] as [id, name] (id)}
+    <h2>{t('einst.hell')}</h2>
+    <div class="reihe" role="radiogroup" aria-label={t('einst.hell')}>
+      {#each [['system', t('einst.hell.system')], ['hell', t('einst.hell.hell')], ['dunkel', t('einst.hell.dunkel')]] as [id, name] (id)}
         <button role="radio" aria-checked={einst.hell === id} class="option klein"
           onclick={() => aendern({ hell: id as 'system' | 'hell' | 'dunkel' })}>{name}</button>
       {/each}
     </div>
-    <h2>Akzentfarbe</h2>
-    <div class="reihe" role="radiogroup" aria-label="Akzentfarbe">
+    <h2>{t('einst.akzent')}</h2>
+    <div class="reihe" role="radiogroup" aria-label={t('einst.akzent')}>
       {#each AKZENTE as a (a)}
-        <button role="radio" aria-checked={einst.akzent === a} class="farbe" aria-label={a ?? 'Wie der Stil'}
-          style:background={a ?? 'transparent'} onclick={() => aendern({ akzent: a })}>{a ? '' : 'Stil'}</button>
+        <button role="radio" aria-checked={einst.akzent === a} class="farbe" aria-label={a ?? t('einst.akzent.stil')}
+          style:background={a ?? 'transparent'} onclick={() => aendern({ akzent: a })}>{a ? '' : t('einst.stil')}</button>
       {/each}
     </div>
   </section>
 
   <section class="karte">
-    <h2>Rückmeldung</h2>
-    <label class="schalter"><input type="checkbox" checked={einst.ton} onchange={(e) => { void aendern({ ton: e.currentTarget.checked }); melde('tick'); }} /> Töne</label>
-    <label class="schalter"><input type="checkbox" checked={einst.vibration} onchange={(e) => { void aendern({ vibration: e.currentTarget.checked }); melde('tick'); }} /> Vibration</label>
-    {#if !vibrationMoeglich}<p class="leise">Dieser Browser kann nicht vibrieren. Alles wird zusätzlich angezeigt.</p>{/if}
-    <label class="schalter"><input type="checkbox" checked={einst.weniger} onchange={(e) => aendern({ weniger: e.currentTarget.checked })} /> Weniger Bewegung</label>
-    <p class="leise">Töne folgen dem Stummschalter deines Handys.</p>
+    <h2>{t('einst.rueckmeldung')}</h2>
+    <label class="schalter"><input type="checkbox" checked={einst.ton} onchange={(e) => { void aendern({ ton: e.currentTarget.checked }); melde('tick'); }} /> {t('einst.toene')}</label>
+    <label class="schalter"><input type="checkbox" checked={einst.vibration} onchange={(e) => { void aendern({ vibration: e.currentTarget.checked }); melde('tick'); }} /> {t('einst.vibration')}</label>
+    {#if !vibrationMoeglich}<p class="leise">{t('einst.keineVibration')}</p>{/if}
+    <label class="schalter"><input type="checkbox" checked={einst.weniger} onchange={(e) => aendern({ weniger: e.currentTarget.checked })} /> {t('einst.weniger')}</label>
+    <p class="leise">{t('einst.stumm')}</p>
   </section>
 </main>
 
