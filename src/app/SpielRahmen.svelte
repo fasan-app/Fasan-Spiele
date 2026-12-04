@@ -4,6 +4,8 @@
 <script lang="ts">
   import type { SpielEintrag } from '../spiele/katalog';
   import { lesen, schreiben } from '../kern/speicher';
+  import Vorfuehrung from '../ui/Vorfuehrung.svelte';
+  let schritt = $state(0), anleitungOffen = $state(false);
   let { spiel }: { spiel: SpielEintrag } = $props();
   const ansicht = $derived(spiel.laden());
   let dialog: HTMLDialogElement | undefined = $state();
@@ -73,9 +75,10 @@
 </div></div>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class="anleitung" aria-labelledby="anl-titel" onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
+<dialog bind:this={dialog} class="anleitung" ontoggle={() => (anleitungOffen = !!dialog?.open)} aria-labelledby="anl-titel" onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
   <h2 id="anl-titel">So geht's: {spiel.name}</h2>
-  <ol>{#each spiel.anleitung as schritt, i (i)}<li>{schritt}</li>{/each}</ol>
+  {#if anleitungOffen}<Vorfuehrung {spiel} bind:schritt />{/if}
+  <ol>{#each spiel.anleitung as text, i (i)}<li class:jetzt={i === schritt}>{text}</li>{/each}</ol>
   {#if iphone && !eigenstaendig}
     <p class="leise tipp">Tipp fürs iPhone: Teilen, dann „Zum Home-Bildschirm“. So startet Fasan Spiele ohne Browserleiste.</p>
   {/if}
@@ -95,5 +98,8 @@
   .anleitung::backdrop { background: rgb(0 0 0 / 0.45); }
   .anleitung h2 { margin: 0 0 var(--a3); font-size: 20px; }
   .anleitung ol { margin: 0 0 var(--a4); padding-left: 1.3em; display: grid; gap: var(--a2); line-height: 1.5; }
+  .anleitung li { transition: color var(--dauer), opacity var(--dauer); opacity: .72; }
+  .anleitung li.jetzt { opacity: 1; font-weight: 600; color: var(--text); }
+  .anleitung { max-height: 92dvh; overflow-y: auto; }
   .anleitung form { display: flex; justify-content: flex-end; margin: 0; }
 </style>
