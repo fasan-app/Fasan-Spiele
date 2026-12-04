@@ -68,6 +68,9 @@ export function melde(art: Art): void { ton(art); vibration(art); }
 /// Aufruf blieben Töne stumm, die später per Zeitgeber starten (gefunden bei der Ton-Folge: vorgemacht stumm, nachgespielt hörbar).
 export function tonBereit(): void { audio(); }
 
+/// Gemeinsamer Audio-Kontext für Spiele mit eigener Klangerzeugung (z. B. Bühne). null, wenn Ton aus ist.
+export function audioKontext(): AudioContext | null { return audio(); }
+
 /// Ein einzelner Ton (z. B. Ton-Folge): immer gleiche Hüllkurve und Klangfarbe, damit vorgemacht und nachgespielt gleich klingen.
 export function spieleTon(frequenz: number, dauer = 0.4): void {
   const a = audio();

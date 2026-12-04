@@ -41,6 +41,7 @@ export const MINI: Record<string, { svg: string; min: number }> = {
   schlange: { min: 4, svg: bg('#173B2C') + '<path d="M9 38h14V22h10V12" fill="none" stroke="#2BB673" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="12" r="1.2" fill="#fff"/><circle cx="14" cy="13" r="4" fill="#D55E00"/>' },
   wortraten: { min: 4, svg: bg('#F4F2EE') + '<ellipse cx="24" cy="17" rx="10" ry="11" fill="#C2410C"/><path d="M24 28v4" stroke="#5C5A56"/>' + T(24, 44, 9, 'B _ U M', '#1B1B1A', 800) },
   atem: { min: 3, svg: bg('#0E3B3A') + '<circle cx="24" cy="24" r="17" fill="#56B4E9" opacity=".18"/><circle cx="24" cy="24" r="12" fill="#56B4E9" opacity=".35"/><circle cx="24" cy="24" r="7" fill="#009E73"/>' },
+  buehne: { min: 3, svg: bg('#141024') + '<path d="M18 6h12l12 42H6z" fill="#3B2A5A"/><path d="M22 6v42M26 6v42" stroke="rgba(255,255,255,.18)"/><circle cx="20" cy="18" r="3" fill="#2BB673"/><circle cx="28" cy="27" r="4" fill="#E5484D"/><path d="M16 33v8" stroke="#E9B23C" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="41" r="5" fill="#E9B23C"/><circle cx="32" cy="41" r="5" fill="none" stroke="#3B82F6" stroke-width="2.5"/>' },
   vier: { min: 5, svg: bg('#1D4E89') + Array.from({ length: 20 }, (_, k) => { const i = k % 5, j = Math.floor(k / 5); const f = j === 3 ? (i % 2 ? '#E9B23C' : '#C2410C') : j === 2 && i === 2 ? '#C2410C' : j === 2 && i === 1 ? '#E9B23C' : '#0F2E52'; return `<circle cx="${8 + i * 8}" cy="${12 + j * 8.5}" r="3.4" fill="${f}"/>`; }).join('') },
 };
 

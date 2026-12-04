@@ -3,7 +3,7 @@
 // der erste Start nicht alle Spiele mitschleppt. Neues Spiel = Ordner unter src/spiele/ plus ein Eintrag hier. MPL-2.0
 import type { Component } from 'svelte';
 
-export type Kategorie = 'reaktion' | 'gedaechtnis' | 'lernen' | 'ruhe' | 'raetsel' | 'brett';
+export type Kategorie = 'reaktion' | 'gedaechtnis' | 'lernen' | 'ruhe' | 'raetsel' | 'arcade' | 'musik' | 'brett';
 export interface SpielEintrag {
   id: string;
   name: string;
@@ -17,7 +17,7 @@ export interface SpielEintrag {
 }
 
 export const KATEGORIEN: Record<Kategorie, string> = {
-  reaktion: 'Reaktion', gedaechtnis: 'Gedächtnis', lernen: 'Lernen', raetsel: 'Rätsel', brett: 'Brettspiele', ruhe: 'Durchatmen',
+  reaktion: 'Reaktion', gedaechtnis: 'Gedächtnis', lernen: 'Lernen', raetsel: 'Rätsel', arcade: 'Arcade', musik: 'Musik', brett: 'Brettspiele', ruhe: 'Durchatmen',
 };
 
 export const SPIELE: SpielEintrag[] = [
@@ -96,6 +96,9 @@ export const SPIELE: SpielEintrag[] = [
   { id: 'atem', name: 'Atem-Kreis', kurz: 'Langsam atmen mit einem Kreis.', anleitung: ['Wähle Takt und Dauer.', 'Atme ein, während der Kreis wächst, und aus, während er kleiner wird.', 'Es gibt keine Wertung. Gezählt werden nur deine Minuten.'],
     spieler: '1', kategorie: 'ruhe',
     farben: ['#009E73', '#56B4E9'], form: 'kreis', laden: () => import('./atem/Ansicht.svelte') },
+  { id: 'buehne', name: 'Bühne', kurz: 'Lieder auf Gitarre, Schlagzeug, Klavier oder Geige spielen.', anleitung: ['Wähle Instrument, Lied, Stufe und Tempo.', 'Die Noten kommen auf dich zu. Tippe die Bahn, wenn eine Note den Kreis unten erreicht. Am PC: Tasten A S D F G.', 'Lange Noten (mit Schweif) gedrückt halten, bis der Schweif endet. Die Geige hält am meisten.', 'Treffer spielen den richtigen Ton. Je genauer, desto mehr Punkte; eine Serie erhöht den Faktor bis 4×.', 'Ton zu spät, etwa mit Bluetooth? Unter „Verzögerung ausgleichen“ einstellen.'],
+    spieler: '1', kategorie: 'musik',
+    farben: ['#3B82F6', '#E9B23C'], form: 'balken', laden: () => import('./buehne/Ansicht.svelte') },
   { id: 'vier', name: 'Vier in einer Reihe', kurz: 'Vier eigene Steine in eine Linie bringen.', anleitung: ['Zwei Spieler werfen abwechselnd Steine in eine der sieben Spalten; sie fallen nach unten.', 'Wer zuerst vier eigene Steine waagerecht, senkrecht oder schräg in eine Linie bringt, gewinnt.', 'Spalte antippen, am PC auch Pfeiltasten und Eingabe oder Tasten 1–7.', 'Gegen den Computer: Stufe 1 bis 5. Er sieht nur das Brett und spielt ohne versteckte Vorteile.'],
     spieler: '2', kategorie: 'brett',
     farben: ['#C2410C', '#1D4E89'], form: 'kreis', laden: () => import('./vier/Ansicht.svelte') },
