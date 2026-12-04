@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MPL-2.0
+// Fasan Spiele – Glücksrad: Computerspieler in 5 Stufen. Stufe 1 rät wild und löst spät, Stufe 5 nennt Buchstaben nach ihrer
+// Häufigkeit im Deutschen, kauft klug Vokale und erkennt Rätsel früh. Der Zufall kommt aus dem übergebenen Strom. MPL-2.0
+import type { Strom } from '../../kern/zufall';
+import { type S, type Z, FELDER, KONSONANTEN, VOKALE, gross, istBuchstabe, konsonantenOffen, vokaleOffen, vokalPreis, sichtbarAnteil } from './regeln';
+
+/** Konsonanten und Vokale ungefähr nach Häufigkeit in deutschen Texten */
+const HAEUFIG_K = 'NRSTHDLGMCBFKWZPVJYXQ'.split('');
+const HAEUFIG_V = 'EAIUOÄÜÖ'.split('');
+export const STUFEN = ['Leicht', 'Locker', 'Mittel', 'Stark', 'Profi'] as const;
+
+/** Eine falsche, aber naheliegende Lösung: ein noch verdeckter Buchstabe wird durch einen anderen ersetzt. */
+function daneben(s: S, z: Strom): string {
+  const t = [...gross(s.raetsel[s.nr]!.text)], verdeckt = t.flatMap((c, i) => (istBuchstabe(c) && !s.gerufen.includes(c) ? [i] : []));
+  if (!verdeckt.length) return t.join('') + 'S';
+  const i = verdeckt[z.zahl(verdeckt.length)]!, andere = HAEUFIG_K.filter((b) => b !== t[i]);
+  t[i] = andere[z.zahl(6)]!;
+  return t.join('');
+}
+
+export function kiZug(s: S, stufe: number, z: Strom): Z {
+  if (s.phase === 'rundenende') return { t: 'weiter' };
+  const st = Math.max(1, Math.min(5, Math.round(stufe))), loesung = s.raetsel[s.nr]!.text;
+  const sicht = sichtbarAnteil(s), kOffen = konsonantenOffen(s), vOffen = vokaleOffen(s);
+  const geld = s.spieler[s.aktiv]!.runde, preis = vokalPreis(s);
+  const freieV = VOKALE.filter((v) => !s.gerufen.includes(v)), freieK = KONSONANTEN.filter((k) => !s.gerufen.includes(k));
+  const kannVokal = freieV.length > 0 && geld >= preis && s.phase === 'drehen';
+
+  // Lösen: Je mehr aufgedeckt ist und je stärker die Stufe, desto eher (und desto öfter richtig).
+  const wissen = [0.12, 0.25, 0.45, 0.65, 0.85][st - 1]!, reif = Math.max(0, Math.min(1, (sicht - 0.3) / 0.5));
+  const festgefahren = s.phase === 'drehen' && kOffen.length === 0 && !kannVokal;
+  if (festgefahren || z.bruch() < wissen * reif * reif) {
+    const trifft = z.bruch() < Math.min(0.97, 0.45 + st * 0.1 + reif * 0.2);
+    return { t: 'loesen', text: trifft ? loesung : daneben(s, z) };
+  }
+  if (s.phase === 'buchstabe') {
+    const ahnt = kOffen.length > 0 && z.bruch() < (st - 1) * 0.07;
+    const klug = z.bruch() < 0.2 + st * 0.15;
+    const b = ahnt ? kOffen[z.zahl(kOffen.length)]! : klug ? HAEUFIG_K.find((k) => freieK.includes(k))! : freieK[z.zahl(freieK.length)]!;
+    return { t: 'konsonant', b };
+  }
+  // Am Zug vor dem Drehen: Vokal kaufen, wenn es sich lohnt (oder wenn es keine Konsonanten mehr gibt).
+  const lohnt = kOffen.length === 0 || (geld >= preis + 200 && sicht > 0.15 && z.bruch() < 0.1 + st * 0.08);
+  if (kannVokal && lohnt) {
+    const ahnt = vOffen.length > 0 && z.bruch() < (st - 1) * 0.12;
+    return { t: 'vokal', b: ahnt ? vOffen[0]! : HAEUFIG_V.find((v) => freieV.includes(v))! };
+  }
+  if (kOffen.length === 0) return { t: 'loesen', text: z.bruch() < 0.5 + st * 0.1 ? loesung : daneben(s, z) };
+  return { t: 'drehen', feld: z.zahl(FELDER) };
+}

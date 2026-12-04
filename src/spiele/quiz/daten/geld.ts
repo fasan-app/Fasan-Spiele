@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MPL-2.0
+// Fasan Spiele – Quizfragen: Geld (Inflation, Zinsen, Rente, Steuergeld, Sozialleistungen). Regeln: siehe ../fragen.ts
+import { Q, S, R, type Frage } from '../bau';
+
+export const GELD: Frage[] = [
+  Q('inflation2', 'geld', 'Die Preise steigen jedes Jahr um 2 %. Nach wie vielen Jahren kostet alles etwa doppelt so viel wie heute?',
+    ['Nach etwa 20 Jahren', 'Nach etwa 35 Jahren', 'Nach etwa 50 Jahren', 'Nach etwa 70 Jahren'], 1,
+    'Der Zinseszins wirkt auch bei Preisen: 1,02 hoch 35 ist etwa 2. Geld, das nur liegt, kann dann noch halb so viel kaufen.', R('1,02^35 ≈ 2,000 (Faustregel: 70 ÷ 2 = 35 Jahre)'), true),
+  Q('zinseszins', 'geld', '100 € wachsen 30 Jahre lang mit 5 % Zinsen pro Jahr, die Erträge bleiben angelegt. Was wird daraus?',
+    ['Rund 250 €', 'Rund 330 €', 'Rund 432 €', 'Rund 650 €'], 2,
+    'Ohne Zinseszins wären es 250 €. Der Zinseszins bringt fast 200 € mehr – je länger, desto stärker. Darum zählt beim Anlegen vor allem früh anfangen.', R('100 × 1,05^30 ≈ 432,19'), true),
+  Q('sparbuch', 'geld', '10.000 € liegen 10 Jahre ohne Zinsen, die Preise steigen jedes Jahr um 2 %. Wie viel können sie am Ende noch kaufen – gemessen in heutigen Preisen?',
+    ['Rund 7.000 €', 'Rund 8.200 €', 'Rund 9.000 €', '10.000 €'], 1,
+    'Auf dem Konto stehen noch 10.000 €, aber sie kaufen fast ein Fünftel weniger. Darum heißt Sparen ohne Rendite: langsam Geld verlieren.', R('10.000 ÷ 1,02^10 ≈ 8.203'), true),
+  Q('rentenniveau', 'geld', 'Politik und Medien sprechen von einem sinkenden Rentenniveau. Was bedeutet das?',
+    ['Die Renten werden gekürzt', 'Die Renten steigen langsamer als die Löhne', 'Das Rentenalter steigt automatisch', 'Die Rentenbeiträge sinken'], 1,
+    'Eine Kürzung ist gesetzlich ausgeschlossen. Das Rentenniveau vergleicht eine Standardrente nach 45 Jahren mit dem Durchschnittslohn. Es lag 2000 bei rund 53 %, heute bei rund 48 %. Wer im Alter mehr will, muss zusätzlich vorsorgen.',
+    S('Deutsche Rentenversicherung: Fragen zum Rentenniveau', 'amtlich', 'https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Allgemeine-Informationen/Wissenswertes-zur-Rente/FAQs/Rente/Rentenniveau/Rentenniveau_Liste.html')),
+  Q('cumex-bgh', 'geld', 'Was entschied der Bundesgerichtshof im Juli 2021 über Cum-Ex-Aktiengeschäfte, bei denen eine Steuer auf Dividenden mehrfach erstattet wurde?',
+    ['Eine legale Ausnutzung einer Gesetzeslücke', 'Strafbare Steuerhinterziehung', 'Steuervermeidung, nur zivilrechtlich zu ahnden', 'Strafbar, aber bereits verjährt'], 1,
+    'Urteil vom 28.07.2021 (1 StR 519/20). Fachleute schätzen den Schaden für den deutschen Staat auf mindestens 10 Milliarden Euro; zurückgeholt waren Jahre später rund 1,8 Milliarden.',
+    S('Legal Tribune Online: BGH-Urteil zu Cum-Ex (1 StR 519/20)', 'gericht', 'https://www.lto.de/recht/kanzleien-unternehmen/k/aufarbeitung-cum-ex-skandal-nach-bgh-urteil-zivilrechtliche-regress-ansprueche-anleger-steuerhinterziehung')),
+  Q('schwarzbuch', 'geld', 'Wie viele Fälle möglicher Steuergeldverschwendung listet das Schwarzbuch 2025/26 des Bundes der Steuerzahler auf?',
+    ['Rund 50', 'Rund 100', 'Rund 250', 'Rund 1.000'], 1,
+    'Es ist die 53. Ausgabe. Der Verband ist eine Lobbyorganisation und seine Bewertungen sind umstritten – Kommunen widersprechen oft. Gerade deshalb lohnt es, beide Seiten eines Falls zu lesen.',
+    S('ZDFheute: Schwarzbuch listet neue Fälle auf', 'presse', 'https://www.zdfheute.de/wirtschaft/steuergeld-deutschland-schwarzbuch-verschwendung-100.html'), true),
+  Q('buergergeld-bip', 'geld', 'Welchen Anteil der gesamten Wirtschaftsleistung (BIP) kostete das Bürgergeld 2024 – verglichen mit Hartz IV 2010, das rund 1,8 % kostete?',
+    ['Etwa 1,4 %, also weniger', 'Etwa 1,8 %, also gleich viel', 'Etwa 2,5 %, also mehr', 'Etwa 4 %, mehr als doppelt so viel'], 0,
+    'Nach fast stetigen 1,3 % in den Vorjahren lag der Anteil 2024 bei 1,4 %. Gemessen an der Wirtschaftskraft kostet die Grundsicherung also weniger als 2010.',
+    S('CORRECTIV.Faktencheck: Das Bürgergeld – die hartnäckigsten Behauptungen', 'faktencheck', 'https://correctiv.org/faktencheck/hintergrund/2025/09/30/das-buergergeld-die-hartnaeckigsten-behauptungen-im-faktencheck/'), true),
+  Q('buergergeld-arbeit', 'geld', 'Wer Vollzeit zum Mindestlohn arbeitet: Hat er am Ende mehr Geld als ein vergleichbarer Haushalt mit Bürgergeld? Was zeigten die Rechenbeispiele von CORRECTIV?',
+    ['Nein, mit Bürgergeld hat man meist mehr', 'Ja, Arbeit lohnte sich in allen Beispielen', 'Nur Alleinstehende hatten mit Arbeit mehr', 'Nur Familien mit Kindern hatten mit Arbeit mehr'], 1,
+    'Wer arbeitet, hat in allen geprüften Rechenbeispielen mehr. Der Mindestlohn ist zuletzt stärker gestiegen als der Regelsatz. Zusätzliche Leistungen wie Wohngeld oder Kinderzuschlag stehen auch Arbeitenden zu – sie werden oft nicht beantragt.',
+    S('CORRECTIV.Faktencheck: Bürgergeld', 'faktencheck', 'https://correctiv.org/faktencheck/hintergrund/2025/09/30/das-buergergeld-die-hartnaeckigsten-behauptungen-im-faktencheck/')),
+];

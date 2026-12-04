@@ -8,7 +8,7 @@ describe('Quiz', () => {
     const ids = new Set<string>();
     for (const f of FRAGEN) {
       expect(ids.has(f.id)).toBe(false); ids.add(f.id);
-      expect(f.antworten.length).toBeGreaterThanOrEqual(3);
+      expect(f.antworten.length, f.id).toBe(4);
       expect(f.richtig).toBeGreaterThanOrEqual(0); expect(f.richtig).toBeLessThan(f.antworten.length);
       expect(new Set(f.antworten).size).toBe(f.antworten.length);
       expect(f.quelle.url ?? f.quelle.rechnung).toBeTruthy();
@@ -25,11 +25,32 @@ describe('Quiz', () => {
       expect(['gericht', 'amtlich', 'presse', 'transparenz', 'forschung', 'studie'], f.id).toContain(f.quelle.art);
     }
   });
-  it('Die richtige Antwort verrät sich nicht durch Länge', () => {
+  it('Jede Frage ist allein verständlich (sie werden gemischt)', () => {
     for (const f of FRAGEN) {
-      const r = f.antworten[f.richtig]!.length, d = Math.max(...f.antworten.filter((_, k) => k !== f.richtig).map((a) => a.length));
-      expect(r, f.id).toBeLessThanOrEqual(d * 1.3);
+      expect(f.frage, f.id).not.toMatch(/^(Und|Aber|Also|Dann|Außerdem|Doch)\b/);
+      expect(f.frage + f.erklaerung, f.id).not.toMatch(/nächste Frage|vorherige Frage|vorige Frage|obige Frage|oben genannt|zweiten Frage|folgende Frage/i);
+      expect(f.frage.endsWith('?'), f.id).toBe(true);
     }
+  });
+  it('Alle vier Antworten sind glaubwürdig: ähnlich lang, keine dünne Ausschlussantwort', () => {
+    const schlecht: string[] = [];
+    for (const f of FRAGEN) {
+      const l = f.antworten.map((a) => a.length), max = Math.max(...l), min = Math.min(...l);
+      if (max > 18 && min < max * 0.4) schlecht.push(f.id);
+    }
+    expect(schlecht).toEqual([]);
+  });
+  it('Die richtige Antwort verrät sich nicht durch Länge', () => {
+    const schlecht: string[] = [];
+    for (const f of FRAGEN) {
+      const r = f.antworten[f.richtig]!.length, d = Math.max(...f.antworten.filter((_, k) => k !== f.richtig).map((x) => x.length));
+      if (d > 18 && r > d * 1.3) schlecht.push(f.id);
+    }
+    expect(schlecht).toEqual([]);
+  });
+  it('Feste Reihenfolge bleibt, sonst wird gemischt', () => {
+    const z = Strom.frisch();
+    for (const f of FRAGEN.filter((x) => x.fest)) expect(mischeAntworten(f, (a) => z.mische(a)).antworten, f.id).toEqual(f.antworten);
   });
   it('Antworten mischen behält die richtige Antwort', () => {
     const z = Strom.frisch();
