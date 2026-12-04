@@ -7,7 +7,7 @@ Jede Anweisung des Nutzers sinngemäß, mit Datum und Stand. Stand: `neu` (nicht
 - A1 Quizfragen dürfen nicht wie Folgefragen klingen; jede Frage allein verständlich. Stand: erledigt 5614319, Beleg: Test „allein verständlich“.
 - A2 Immer 4 Antworten, alle glaubwürdig, Wissen nötig. Stand: erledigt 5614319, Beleg: Tests „4 Antworten“, „keine dünne Antwort“, „Länge verrät nichts“.
 - A3 Themenwahl intuitiv, nichts springt (auch „Alle“ nicht). Stand: erledigt 5614319, Beleg: quizlauf.py misst 0 verschobene Elemente.
-- A4 Nie springt irgendwo etwas, in keinem Spiel, keinem Menü. Stand: teilweise: Quiz und Glücksrad gemessen; übrige Spiele offen.
+- A4 Nie springt irgendwo etwas, in keinem Spiel, keinem Menü. Stand: alle Spiele mit `proben/sprung.py` gemessen (je 4 Tipps, 390 px); Raumblick, Tauziehen, Zufallsrad behoben (04.12.). Offen: Menüs nach dem neuen Rahmen-Entwurf, Spielverläufe tiefer als 4 Tipps.
 - A5 Quiz nach dem Vorbild Quizduell. Stand: erledigt 5614319 (6 Runden × 3 Fragen, Themenwahl je Runde, Rundenbrett).
 - A6 Glücksrad wie das TV-Format. Stand: erledigt 5614319 (Ratewand, Rad, Konsonanten, Vokale 250, Bankrott, Aussetzen, Joker, Computer 5 Stufen). Altes Rad heißt jetzt Zufallsrad.
 - A7 Weitere Verbesserungen selbst kritisch recherchieren. Stand: laufend.

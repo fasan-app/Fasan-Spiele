@@ -15,7 +15,7 @@
 </div>
 {#key `${art}-${schwer}`}
 <Messspiel spiel={`raumblick-${art}-${schwer ? 's' : 'l'}`} massstab={{ einheit: 'msJeAufgabe', besser: 'kleiner' }} versuche={8}
-  anleitung={t(art === 'drehen' ? 'mess.raumblick.drehen' : 'mess.raumblick.ansicht')}>
+  anleitung={t(art === 'drehen' ? 'mess.raumblick.drehen' : 'mess.raumblick.ansicht')} platzFuer={[t('mess.raumblick.drehen'), t('mess.raumblick.ansicht')]}>
   {#snippet aufgabe(fertig)}<Aufgabe {fertig} {art} {schwer} />{/snippet}
 </Messspiel>
 {/key}

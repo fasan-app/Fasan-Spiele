@@ -41,11 +41,12 @@
       <button role="radio" aria-checked={modus === 'computer'} class="option" onclick={() => (modus = 'computer')}>{t('gr.modusComputer')}</button>
       <button role="radio" aria-checked={modus === 'zwei'} class="option" onclick={() => (modus = 'zwei')}>{t('tauziehen.zuZweitAnEinem')}</button>
     </div>
-    {#if modus === 'computer'}
-      <div class="reihe" role="radiogroup" aria-label={t('buehne.stufe')}>
+    <div class="wechsel">
+      <div class="reihe" role="radiogroup" aria-label={t('buehne.stufe')} inert={modus !== 'computer'} class:aus={modus !== 'computer'}>
         {#each STUFEN as s, k (s.k)}<button role="radio" aria-checked={stufe === k} class="option" onclick={() => (stufe = k)}>{t(s.k)}</button>{/each}
       </div>
-    {:else}<p class="leise">{t('tauziehen.legtDasHandyFlach')}</p>{/if}
+      <p class="leise" class:aus={modus === 'computer'} aria-hidden={modus === 'computer'}>{t('tauziehen.legtDasHandyFlach')}</p>
+    </div>
     <button class="knopf gross" onclick={los}>{t('arcade.los')}</button>
   </div>
 {:else}
@@ -66,6 +67,10 @@
 
 <style>
   .wahl { display: grid; gap: var(--a3); }
+  /* Beide Varianten liegen übereinander: der Knopf darunter bleibt beim Umschalten stehen. */
+  .wechsel { display: grid; }
+  .wechsel > * { grid-area: 1 / 1; margin: 0; align-self: start; transition: opacity var(--dauer, .2s) ease; }
+  .wechsel > .aus { visibility: hidden; opacity: 0; }
   .reihe { display: flex; flex-wrap: wrap; gap: var(--a2); }
   .option { min-height: var(--ziel); padding: 0 var(--a4); border-radius: var(--r2); border: 2px solid var(--linie); background: var(--flaeche2); cursor: pointer; }
   .option[aria-checked='true'] { border-color: var(--akzent); }

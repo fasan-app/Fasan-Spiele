@@ -8,8 +8,10 @@
   import { melde, tonBereit } from './rueckmeldung';
   import { einheit, format, t } from '../texte';
 
-  let { spiel, massstab, versuche = 5, anleitung, aufgabe }: {
+  let { spiel, massstab, versuche = 5, anleitung, platzFuer = [], aufgabe }: {
     spiel: string; massstab: Massstab; versuche?: number; anleitung: string;
+    /** Andere Anleitungen derselben Seite: ihr Platz bleibt reserviert, damit beim Wechsel nichts springt. */
+    platzFuer?: string[];
     aufgabe: Snippet<[(wert: number | null | undefined) => void, number]>;
   } = $props();
 
@@ -50,7 +52,7 @@
   <div class="lauf">
     <p class="leise stand" aria-live="polite">
       {t(`mess.${art}`)}{#if versuche > 1}&nbsp;· {t('mess.versuch', Math.min(werte.length + 1, versuche), versuche)}{/if}
-      {#if fehler}· {fehler} daneben{/if}
+      {#if fehler}· {t('ziele.daneben', fehler)}{/if}
     </p>
     {#key versuch}{@render aufgabe(fertig, versuch)}{/key}
     <button class="knopf leise klein abbrechen" onclick={() => (phase = 'wahl')}>{t('allg.abbrechen')}</button>
@@ -64,7 +66,7 @@
         <p class="leise">{t('mess.mittel', werte.length)}{fehler ? t('mess.daneben', fehler) : ''}.</p>
       </section>
     {/if}
-    <p class="anleitung">{anleitung}</p>
+    <div class="anleitung"><p>{anleitung}</p>{#each platzFuer as a, i (i)}<p class="platz" aria-hidden="true">{a}</p>{/each}</div>
     <div class="knoepfe">
       {#if !hatVortest}
         <button class="knopf" onclick={() => starten('vortest')}>{t('mess.vortestStarten')}</button>
@@ -95,7 +97,9 @@
   .stand { margin: 0; text-align: center; }
   .abbrechen { align-self: center; }
   .wahl { display: flex; flex-direction: column; gap: var(--a4); }
-  .anleitung { margin: 0; font-size: 18px; }
+  .anleitung { display: grid; font-size: 18px; }
+  .anleitung > p { grid-area: 1 / 1; margin: 0; }
+  .anleitung > .platz { visibility: hidden; }
   .knoepfe { display: flex; flex-wrap: wrap; gap: var(--a2); align-items: center; }
   .klein { font-size: 14px; margin: 0; }
   .gross { font-size: 44px; font-weight: 700; margin: 0; }

@@ -87,26 +87,26 @@
     <button class="knopf" onclick={() => drehen()} disabled={dreht}>{t('gr.drehen')}</button>
     <button class="knopf leise" onclick={() => (bearbeiten = !bearbeiten)}>{t(bearbeiten ? 'allg.fertig' : 'zufallsrad.aendern')}</button>
   </div>
+  <p class="leise verlauf" aria-hidden={!verlauf.length}>{verlauf.length ? t('zufallsrad.zuletzt', verlauf.join(' · ')) : '\u00a0'}</p>
+  <p class="leise klein">{t('zufallsrad.jedesFeldHatDie')}</p>
   {#if bearbeiten}
     <div class="karte bearbeiten">
       <div class="reihe">{#each Object.keys(VORLAGEN) as v (v)}<button class="chip" onclick={() => (felder = [...VORLAGEN[v]!])}>{v}</button>{/each}</div>
+      <div class="reihe"><button class="knopf leise" onclick={() => (felder = [...felder, t('zufallsrad.feld', felder.length + 1)])} disabled={felder.length >= 12}>{t('zufallsrad.feldHinzufuegen')}</button>
+        <button class="knopf" onclick={speichern}>{t('zufallsrad.speichern')}</button></div>
       {#each felder as _, i (i)}
         <div class="feld"><span class="farbe" style:background={FARBEN[i % FARBEN.length]}></span><input aria-label={t('zufallsrad.feld', i + 1)} bind:value={felder[i]} maxlength="24" />
           <button class="weg" onclick={() => (felder = felder.filter((_, k) => k !== i))} disabled={felder.length <= 2} aria-label={t('zufallsrad.entfernen', i + 1)}>−</button></div>
       {/each}
-      <div class="reihe"><button class="knopf leise" onclick={() => (felder = [...felder, t('zufallsrad.feld', felder.length + 1)])} disabled={felder.length >= 12}>{t('zufallsrad.feldHinzufuegen')}</button>
-        <button class="knopf" onclick={speichern}>{t('zufallsrad.speichern')}</button></div>
     </div>
   {/if}
-  {#if verlauf.length}<p class="leise verlauf">{t('zufallsrad.zuletzt', verlauf.join(' · '))}</p>{/if}
-  <p class="leise klein">{t('zufallsrad.jedesFeldHatDie')}</p>
 </div>
 
 <style>
   .rad-seite { display: grid; justify-items: center; gap: var(--a3); }
   .rad { width: min(92vw, 460px); aspect-ratio: 360 / 380; cursor: grab; touch-action: none; filter: drop-shadow(0 14px 24px rgb(0 0 0 / .25)); }
   .rad svg { width: 100%; height: 100%; display: block; }
-  .ergebnis { font-size: 26px; font-weight: 800; margin: 0; text-align: center; min-height: 1.4em; }
+  .ergebnis { font-size: 26px; font-weight: 800; margin: 0; text-align: center; line-height: 1.2; height: 2.4em; display: grid; place-items: center; overflow: hidden; }
   .reihe { display: flex; gap: var(--a2); flex-wrap: wrap; justify-content: center; }
   .bearbeiten { display: grid; gap: var(--a2); width: min(100%, 520px); }
   .feld { display: flex; gap: var(--a2); align-items: center; }
@@ -114,7 +114,7 @@
   .feld input { flex: 1; min-height: 44px; border-radius: var(--r1); border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); padding: 0 var(--a3); font: inherit; }
   .weg { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: var(--flaeche2); color: var(--text); font-size: 20px; cursor: pointer; }
   .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; }
-  .verlauf { margin: 0; text-align: center; }
+  .verlauf { margin: 0; text-align: center; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .klein { font-size: 13px; }
   p.klein { max-width: 46ch; text-align: center; margin: 0; }
 </style>
