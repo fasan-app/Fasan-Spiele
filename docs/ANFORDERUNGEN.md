@@ -25,3 +25,4 @@ Jede Anweisung des Nutzers sinngemäß, mit Datum und Stand. Stand: `neu` (nicht
 - A19 Spieleliste ist zu lang; bessere Lösung. Stand: Entwürfe S1/S2/S3 vorgelegt, wartet auf Freigabe.
 - A21 Profil nicht doppelt (Avatar oben genügt), unten nur Spiele, Freunde, Ranglisten (Nutzer 13:21). Stand: in Entwürfen umgesetzt.
 - A20 Vorschläge des Nutzers kritisch prüfen, Gegenvorschläge mit Recherche. Stand: Regel, gilt dauerhaft (CLAUDE.md).
+- A22 Viel mehr Quizfragen mit gelesenen Quellen, gleicher Maßstab für alle Parteien (Nutzer 03./04.12.). Stand 04.12.: 92 Fragen, jedes Thema ≥ 5; keine Lexikonquelle mehr; Koalitionstracker aus dem FragDenStaat-Original (271 Vorhaben; Anteile nach Statista, das Original zeigt keine Summen). Offen: Linke-Fall aus Primärquelle (Bundestagsdrucksache zu Sanktionen nach Parteiengesetz), weitere Fragen je Thema bis ≥ 8.
