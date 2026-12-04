@@ -9,6 +9,7 @@
   import { Zugkette, type Kopf } from '../../kern/zugkette';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
+  import { konfetti, ruetteln } from '../../ui/effekte';
   import { einst } from '../../app/einstellungen.svelte';
   import { REIHEN, SPALTEN, vierRegeln, type VierZustand } from './regeln';
 
@@ -131,7 +132,8 @@
       bilanz[k] = sieger.length === 0 ? [s, u + 1, n] : duGewinnst ? [s + 1, u, n] : [s, u, n + 1];
       await schreiben('bilanz/vier', $state.snapshot(bilanz));
       melde(duGewinnst ? 'ende' : 'tick');
-    } else melde('ende');
+      if (duGewinnst) setTimeout(() => konfetti(140), 500); else if (sieger.length) setTimeout(() => ruetteln(document.querySelector('svg.brett'), 5), 500);
+    } else { melde('ende'); if (sieger.length) setTimeout(() => konfetti(140), 500); }
   }
 
   function beenden() { modus = null; kette = null; zustand = null; denkt = false; anfrage++; void schreiben(SPEICHER, null); }

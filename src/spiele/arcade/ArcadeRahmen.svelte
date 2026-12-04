@@ -6,6 +6,11 @@
   import { leereEingabe, type Arcade, type Eingabe, type Klangart } from './motor';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde, spieleTon, tonBereit } from '../../ui/rueckmeldung';
+  import { konfetti, ruetteln } from '../../ui/effekte';
+  import { Rekorder, Abspieler, type Aufnahme } from './aufnahme';
+  import { standbild, VideoAufnahme } from '../../ui/medien';
+  let huelle: HTMLDivElement;
+  let stoppBis = 0; // Treffer-Stopp: Welt hält wenige Millisekunden an, damit ein Treffer Gewicht bekommt
 
   let { id, titel, hinweis, neu, optionen = [], option = $bindable(0) }: {
     id: string; titel: string; hinweis: string; neu: (option: number, samen: number) => Arcade;
@@ -14,28 +19,40 @@
 
   let leinwand: HTMLCanvasElement;
   let spiel: Arcade | null = null;
-  let phase: 'start' | 'laeuft' | 'pause' | 'vorbei' = $state('start');
+  let phase: 'start' | 'laeuft' | 'pause' | 'vorbei' | 'wiederholung' = $state('start');
+  let rekorder: Rekorder | null = null, samen = 1;
+  let aufnahmen: Aufnahme[] = $state([]);
+  let abspieler: Abspieler | null = null;
+  let wSchritt = $state(0), wGesamt = $state(1), wLaeuft = $state(false), wTempo = $state(1), video: VideoAufnahme | null = $state(null);
   let punkte = $state(0), leben = $state(0), stufe = $state(1), bestwert = $state(0), neuerBestwert = $state(false);
   const e: Eingabe = leereEingabe();
   let tippOffen = false, wischStart: { x: number; y: number } | null = null;
   const schluessel = () => `arcade/${id}/${option}`;
 
-  $effect(() => { void option; void (async () => { bestwert = (await lesen<number>(schluessel())) ?? 0; })(); });
+  $effect(() => { void option; void (async () => { bestwert = (await lesen<number>(schluessel())) ?? 0; aufnahmen = (await lesen<Aufnahme[]>(`wiederholung/${id}`)) ?? []; })(); });
 
   let groesse = () => {};
   function starten() {
     tonBereit();
-    spiel = neu(option, (crypto.getRandomValues(new Uint32Array(1))[0] ?? 1)); groesse();
+    samen = crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
+    spiel = neu(option, samen); groesse(); rekorder = new Rekorder();
     punkte = 0; neuerBestwert = false; phase = 'laeuft';
   }
   async function ende() {
     phase = 'vorbei'; melde('ende');
-    if (spiel && spiel.punkte > bestwert) { bestwert = spiel.punkte; neuerBestwert = true; await schreiben(schluessel(), bestwert); }
+    if (spiel && rekorder) {
+      // die letzten fünf Partien je Spiel bleiben als Wiederholung (nur Eingaben, wenige KB)
+      const a: Aufnahme = { v: 1, id, option, samen, schritte: rekorder.schritt, punkte: spiel.punkte, zeit: Date.now(), aenderungen: rekorder.aenderungen };
+      aufnahmen = [a, ...aufnahmen].slice(0, 5); rekorder = null;
+      await schreiben(`wiederholung/${id}`, aufnahmen);
+    }
+    if (spiel && spiel.punkte > bestwert) { const alt = bestwert; bestwert = spiel.punkte; neuerBestwert = true; await schreiben(schluessel(), bestwert); if (alt > 0) konfetti(130); }
   }
   const TON: Record<Klangart, [number, number]> = { tick: [660, 0.05], treffer: [880, 0.08], boom: [110, 0.25], punkt: [1320, 0.07], verloren: [196, 0.4], stufe: [988, 0.25] };
   function klang(k: Klangart) {
     spieleTon(TON[k][0], TON[k][1]);
-    if (k === 'boom' || k === 'verloren') melde('setzen');
+    if (k === 'boom' || k === 'verloren') { melde('setzen'); ruetteln(huelle, k === 'verloren' ? 9 : 5); }
+    if (k === 'treffer' || k === 'boom') stoppBis = performance.now() + (k === 'boom' ? 70 : 35);
   }
 
   // Welt auf Leinwand: einpassen, mittig, Seitenverhältnis bleibt.
@@ -46,6 +63,7 @@
   }
   function runter(ev: PointerEvent) {
     ev.preventDefault();
+    if (phase === 'wiederholung') { wLaeuft = !wLaeuft; return; }
     if (phase === 'start' || phase === 'vorbei') { starten(); return; }
     if (phase === 'pause') { phase = 'laeuft'; return; }
     leinwand.setPointerCapture(ev.pointerId);
@@ -87,10 +105,11 @@
     let rest = 0, letzt = performance.now(), rahmen = 0, zeit = 0;
     const schleife = (t: number) => {
       const dt = Math.min(0.1, (t - letzt) / 1000); letzt = t;
-      if (spiel && phase === 'laeuft') {
+      if (spiel && phase === 'laeuft' && t >= stoppBis) {
         rest += dt; zeit += dt;
         while (rest >= DT) {
           e.tipp = tippOffen; tippOffen = false;
+          rekorder?.merke(e);
           spiel.schritt(DT, e);
           e.wisch = null; e.tipp = false;
           rest -= DT;
@@ -99,6 +118,16 @@
         for (const k of spiel.klaenge.splice(0)) klang(k);
         punkte = spiel.punkte; leben = spiel.leben; stufe = spiel.stufe;
         if (spiel.vorbei) void ende();
+      }
+      if (abspieler && phase === 'wiederholung') {
+        if (wLaeuft) {
+          rest += dt * wTempo;
+          while (rest >= DT && abspieler.schritt < abspieler.a.schritte) { abspieler.eins(wTempo !== 1); rest -= DT; }
+          for (const k of abspieler.spiel.klaenge.splice(0)) spieleTon(TON[k][0], TON[k][1]);
+          if (abspieler.schritt >= abspieler.a.schritte) { wLaeuft = false; video?.stopp(); }
+        }
+        spiel = abspieler.spiel; wSchritt = abspieler.schritt; zeit = abspieler.schritt / 120;
+        punkte = spiel.punkte; leben = spiel.leben; stufe = spiel.stufe;
       }
       const c = leinwand.getContext('2d')!;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -116,9 +145,23 @@
     return () => { cancelAnimationFrame(rahmen); ro.disconnect(); document.removeEventListener('visibilitychange', verdeckt); removeEventListener('keydown', ka); removeEventListener('keyup', kb); };
   });
   $effect(() => { if (phase === 'start') { const o = option; spiel = neu(o, 7); groesse(); } });
+
+  function ansehen(a: Aufnahme) {
+    abspieler = new Abspieler(neu, a); spiel = abspieler.spiel; groesse();
+    wGesamt = a.schritte; wSchritt = 0; wLaeuft = true; wTempo = 1; phase = 'wiederholung';
+  }
+  function springe(ziel: number) { if (!abspieler) return; abspieler.gehe(Math.max(0, Math.min(wGesamt, ziel))); wSchritt = abspieler.schritt; }
+  async function bild() { await standbild(leinwand, `fasan-${id}-${wSchritt}`); melde('tick'); }
+  function filmen() {
+    if (video) { video.stopp(); return; }
+    // Video ab der aktuellen Stelle bis zum Ende in Echtzeit aufnehmen
+    video = new VideoAufnahme(leinwand, `fasan-${id}`, () => (video = null));
+    wTempo = 1; wLaeuft = true;
+  }
+  const sek = (s: number) => `${Math.floor(s / 120 / 60)}:${String(Math.floor(s / 120) % 60).padStart(2, '0')}`;
 </script>
 
-<div class="arcade spielflaeche">
+<div class="arcade spielflaeche" bind:this={huelle}>
   <canvas bind:this={leinwand} onpointerdown={runter} onpointermove={bewegen} onpointerup={hoch} onpointercancel={hoch}
     aria-label="{titel}: Spielfläche"></canvas>
   {#if phase === 'laeuft' || phase === 'pause'}
@@ -129,7 +172,25 @@
       <button class="pause" onclick={() => (phase = phase === 'pause' ? 'laeuft' : 'pause')} aria-label={phase === 'pause' ? 'Weiter' : 'Pause'}>{phase === 'pause' ? '▶' : 'Ⅱ'}</button>
     </div>
   {/if}
-  {#if phase !== 'laeuft'}
+  {#if phase === 'wiederholung'}
+    <div class="hud"><span class="punkte">{punkte.toLocaleString('de-DE')}</span><span class="stufe">Wiederholung · {sek(wSchritt)} / {sek(wGesamt)}</span>
+      {#if video}<span class="rec">● Aufnahme</span>{/if}</div>
+    <div class="steuerung" role="toolbar" aria-label="Wiederholung steuern">
+      <input type="range" min="0" max={wGesamt} step="2" value={wSchritt} aria-label="Stelle in der Partie" oninput={(ev) => { wLaeuft = false; springe(Number((ev.currentTarget as HTMLInputElement).value)); }} />
+      <div class="knoepfe">
+        <button onclick={() => { wLaeuft = false; springe(wSchritt - 120); }} aria-label="Eine Sekunde zurück">⏪</button>
+        <button onclick={() => { wLaeuft = false; springe(wSchritt - 4); }} aria-label="Ein Bild zurück">◀︎</button>
+        <button class="haupt" onclick={() => { if (wSchritt >= wGesamt) springe(0); wLaeuft = !wLaeuft; }} aria-label={wLaeuft ? 'Anhalten' : 'Abspielen'}>{wLaeuft ? 'Ⅱ' : '▶'}</button>
+        <button onclick={() => { wLaeuft = false; springe(wSchritt + 4); }} aria-label="Ein Bild vor">▶︎</button>
+        <button onclick={() => { wLaeuft = false; springe(wSchritt + 120); }} aria-label="Eine Sekunde vor">⏩</button>
+        <button onclick={() => (wTempo = wTempo === 1 ? 2 : wTempo === 2 ? 0.25 : wTempo === 0.25 ? 0.5 : 1)} aria-label="Tempo {wTempo}fach">{wTempo}×</button>
+        <button onclick={bild} aria-label="Standbild speichern">📷</button>
+        <button onclick={filmen} aria-label={video ? 'Videoaufnahme beenden' : 'Ab hier als Video speichern'}>{video ? '■' : '🎬'}</button>
+        <button onclick={() => { wLaeuft = false; video?.stopp(); abspieler = null; phase = 'vorbei'; }} aria-label="Wiederholung schließen">✕</button>
+      </div>
+    </div>
+  {/if}
+  {#if phase !== 'laeuft' && phase !== 'wiederholung'}
     <div class="schicht" class:durchsichtig={phase === 'pause'}>
       {#if phase === 'start'}
         <h2>{titel}</h2>
@@ -141,6 +202,7 @@
         {/if}
         {#if bestwert}<p class="best">Bestwert {bestwert.toLocaleString('de-DE')}</p>{/if}
         <button class="knopf gross" onclick={starten}>Los</button>
+        {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>Letzte Partie ansehen ({aufnahmen[0]!.punkte.toLocaleString('de-DE')})</button>{/if}
       {:else if phase === 'pause'}
         <h2>Pause</h2>
         <button class="knopf gross" onclick={() => (phase = 'laeuft')}>Weiter</button>
@@ -149,6 +211,7 @@
         <p class="ergebnis">{punkte.toLocaleString('de-DE')} Punkte</p>
         <p class="best">{neuerBestwert ? 'Neuer Bestwert!' : `Bestwert ${bestwert.toLocaleString('de-DE')}`}</p>
         <button class="knopf gross" onclick={starten}>Nochmal</button>
+        {#if aufnahmen.length}<button class="knopf leise hell" onclick={() => ansehen(aufnahmen[0]!)}>Wiederholung ansehen</button>{/if}
       {/if}
     </div>
   {/if}
@@ -170,6 +233,13 @@
   .best { font-weight: 700; color: #FFD166; }
   .ergebnis { font-size: 26px; font-weight: 800; }
   .gross { min-width: 160px; min-height: 56px; font-size: 18px; }
+  .steuerung { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: rgb(7 8 12 / .72); backdrop-filter: blur(8px); }
+  .steuerung input { width: 100%; accent-color: #FFD166; }
+  .knoepfe { display: flex; justify-content: space-between; gap: 2px; }
+  .knoepfe button { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 10px; background: rgb(255 255 255 / .1); color: #fff; font-size: 16px; cursor: pointer; }
+  .knoepfe .haupt { background: #FFD166; color: #07080C; font-weight: 800; }
+  .rec { color: #FF5A6A; font-weight: 700; font-size: 14px; }
+  .hell { color: #fff; border-color: rgb(255 255 255 / .5); }
   .optionen { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
   .optionen button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid rgb(255 255 255 / .3); background: transparent; color: #fff; cursor: pointer; font: inherit; }
   .optionen button[aria-checked='true'] { background: #fff; color: #07080C; border-color: #fff; }

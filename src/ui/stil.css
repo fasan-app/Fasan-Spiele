@@ -59,7 +59,10 @@ a { color: var(--akzent); }
   transition: transform var(--dauer), opacity var(--dauer);
 }
 :root[data-stil='bauhaus'] .knopf { border-radius: 0; }
-.knopf:active { transform: scale(0.97); }
+.knopf:not(.leise) { box-shadow: 0 1px 0 rgb(255 255 255 / .25) inset, 0 2px 0 color-mix(in srgb, var(--akzent) 70%, black), 0 6px 14px color-mix(in srgb, var(--akzent) 30%, transparent); }
+.knopf:active { transform: translateY(2px) scale(0.98); box-shadow: 0 0 0 color-mix(in srgb, var(--akzent) 70%, black); }
+@media (hover: hover) { .knopf:hover { filter: brightness(1.06); } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 .knopf[disabled] { opacity: 0.45; cursor: default; }
 .knopf.leise { background: transparent; color: var(--akzent); }
 .knopf.klein { min-height: 40px; padding: 0 var(--a4); }

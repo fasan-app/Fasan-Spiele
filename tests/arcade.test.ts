@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, it, expect } from 'vitest';
 import { leereEingabe, zufall, type Arcade } from '../src/spiele/arcade/motor';
+import { Rekorder, nachrechnen, Abspieler, kurz, lang } from '../src/spiele/arcade/aufnahme';
 import { Mauerbrecher } from '../src/spiele/arcade/mauerbrecher';
 import { Paddel } from '../src/spiele/arcade/paddel';
 import { Weltraum } from '../src/spiele/arcade/weltraum';
@@ -39,6 +40,22 @@ describe('Arcade', () => {
       expect(lauf(neu, 1, 42, 4000)).toEqual(lauf(neu, 1, 42, 4000));
     });
   }
+  it('Wiederholung: Nachrechnen aus den Eingaben ergibt exakt dieselbe Partie', () => {
+    for (const [, neu] of SPIELE) for (let k = 1; k <= 20; k++) {
+      const sp = neu(k % 3, k * 13), rek = new Rekorder(), r = zufall(k), e = leereEingabe();
+      for (let i = 0; i < 6000 && !sp.vorbei; i++) {
+        if (i % 17 === 0) { e.gedrueckt = r() < 0.6; e.x = e.gedrueckt ? r() * sp.W : null; e.y = e.gedrueckt ? r() * sp.H : null; }
+        e.tipp = i % 17 === 0 && e.gedrueckt; e.wisch = r() < 0.01 ? 'l' : null;
+        rek.merke(e); sp.schritt(1 / 120, e); sp.klaenge.length = 0;
+      }
+      const a = { v: 1 as const, id: 'x', option: k % 3, samen: k * 13, schritte: rek.schritt, punkte: sp.punkte, zeit: 0, aenderungen: rek.aenderungen };
+      expect(nachrechnen(neu, a).punkte).toBe(sp.punkte);
+      const ab = new Abspieler(neu, a); ab.gehe(a.schritte); ab.gehe(a.schritte >> 1); ab.gehe(a.schritte);
+      expect(ab.spiel.punkte).toBe(sp.punkte);
+    }
+    const e = { ...leereEingabe(), x: 12.5, y: 3, gedrueckt: true, aktion: true, wisch: 'o' as const };
+    expect(lang(kurz(e))).toEqual(e);
+  });
   it('Paddel: der Computer ist schlagbar, aber nicht wehrlos', () => {
     // perfekter Spieler, der immer unter dem Ball steht
     let gewonnen = 0;

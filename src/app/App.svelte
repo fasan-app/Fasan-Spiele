@@ -6,10 +6,12 @@
   import SpielRahmen from './SpielRahmen.svelte';
   import Statistik from './Statistik.svelte';
   import { finde } from '../spiele/katalog';
+  import { flushSync } from 'svelte';
+  import { wechsel } from '../ui/effekte';
 
   let weg = $state(location.hash.slice(1) || '/');
   $effect(() => {
-    const neu = () => { weg = location.hash.slice(1) || '/'; window.scrollTo(0, 0); };
+    const neu = () => wechsel(() => { flushSync(() => { weg = location.hash.slice(1) || '/'; }); window.scrollTo(0, 0); });
     addEventListener('hashchange', neu);
     return () => removeEventListener('hashchange', neu);
   });
