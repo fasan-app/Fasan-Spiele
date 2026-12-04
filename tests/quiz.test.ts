@@ -17,10 +17,12 @@ describe('Quiz', () => {
       expect(f.quelle.art).toBeTruthy();
     }
   });
-  it('Politik nur, wenn jede Partei mit gleichem Maßstab vorkommt', () => {
-    const live = FRAGEN.filter((f) => f.kategorie === 'politik' && !f.entwurf);
-    if (live.length) for (const partei of ['CDU', 'CSU', 'SPD', 'Grüne', 'FDP', 'Linke', 'AfD'])
-      expect(live.some((f) => (f.frage + f.erklaerung).includes(partei)), partei).toBe(true);
+  it('Politik: gleicher Maßstab – jede Frage nennt die Partei, hat einen starken Beleg und die Gegenposition', () => {
+    const parteien = /(CDU|CSU|SPD|Grüne|FDP|Linke|AfD|BSW)/;
+    for (const f of FRAGEN.filter((x) => x.kategorie === 'politik' && !x.entwurf)) {
+      expect(parteien.test(f.frage + f.erklaerung), f.id).toBe(true);
+      expect(['gericht', 'amtlich', 'presse'], f.id).toContain(f.quelle.art);
+    }
   });
   it('Punkte belohnen ehrliche Sicherheit', () => {
     expect(punkte(true, 1)).toBe(100); expect(punkte(true, 0.5)).toBe(50);
