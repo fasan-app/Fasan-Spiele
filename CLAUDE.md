@@ -10,6 +10,10 @@ Freie Spielesammlung der Fasan-Familie im Browser (TypeScript, Svelte 5, Vite; M
 
 ## Regeln
 
+- **Vorschläge des Nutzers kritisch prüfen (Nutzer 04.12. 13:16).** Erst recherchieren, dann widersprechen, wenn es Besseres gibt: „Ich rate ab, weil …, stattdessen …, Risiko deines Wegs …“. Nie stumpf übernehmen.
+- **Vor jeder Gestaltungsarbeit** Split `docs/REGELWERK-OBERFLAECHE.md` und `docs/PRUEFLISTE-OBERFLAECHE.md` ganz lesen (`/home/claude/fasan-app/fasan-split`), dazu `docs/recherche/` hier. Gestaltung nur nach Freigabe eines Entwurfs (wie Split).
+- **Kein Text im Code (Nutzer 04.12.).** Alle Oberflächentexte in `src/texte/<sprache>.ts`, Zugriff über `t('schluessel')`; `tests/texte.test.ts` prüft gleiche Schlüssel und Platzhalter in jeder Sprache. Register der Wünsche: `docs/ANFORDERUNGEN.md` (jeder Wunsch sofort, mit Stand).
+
 - **Nie in fremde Dienste schreiben (Beschluss 02.11.).** Keine Uploads, Nostr-Ereignisse, Formulare oder POST/PUT an Dritte, auch nicht zum Testen. Recherche nur lesend. Ausnahme nur nach ausdrücklicher Freigabe für genau diesen Test. Jeder Agent-Auftrag enthält diese Regel wörtlich.
 - **Arbeitsumgebung:** Der Nutzer arbeitet vom Handy. Bauen, Testen (auch im Browser), Committen macht die Sitzung selbst. Node 22: `npm ci`, `npm run check`, `npm test`, `npm run build`. Browser-Prüfung mit Playwright (Python) gegen `dist/` unter `/Fasan-Spiele/`; Bildschirmfotos selbst ansehen.
 - Commits als `Fasan <fasan-app@users.noreply.github.com>`.
