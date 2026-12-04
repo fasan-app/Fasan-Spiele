@@ -80,7 +80,7 @@
       <button class="knopf klein" class:leise={groesse !== g} onclick={() => neu(g as G)}>{t(g === 'klein' ? 'bloecke.klein' : g === 'mittel' ? 'buehne.mittel' : 'bloecke.gross')}</button>
     {/each}
   </div>
-  {#if rek?.geloest}<p class="leise zahl">{rek.geloest} gelöst · beste Zeit {zeitText(rek.besteZeit ?? 0)}</p>{/if}
+  {#if rek?.geloest}<p class="leise zahl">{t('minen.rekord', rek.geloest, zeitText(rek.besteZeit ?? 0))}</p>{/if}
   <p class="leise klein">{t('minen.langesDrueckenOderRechtsklick')}</p>
 </div>
 

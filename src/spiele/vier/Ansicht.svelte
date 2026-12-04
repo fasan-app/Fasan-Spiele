@@ -299,7 +299,7 @@
     {#if gezeigt}<p class="karte hinweis" role="status"><strong>{t('vier.trainer')}</strong> {gezeigt.text}</p>{/if}
     {#if wieder !== null}
       <div class="wsteuer" role="toolbar" aria-label={t('vier.wiederholung')}>
-        <span class="leise zahl">Zug {wieder} von {wZuege.length}</span>
+        <span class="leise zahl">{t('vier.zugVon', wieder, wZuege.length)}</span>
         <input type="range" min="0" max={wZuege.length} value={wieder} aria-label={t('vier.zugWaehlen')} oninput={(e) => { wiederLaeuft = false; wieder = Number((e.currentTarget as HTMLInputElement).value); }} />
         <div class="wknoepfe">
           <button onclick={() => { wiederLaeuft = false; wieder = 0; }} aria-label={t('vier.zumAnfang')}>⏮</button>

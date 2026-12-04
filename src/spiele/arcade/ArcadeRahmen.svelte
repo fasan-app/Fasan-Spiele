@@ -167,7 +167,7 @@
     aria-label={t('arcade.flaeche', titel)}></canvas>
   {#if phase === 'laeuft' || phase === 'pause'}
     <div class="hud">
-      <span class="punkte">{punkte.toLocaleString('de-DE')}</span>
+      <span class="punkte">{format(punkte)}</span>
       {#if leben > 0}<span class="leben" aria-label="{leben} Leben">{'♥'.repeat(Math.min(leben, 6))}</span>{/if}
       <span class="stufe">{t('allg.stufe', stufe)}</span>
       <button class="pause" onclick={() => (phase = phase === 'pause' ? 'laeuft' : 'pause')} aria-label={t(phase === 'pause' ? 'allg.weiter' : 'allg.pause')}>{phase === 'pause' ? '▶' : 'Ⅱ'}</button>

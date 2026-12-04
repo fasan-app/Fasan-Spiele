@@ -97,7 +97,7 @@
 {:else if ergebnis}
   <div class="ergebnis karte">
     <p class="gross-sterne" aria-label={t('buehne.sterne', ergebnis.sterne)}>{'★'.repeat(ergebnis.sterne)}<span class="leer">{'★'.repeat(5 - ergebnis.sterne)}</span></p>
-    <p class="punktzahl">{ergebnis.punkte.toLocaleString('de-DE')} Punkte {#if ergebnis.neu}<span class="neu">{t('buehne.bestwert')}</span>{/if}</p>
+    <p class="punktzahl">{t('buehne.punktzahl', ergebnis.punkte)} {#if ergebnis.neu}<span class="neu">{t('buehne.bestwert')}</span>{/if}</p>
     <p class="leise">{lied.name} · {INSTRUMENTE.find((i) => i.id === instrument)?.name} · {t(STUFE_NAME[stufe])}</p>
     <dl>
       <div><dt>{t('buehne.treffer')}</dt><dd>{Math.round(ergebnis.quote * 100)} %</dd></div>

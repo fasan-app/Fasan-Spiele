@@ -2,7 +2,7 @@
 <!-- Fasan Spiele – Bühne, das Spiel selbst: Noten kommen auf einer Bahn mit Tiefe auf dich zu, am unteren Rand triffst du sie
      im Takt. Uhr ist die Audio-Uhr (AudioContext.currentTime), damit Bild und Ton nie auseinanderlaufen. Zeichnen auf Canvas. -->
 <script lang="ts">
-  import { t, t as tx } from '../../texte';
+  import { format, t, t as tx } from '../../texte';
   import { onMount } from 'svelte';
   import { spur, urteil, naechste, multiplikator, PUNKTE, FENSTER, BAHNEN, type Lied, type Instrument, type Stufe, type Urteil, type Note, type Ergebnis } from './noten';
   import { Klang, vorbereiten } from './klang';
@@ -306,8 +306,8 @@
   <canvas bind:this={leinwand} onpointerdown={zeigerRunter} onpointerup={zeigerHoch} onpointercancel={zeigerHoch}
     aria-label={t('buehne.spielflaecheTippeDieBahnen')}></canvas>
   <div class="oben" aria-live="off">
-    <span class="punkte">{punkte.toLocaleString('de-DE')}</span>
-    <span class="serie" class:hoch={serie >= 10}>{serie > 1 ? `${serie}er Serie · ${multiplikator(serie)}×` : ''}</span>
+    <span class="punkte">{format(punkte)}</span>
+    <span class="serie" class:hoch={serie >= 10}>{serie > 1 ? t('buehne.serie', serie, multiplikator(serie)) : ''}</span>
     <button class="pause" onclick={pause} aria-label={t(pausiert ? 'allg.weiter' : 'allg.pause')}>{pausiert ? '▶' : 'Ⅱ'}</button>
   </div>
   {#if pausiert}<div class="pausiert"><p>{t('arcade.pause')}</p><button class="knopf" onclick={pause}>{t('allg.weiter')}</button></div>{/if}

@@ -49,6 +49,9 @@ describe('Texte', () => {
       for (const m of ohneStil.matchAll(/'([A-ZÄÖÜ][a-zäöüß]+(?:[ ,!?…][^'{}<>=.]*)?)'/g)) if (!/^(Enter|Escape|Backspace|Tab|Space|Arrow\w+)$/.test(m[1]!)) funde.push(`${p}: '${m[1]}'`);
       const vorlage = ohneStil.slice(ohneStil.lastIndexOf('</script>') + 1);
       for (const m of vorlage.matchAll(/>([^<>{}]*[a-zäöüß]{3,}[^<>{}]*)</g)) if (!/&&|\|\|/.test(m[1]!)) funde.push(`${p}: >${m[1]!.trim()}<`);
+      for (const m of vorlage.matchAll(/>([^<>{}"'=]*[a-zäöüß]{3,}[^<>{}"'=]*)\{/g)) if (!/&&|\|\||[()$&]/.test(m[1]!)) funde.push(`${p}: >${m[1]!.trim()}{`);
+      // Text zwischen zwei Ausdrücken oder nach einem Block, z. B. {#if n}· {n} daneben{/if} (Attribute ausgenommen)
+      for (const m of vorlage.matchAll(/\}([^<>{}"'=]*[a-zäöüß]{3,}[^<>{}"'=]*)(?=[{<])/g)) if (!/&&|\|\||=>|[()$&]|\dpx/.test(m[1]!)) funde.push(`${p}: }${m[1]!.trim()}{`);
     };
     lauf('src');
     expect(funde).toEqual([]);
