@@ -25,7 +25,8 @@ export const SPRACHEN: Sprache[] = [
   // Pseudosprache nur für Tests: Texte 40 % länger mit Akzenten, zeigt, wo das Layout zerfallen würde.
   { code: 'qps', name: 'Pseudo', texte: pseudo, eins: einsBeiEins, fertig: false },
 ];
-export const sprache = $state({ code: 'de' });
+/** Aktive Sprache. Wird einmal beim Start gesetzt (Einstellungen); ein Wechsel lädt die App neu, darum ohne Svelte-Zustand. So laufen die Texte auch in Node (Tests, Ende-zu-Ende-Prüfung). */
+export const sprache = { code: 'de' };
 const finde = (code: string) => SPRACHEN.find((s) => s.code === code) ?? SPRACHEN[0]!;
 
 export function t(k: Schluessel, ...a: (string | number)[]): string {

@@ -16,6 +16,7 @@ Freie Spielesammlung der Fasan-Familie im Browser (TypeScript, Svelte 5, Vite; M
 
 - **Nie in fremde Dienste schreiben (Beschluss 02.11.).** Keine Uploads, Nostr-Ereignisse, Formulare oder POST/PUT an Dritte, auch nicht zum Testen. Recherche nur lesend. Ausnahme nur nach ausdrücklicher Freigabe für genau diesen Test. Jeder Agent-Auftrag enthält diese Regel wörtlich.
 - **Arbeitsumgebung:** Der Nutzer arbeitet vom Handy. Bauen, Testen (auch im Browser), Committen macht die Sitzung selbst. Node 22: `npm ci`, `npm run check`, `npm test`, `npm run build`. Browser-Prüfung mit Playwright (Python) gegen `dist/` unter `/Fasan-Spiele/`; Bildschirmfotos selbst ansehen.
+- **Vor jedem Push `npm run e2e` (Lehre 04.12.):** Die CI veröffentlicht nur bei grüner Bedien-Prüfung. Drei Pushes am 04.12. liefen nicht live (Sprachzustand als Svelte-Rune brach den Import in Playwright; Knöpfe unter 40 px). Danach Live-Stand prüfen: `curl -s https://fasan-app.github.io/Fasan-Spiele/ | grep -o 'index-[^.]*\.js'`, im Skript steht `0.4.0 · <commit>`.
 - Commits als `Fasan <fasan-app@users.noreply.github.com>`.
 - Nur erfundene Daten in Tests und auf Bildschirmfotos.
 - Jede Änderung im Browser ansehen (Bildschirmfotos selbst prüfen). Leistung auf Android und iOS messen; ohne iPhone gilt iOS als ungeprüft (Beschluss 03.12.).

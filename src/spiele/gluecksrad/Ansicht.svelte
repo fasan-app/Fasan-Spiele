@@ -282,7 +282,7 @@
   .zeile.aus { opacity: .45; }
   .beschr { font-weight: 700; font-size: 14px; color: var(--leise); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { min-height: 44px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; font-weight: 600; }
+  .chip { min-height: var(--ziel); min-width: var(--ziel); padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; font-weight: 600; }
   .chip[aria-checked='true'] { background: var(--text); color: var(--grund); border-color: var(--text); }
   .chip[disabled] { cursor: default; }
   .gross { min-height: 56px; font-size: 18px; margin-top: var(--a2); }
