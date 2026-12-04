@@ -1,75 +1,143 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-<!-- Fasan Spiele – Schlange. Steuerung: Wischen, Pfeiltasten/WASD oder Steuerkreuz. Pausiert, wenn der Tab im Hintergrund ist.
-     Gezeichnet auf Canvas, nur bei Änderungen. -->
+<!-- Fasan Spiele – Schlange. Die Spiellogik läuft im Takt, die Darstellung gleitet dazwischen (jedes Bild wird zwischen altem und
+     neuem Stand gemischt), darum bewegt sich die Schlange flüssig statt Feld für Feld zu springen. Wischen wirkt sofort beim Wischen
+     (nicht erst beim Loslassen), mehrere Richtungen hintereinander werden gemerkt. Pfeile/WASD, Steuerkreuz auf Touch-Geräten.
+     Pausiert im Hintergrund. Einstellungen: Tempo, offener Rand, Größe. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { bytesToHex } from '@noble/hashes/utils.js';
   import { zufallsBytes } from '../../kern/zufall';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
+  import { einst } from '../../app/einstellungen.svelte';
   import { schritt, start, takt, type Richtung, type Schlange } from './regeln';
 
-  let s: Schlange = $state(start(bytesToHex(zufallsBytes(16))));
+  type Wahl = { tempo: number; durch: boolean; groesse: number };
+  let wahl: Wahl = $state({ tempo: 1, durch: false, groesse: 17 });
+  const neu = () => start(bytesToHex(zufallsBytes(16)), wahl.groesse, wahl.groesse, wahl.durch, wahl.tempo);
+  let s: Schlange = $state(neu());
+  let vorher: [number, number][] = [], letzterTakt = 0; // Stand vor dem letzten Takt (für das Gleiten)
   let laeuft = $state(false), beste = $state(0), canvas: HTMLCanvasElement | undefined = $state();
-  const wunsch: Richtung[] = [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  void lesen<number>('rekord/schlange').then((b) => (beste = b ?? 0));
+  const schlange: Richtung[] = [];
+  let bild = 0, zeitgeber: ReturnType<typeof setTimeout> | undefined;
+  const rekordSchluessel = $derived(`rekord/schlange-${wahl.tempo}-${wahl.durch ? 'offen' : 'wand'}`);
+  void lesen<Wahl>('schlange/wahl').then((w) => { if (w) { wahl = w; s = neu(); vorher = s.koerper; zeichne(0); } void ladeBeste(); });
+  async function ladeBeste() { beste = (await lesen<number>(rekordSchluessel)) ?? 0; }
 
   function tick() {
     const alt = s.punkte;
-    s = schritt(s, wunsch.shift());
-    zeichne();
+    vorher = s.koerper;
+    s = schritt(s, schlange.shift());
+    letzterTakt = performance.now();
     if (s.punkte > alt) melde('tick');
     if (s.ende) {
-      laeuft = false; melde('falsch');
-      if (s.punkte > beste) { beste = s.punkte; void schreiben('rekord/schlange', beste); }
+      laeuft = false; melde('falsch'); cancelAnimationFrame(bild); zeichne(1);
+      if (s.punkte > beste) { beste = s.punkte; void schreiben(rekordSchluessel, beste); }
       return;
     }
-    timer = setTimeout(tick, takt(s));
+    zeitgeber = setTimeout(tick, takt(s));
   }
-  function los() { if (s.ende) s = start(bytesToHex(zufallsBytes(16))); laeuft = true; wunsch.length = 0; clearTimeout(timer); timer = setTimeout(tick, takt(s)); }
-  function pause() { laeuft = false; clearTimeout(timer); }
-  function richtung(r: Richtung) { if (!laeuft && !s.ende) los(); if (wunsch.length < 3) wunsch.push(r); }
-  onDestroy(() => clearTimeout(timer));
+  function los() {
+    if (s.ende) { s = neu(); vorher = s.koerper; }
+    laeuft = true; schlange.length = 0; letzterTakt = performance.now();
+    clearTimeout(zeitgeber); zeitgeber = setTimeout(tick, takt(s));
+    cancelAnimationFrame(bild); bild = requestAnimationFrame(schleife);
+  }
+  function pause() { laeuft = false; clearTimeout(zeitgeber); cancelAnimationFrame(bild); }
+  function richtung(r: Richtung) {
+    if (!laeuft && !s.ende) los();
+    const letzte = schlange[schlange.length - 1] ?? s.richtung;
+    if (r === letzte || (r + 2) % 4 === letzte || schlange.length >= 2) return;
+    schlange.push(r);
+  }
   const sichtbar = () => { if (document.hidden) pause(); };
   document.addEventListener('visibilitychange', sichtbar);
-  onDestroy(() => document.removeEventListener('visibilitychange', sichtbar));
+  onDestroy(() => { pause(); document.removeEventListener('visibilitychange', sichtbar); });
 
-  function zeichne() {
+  function schleife(t: number) { zeichne(Math.min(1, (t - letzterTakt) / takt(s))); if (laeuft) bild = requestAnimationFrame(schleife); }
+
+  function zeichne(p: number) {
     if (!canvas) return;
+    if (einst.weniger) p = 1;
     const dpr = devicePixelRatio || 1, w = canvas.clientWidth;
+    if (!w) return;
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(w * dpr); }
-    const c = canvas.getContext('2d')!, z = (w * dpr) / s.b;
-    const css = getComputedStyle(canvas);
+    const c = canvas.getContext('2d')!, z = canvas.width / s.b, css = getComputedStyle(canvas);
     c.fillStyle = css.getPropertyValue('--flaeche2'); c.fillRect(0, 0, canvas.width, canvas.height);
-    c.fillStyle = '#D55E00'; c.beginPath(); c.arc((s.apfel[0] + 0.5) * z, (s.apfel[1] + 0.5) * z, z * 0.38, 0, 7); c.fill();
-    const akz = css.getPropertyValue('--akzent');
-    s.koerper.forEach(([x, y], i) => {
-      c.fillStyle = i === 0 ? css.getPropertyValue('--text') : akz;
-      c.beginPath(); c.roundRect(x * z + 1, y * z + 1, z - 2, z - 2, z * 0.3); c.fill();
+    // feines Raster
+    c.fillStyle = css.getPropertyValue('--linie');
+    for (let x = 0; x < s.b; x++) for (let y = 0; y < s.h; y++) if ((x + y) % 2) c.fillRect(x * z, y * z, z, z);
+    // Apfel mit leichtem Puls
+    const puls = 0.36 + 0.03 * Math.sin(performance.now() / 180);
+    c.fillStyle = '#D55E00'; c.beginPath(); c.arc((s.apfel[0] + 0.5) * z, (s.apfel[1] + 0.5) * z, z * puls, 0, 7); c.fill();
+    // Körper: Punkte zwischen altem und neuem Stand mischen (bei offenem Rand keine Linie quer übers Feld)
+    const pkt = s.koerper.map(([x, y], i) => {
+      const [ax, ay] = vorher[i] ?? vorher[vorher.length - 1] ?? [x, y];
+      const sprung = Math.abs(ax - x) > 1 || Math.abs(ay - y) > 1;
+      return sprung ? [x, y] : [ax + (x - ax) * p, ay + (y - ay) * p];
     });
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = css.getPropertyValue('--akzent'); c.lineWidth = z * 0.72;
+    c.beginPath();
+    pkt.forEach(([x, y], i) => {
+      const X = (x! + 0.5) * z, Y = (y! + 0.5) * z, prev = pkt[i - 1];
+      if (i === 0 || (prev && (Math.abs(prev[0]! - x!) > 1.5 || Math.abs(prev[1]! - y!) > 1.5))) c.moveTo(X, Y); else c.lineTo(X, Y);
+    });
+    c.stroke();
+    // Kopf mit Augen in Blickrichtung
+    const [hx, hy] = pkt[0]!, X = (hx! + 0.5) * z, Y = (hy! + 0.5) * z;
+    c.fillStyle = css.getPropertyValue('--text'); c.beginPath(); c.arc(X, Y, z * 0.42, 0, 7); c.fill();
+    const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][s.richtung]!;
+    c.fillStyle = css.getPropertyValue('--grund');
+    for (const sgn of [-1, 1]) { c.beginPath(); c.arc(X + dx! * z * 0.16 + dy! * sgn * z * 0.17, Y + dy! * z * 0.16 + dx! * sgn * z * 0.17, z * 0.09, 0, 7); c.fill(); }
   }
-  $effect(() => { void canvas; zeichne(); });
+  $effect(() => { void canvas; zeichne(1); });
+
   const TASTEN: Record<string, Richtung> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
-  let x0 = 0, y0 = 0;
+  let x0 = 0, y0 = 0, aktiv = false;
+  function wischen(e: PointerEvent) {
+    if (!aktiv) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    richtung(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+    x0 = e.clientX; y0 = e.clientY; // weiterwischen in derselben Geste geht
+  }
+  async function setze(t: Partial<Wahl>) { pause(); wahl = { ...wahl, ...t }; s = neu(); vorher = s.koerper; zeichne(1); await schreiben('schlange/wahl', wahl); await ladeBeste(); }
 </script>
 
 <svelte:window onkeydown={(e) => { const r = TASTEN[e.key]; if (r !== undefined) { e.preventDefault(); richtung(r); } else if (e.key === ' ') { e.preventDefault(); if (laeuft) pause(); else los(); } }}
-  onresize={zeichne} />
+  onresize={() => zeichne(1)} />
 <div class="spiel">
   <div class="kopf zahl"><span>Äpfel <strong>{s.punkte}</strong></span><span class="leise">Bestes {beste}</span></div>
   <div class="buehne">
     <canvas bind:this={canvas} class="feld" aria-label="Spielfeld der Schlange"
-      onpointerdown={(e) => { x0 = e.clientX; y0 = e.clientY; }}
-      onpointerup={(e) => { const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) { if (!laeuft) los(); return; }
-        richtung(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); }}></canvas>
+      onpointerdown={(e) => { aktiv = true; x0 = e.clientX; y0 = e.clientY; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }}
+      onpointermove={wischen}
+      onpointerup={() => { aktiv = false; if (!laeuft) los(); }}
+      onpointercancel={() => (aktiv = false)}></canvas>
     {#if !laeuft}
-      <div class="decke"><p>{s.ende ? `Vorbei – ${s.punkte} Äpfel` : s.punkte ? 'Pause' : 'Wischen oder tippen zum Starten'}</p><button class="knopf" onclick={los}>{s.ende ? 'Noch einmal' : 'Los'}</button></div>
+      <div class="decke">
+        <p>{s.ende ? `Vorbei – ${s.punkte} Äpfel` : s.punkte ? 'Pause' : 'Wischen, Pfeiltaste oder Los'}</p>
+        <button class="knopf" onclick={los}>{s.ende ? 'Noch einmal' : 'Los'}</button>
+        {#if !s.punkte || s.ende}
+          <div class="wahl" role="radiogroup" aria-label="Tempo">
+            {#each ['Gemütlich', 'Normal', 'Flott'] as t, i (t)}<button role="radio" aria-checked={wahl.tempo === i} class="chip" onclick={() => setze({ tempo: i })}>{t}</button>{/each}
+          </div>
+          <div class="wahl" role="radiogroup" aria-label="Rand">
+            <button role="radio" aria-checked={!wahl.durch} class="chip" onclick={() => setze({ durch: false })}>Wand</button>
+            <button role="radio" aria-checked={wahl.durch} class="chip" onclick={() => setze({ durch: true })}>Offener Rand</button>
+          </div>
+          <div class="wahl" role="radiogroup" aria-label="Größe">
+            {#each [[13, 'Klein'], [17, 'Mittel'], [23, 'Groß']] as [g, t] (g)}<button role="radio" aria-checked={wahl.groesse === g} class="chip" onclick={() => setze({ groesse: g as number })}>{t}</button>{/each}
+          </div>
+        {/if}
+      </div>
     {/if}
   </div>
   <div class="kreuz" aria-label="Steuerkreuz">
     <button class="t hoch" aria-label="Hoch" onpointerdown={() => richtung(0)}>▲</button>
     <button class="t links" aria-label="Links" onpointerdown={() => richtung(3)}>◀</button>
+    <button class="t pause" aria-label={laeuft ? 'Pause' : 'Los'} onpointerdown={() => (laeuft ? pause() : los())}>{laeuft ? 'Ⅱ' : '▶'}</button>
     <button class="t rechts" aria-label="Rechts" onpointerdown={() => richtung(1)}>▶</button>
     <button class="t runter" aria-label="Runter" onpointerdown={() => richtung(2)}>▼</button>
   </div>
@@ -78,13 +146,16 @@
 <style>
   .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); }
   .kopf { display: flex; gap: var(--a5); font-size: 18px; }
-  .buehne { position: relative; width: min(100%, 460px, calc(100dvh - 330px)); aspect-ratio: 1; }
+  .buehne { position: relative; width: min(100%, 480px, calc(100dvh - 360px)); min-width: 240px; aspect-ratio: 1; }
   .feld { width: 100%; height: 100%; border-radius: var(--r2); touch-action: none; display: block; }
-  .decke { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--a3);
-    background: color-mix(in srgb, var(--grund) 70%, transparent); border-radius: var(--r2); }
-  .decke p { margin: 0; font-weight: 700; font-size: 18px; }
-  .kreuz { display: grid; grid-template-areas: '. h .' 'l . r' '. u .'; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 48px); gap: 4px; }
-  .t { border: none; border-radius: var(--r1); background: var(--flaeche); font-size: 18px; cursor: pointer; touch-action: manipulation; }
-  .hoch { grid-area: h; } .links { grid-area: l; } .rechts { grid-area: r; } .runter { grid-area: u; }
+  .decke { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--a2);
+    background: color-mix(in srgb, var(--grund) 78%, transparent); border-radius: var(--r2); padding: var(--a3); }
+  .decke p { margin: 0; font-weight: 700; font-size: 18px; text-align: center; }
+  .wahl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
+  .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
+  .kreuz { display: grid; grid-template-areas: '. h .' 'l p r' '. u .'; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 56px); gap: 6px; }
+  .t { border: none; border-radius: var(--r2); background: var(--flaeche); font-size: 20px; cursor: pointer; touch-action: manipulation; }
+  .hoch { grid-area: h; } .links { grid-area: l; } .rechts { grid-area: r; } .runter { grid-area: u; } .pause { grid-area: p; background: var(--flaeche2); }
   @media (pointer: fine) { .kreuz { display: none; } }
 </style>

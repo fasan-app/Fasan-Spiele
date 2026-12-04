@@ -124,7 +124,9 @@ describe('Schlange, Fluten, Blöcke, Wörter', () => {
       s = BL.tippe(s, x, y) ?? s;
     }
     expect(BL.vorbei(s) || BL.rest(s) < vorher).toBe(true);
-    expect(BL.tippe({ b: 2, h: 2, spalten: [[0, 1], [1, 0]], punkte: 0 }, 0, 0)).toBeNull();
+    expect(BL.tippe({ b: 2, h: 2, farben: 2, zuege: 0, spalten: [[{ f: 0, id: 0 }, { f: 1, id: 1 }], [{ f: 1, id: 2 }, { f: 0, id: 3 }]], punkte: 0 }, 0, 0)).toBeNull();
+    const ids = s.spalten.flat().map((b) => b.id);
+    expect(new Set(ids).size).toBe(ids.length); // Kennungen bleiben eindeutig
   });
   it('Wörter: nur Großbuchstaben A–Z, mind. 3 Zeichen, keine Doppelten', () => {
     expect(WOERTER.every((w) => /^[A-ZÄÖÜ]{3,}$/.test(w))).toBe(true);

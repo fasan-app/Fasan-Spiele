@@ -35,15 +35,24 @@
     s = s.offen[i] ? akkord(s, i, st) : aufdecken(s, i, st);
     void nachher(alt);
   }
-  function fahne(i: number) { const n = markieren(s, i); if (n !== s) { s = n; melde('setzen'); } }
+  function fahne(i: number) { const n = markieren(s, i); if (n !== s) { s = n; melde(n.markiert[i] ? 'setzen' : 'tick'); } }
 
-  let halte: ReturnType<typeof setTimeout> | undefined, gehalten = false;
+  // Langes Drücken setzt/entfernt die Fahne genau einmal. Android löst beim langen Drücken zusätzlich „contextmenu“ aus – das
+  // würde die Fahne sofort wieder umschalten (Fehler vom 04.12.). Darum zählt „contextmenu“ nur als Rechtsklick der Maus.
+  let halte: ReturnType<typeof setTimeout> | undefined, gehalten = false, zeiger = 'mouse';
   const runter = (i: number, e: PointerEvent) => {
+    zeiger = e.pointerType;
     if (e.button === 2) return;
     gehalten = false;
     halte = setTimeout(() => { gehalten = true; fahne(i); }, 420);
   };
   const hoch = (i: number) => { clearTimeout(halte); if (!gehalten) tippe(i); };
+  const kontext = (i: number, e: Event) => {
+    e.preventDefault();
+    if (zeiger !== 'mouse' || gehalten) return;
+    clearTimeout(halte);
+    fahne(i);
+  };
   const fahnen = $derived(s.markiert.filter(Boolean).length);
   const FARBE = ['', '#0072B2', '#009E73', '#D55E00', '#1D4E89', '#8E44AD', '#00838F', 'var(--text)', 'var(--leise)'];
 </script>
@@ -58,7 +67,7 @@
       {@const z = offen && !s.mine[i] ? zahl(s, i) : 0}
       <button class="feld" class:offen class:mine={offen && s.mine[i]} aria-label={offen ? (s.mine[i] ? 'Mine' : z ? String(z) : 'leer') : s.markiert[i] ? 'Fahne' : 'verdeckt'}
         style:color={FARBE[z]} onpointerdown={(e) => runter(i, e)} onpointerup={() => hoch(i)} onpointerleave={() => clearTimeout(halte)}
-        oncontextmenu={(e) => { e.preventDefault(); fahne(i); }}
+        oncontextmenu={(e) => kontext(i, e)}
         onkeydown={(e) => { if (e.key === 'f' || e.key === 'F') fahne(i); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe(i); } }}>
         {offen ? (s.mine[i] ? '●' : z || '') : s.markiert[i] ? '⚑' : ''}
       </button>

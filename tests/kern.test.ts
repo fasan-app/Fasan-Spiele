@@ -162,3 +162,21 @@ describe('Vier: Stufe 5 bleibt in der Zeit', () => {
     expect(performance.now() - t).toBeLessThan(1300);
   });
 });
+
+import { bedenkzeit, fallDauer, fallWeg, hoehe } from '../src/spiele/vier/bewegung';
+describe('Vier: Bewegung und Bedenkzeit', () => {
+  it('Fallen beginnt oben, endet genau im Ziel, Rückprall klein', () => {
+    for (const r of [0, 3, 5]) {
+      expect(fallWeg(0, r)).toBeCloseTo(-hoehe(r));
+      expect(fallWeg(1, r)).toBeCloseTo(0);
+      const max = Math.max(...Array.from({ length: 101 }, (_, i) => -fallWeg(0.66 + i * 0.0034, r)));
+      expect(max).toBeLessThanOrEqual(22.01);
+    }
+    expect(fallDauer(0)).toBeGreaterThan(fallDauer(5)); // tiefer = länger
+  });
+  it('Bedenkzeit menschlich: nie unter 350 ms, kurz bei Zwangszug', () => {
+    expect(bedenkzeit(1, 10, 0)).toBe(350);
+    expect(bedenkzeit(7, 10, 1)).toBeGreaterThan(1500);
+    expect(bedenkzeit(7, 0, 0)).toBe(450);
+  });
+});

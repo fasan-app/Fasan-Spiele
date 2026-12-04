@@ -2,11 +2,11 @@
 <!-- Fasan Spiele – N-Back (2 zurück): Buchstaben erscheinen nacheinander. Tippe „Gleich“, wenn der aktuelle Buchstabe derselbe ist wie
      zwei davor. 22 Buchstaben, etwa ein Drittel Treffer. Wert = Anteil richtiger Entscheidungen in Prozent. -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { Strom } from '../../kern/zufall';
   import { melde } from '../../ui/rueckmeldung';
-  let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
-  const N = 2, LAENGE = 22, BUCH = 'BCDFGHKLMNPRST';
+  let { fertig, n = 2 }: { fertig: (w: number | null | undefined) => void; n?: number } = $props();
+  const N = untrack(() => n), LAENGE = 22, BUCH = 'BCDFGHKLMNPRST';
   const st = Strom.frisch();
   const folge: string[] = [];
   for (let i = 0; i < LAENGE; i++) {
@@ -35,7 +35,7 @@
 <div class="feld">
   <p class="leise">{i < 0 ? 'Gleich geht es los' : `${Math.min(i + 1, LAENGE)} / ${LAENGE}`}</p>
   <div class="buchstabe {rueck}" aria-live="assertive">{zeigen ? folge[i] : ''}</div>
-  <button class="knopf gross" disabled={i < N} onpointerdown={gleich}>Gleich wie vor 2</button>
+  <button class="knopf gross" disabled={i < N} onpointerdown={gleich}>Gleich wie vor {N}</button>
 </div>
 
 <style>

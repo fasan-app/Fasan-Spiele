@@ -4,7 +4,8 @@
      Spalten und Tastatur (Pfeile, Eingabe) gehen alle. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { bounceOut } from 'svelte/easing';
+  import { fallDauer, fallWeg, bedenkzeit } from './bewegung';
+  import { Strom } from '../../kern/zufall';
   import { Zugkette, type Kopf } from '../../kern/zugkette';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
@@ -24,14 +25,28 @@
   let wackeln = $state(-1);
   let bilanz: Record<string, [number, number, number]> = $state({});
   let letzteStufe = $state(2);
+  let beginn = $state<'ich' | 'computer' | 'zufall'>('ich');
 
   const worker = new Worker(new URL('./ki.worker.ts', import.meta.url), { type: 'module' });
   let anfrage = 0;
+  // Der Computer zieht nie sofort: Er wartet, bis der Stein des Menschen gelandet ist, und „überlegt“ dann eine menschlich
+  // wirkende, zufällig schwankende Zeit (kürzer bei erzwungenen Zügen, länger im Mittelspiel). Rechnet er länger, wartet er nicht
+  // zusätzlich. Danach gleitet sein Stein über die Spalte und fällt. Er sieht dabei nur das Brett (keine Tricks).
+  const strom = Strom.frisch();
+  let computerSpalte = $state<number | null>(null);
+  let wartet: ReturnType<typeof setTimeout>[] = [];
+  let anfrageZeit = 0, mindest = 0;
   worker.onmessage = (e: MessageEvent<{ id: number; zug: number }>) => {
     if (e.data.id !== anfrage || !kette) return;
-    denkt = false;
-    ziehen(e.data.zug, true);
+    const id = e.data.id, zug = e.data.zug;
+    const rest = Math.max(0, mindest - (performance.now() - anfrageZeit));
+    wartet.push(setTimeout(() => {
+      if (id !== anfrage) return;
+      computerSpalte = zug; // Stein gleitet über die Spalte
+      wartet.push(setTimeout(() => { if (id !== anfrage) return; denkt = false; computerSpalte = null; ziehen(zug, true); }, 260));
+    }, rest));
   };
+  onDestroy(() => wartet.forEach(clearTimeout));
   onDestroy(() => worker.terminate());
 
   const ids = (m: Modus) => (m.art === 'computer' ? (m.du === 0 ? ['du', 'computer'] : ['computer', 'du']) : ['rot', 'blau']);
@@ -68,6 +83,11 @@
   function computerDran() {
     if (!kette || !modus || modus.art !== 'computer' || kette.amZug !== 'computer') return;
     denkt = true;
+    const z = kette.zustand, letzte = kette.alle[kette.laenge - 1];
+    const gelandet = letzte ? fallDauer(oberste(z, letzte.zug)) : 0;
+    mindest = gelandet + bedenkzeit(vierRegeln.zuege(z).length, z.zuege, strom.bruch());
+    anfrageZeit = performance.now();
+    computerSpalte = null;
     worker.postMessage({ zustand: $state.snapshot(kette.zustand), stufe: modus.stufe, id: ++anfrage });
   }
 
@@ -78,7 +98,8 @@
     const r = kette.anhaengen(kette.naechstes(wer, spalte));
     if (!r.ok) { melde('falsch'); wackeln = spalte; setTimeout(() => (wackeln = -1), 300); return; }
     zustand = kette.zustand;
-    melde('setzen');
+    const reihe = oberste(zustand, spalte);
+    wartet.push(setTimeout(() => melde('setzen'), weniger() ? 0 : fallDauer(reihe))); // Ton beim Aufprall, nicht beim Loslassen
     void sichern();
     const e = vierRegeln.ende(zustand);
     if (e) { void abschliessen(e.sieger); return; }
@@ -113,10 +134,13 @@
     return w === 'du' ? 'Du bist dran.' : w === 'rot' ? 'Spieler 1 ist dran.' : 'Spieler 2 ist dran.';
   });
 
+  /// Reihe des zuletzt in diese Spalte gefallenen Steins
+  const oberste = (z: VierZustand, c: number) => { const i = z.felder[c]!.indexOf(-1); return (i < 0 ? REIHEN : i) - 1; };
+  const weniger = () => einst.weniger || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /// Fallen wie mit Schwerkraft (schneller werdend), kurzer gedämpfter Rückprall, Stillstand. Weg in Brett-Einheiten.
   function fall(_n: Element, { reihe }: { reihe: number }) {
-    const weg = (REIHEN - reihe) * 100;
-    const dauer = einst.weniger || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260 + (REIHEN - reihe) * 40;
-    return { duration: dauer, easing: bounceOut, css: (t: number) => `transform: translateY(${(t - 1) * weg}px)` };
+    const d = fallDauer(reihe), gesamt = d * 1.55;
+    return { duration: weniger() ? 0 : gesamt, css: (t: number) => `transform: translateY(${fallWeg(t, reihe)}px)` };
   }
   const tasten = (e: KeyboardEvent) => {
     if (e.key === 'ArrowLeft') { zeiger = (zeiger + SPALTEN - 1) % SPALTEN; e.preventDefault(); }
@@ -138,10 +162,16 @@
       <div class="stufen" role="group" aria-label="Stufe wählen">
         {#each [1, 2, 3, 4, 5] as s (s)}
           {@const b = bilanz[String(s)]}
-          <button class="stufe" class:vorschlag={s === letzteStufe} onclick={() => neu({ art: 'computer', stufe: s, du: Math.random() < 0.5 ? 0 : 1 })}>
+          <button class="stufe" class:vorschlag={s === letzteStufe} onclick={() => neu({ art: 'computer', stufe: s, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (Math.random() < 0.5 ? 0 : 1) })}>
             <strong>{s}</strong><span>{STUFEN[s]}</span>
             {#if b}<small class="leise zahl">{b[0]}:{b[2]}{b[1] ? ` · ${b[1]} remis` : ''}</small>{/if}
           </button>
+        {/each}
+      </div>
+      <div class="beginn" role="radiogroup" aria-label="Wer beginnt">
+        <span class="leise">Wer beginnt?</span>
+        {#each [['ich', 'Ich'], ['computer', 'Computer'], ['zufall', 'Zufall']] as [b, t] (b)}
+          <button role="radio" aria-checked={beginn === b} class="chip" onclick={() => (beginn = b as typeof beginn)}>{t}</button>
         {/each}
       </div>
       <p class="leise klein">Der Computer sieht nur das Brett und spielt nie mit versteckten Vorteilen.</p>
@@ -162,8 +192,11 @@
       onpointermove={(e) => { if (e.pointerType === 'mouse') schweben = spalteAus(e); }}
       onpointerleave={() => (schweben = null)}
       onpointerup={(e) => { const c = spalteAus(e); zeiger = c; ziehen(c); }}>
-      {#if !ende && !denkt && (schweben !== null)}
+      {#if !ende && !denkt && schweben !== null}
         <circle cx={schweben * 100 + 50} cy="36" r="30" fill={farbe(zustand.amZug)} opacity="0.5" />
+      {/if}
+      {#if denkt && computerSpalte !== null}
+        <circle class="gleiten" style:transform="translateX({computerSpalte * 100}px)" cx="50" cy="36" r="30" fill={farbe(zustand.amZug)} />
       {/if}
       <g transform="translate(0 40)">
         <defs>
@@ -205,6 +238,9 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
   .stufe strong { font-size: 22px; }
   .stufe.vorschlag { border-color: var(--akzent); }
+  .beginn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--a3); }
+  .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); cursor: pointer; font-size: 14px; }
+  .chip[aria-checked='true'] { border-color: var(--akzent); font-weight: 700; }
   .klein { font-size: 14px; margin: var(--a3) 0 0; }
   .spiel { display: flex; flex-direction: column; align-items: center; gap: var(--a3); flex: 1; }
   .status { font-size: 18px; font-weight: 600; margin: 0; min-height: 28px; display: flex; align-items: center; gap: var(--a2); }
@@ -213,6 +249,7 @@
   .brett:focus-visible .zeiger { stroke-width: 6; }
   .zeiger { opacity: 0; }
   .brett:focus-visible .zeiger { opacity: 1; }
+  .gleiten { transition: transform 240ms cubic-bezier(.3,.7,.3,1); }
   .wackeln { animation: wackeln 0.3s; }
   @keyframes wackeln { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   .leiste { display: flex; flex-wrap: wrap; gap: var(--a2); align-items: center; justify-content: center; }

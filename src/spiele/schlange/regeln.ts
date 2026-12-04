@@ -6,7 +6,7 @@ import { summe } from '../../kern/hash';
 
 export type Richtung = 0 | 1 | 2 | 3; // hoch, rechts, runter, links
 export const SCHRITT: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-export interface Schlange { b: number; h: number; koerper: [number, number][]; richtung: Richtung; apfel: [number, number]; punkte: number; ende: boolean; samen: string; n: number }
+export interface Schlange { b: number; h: number; durch: boolean; tempo: number; koerper: [number, number][]; richtung: Richtung; apfel: [number, number]; punkte: number; ende: boolean; samen: string; n: number }
 
 function apfel(s: Schlange): Schlange {
   const belegt = new Set(s.koerper.map(([x, y]) => y * s.b + x));
@@ -16,9 +16,10 @@ function apfel(s: Schlange): Schlange {
   return { ...s, apfel: [i % s.b, Math.floor(i / s.b)], n: s.n + 1 };
 }
 
-export function start(samen: string, b = 17, h = 17): Schlange {
+/// durch: Rand ist offen (rechts raus, links rein). tempo: 0 gemütlich, 1 normal, 2 flott.
+export function start(samen: string, b = 17, h = 17, durch = false, tempo = 1): Schlange {
   const m = Math.floor(h / 2);
-  return apfel({ b, h, koerper: [[4, m], [3, m], [2, m]], richtung: 1, apfel: [0, 0], punkte: 0, ende: false, samen, n: 0 });
+  return apfel({ b, h, durch, tempo, koerper: [[4, m], [3, m], [2, m]], richtung: 1, apfel: [0, 0], punkte: 0, ende: false, samen, n: 0 });
 }
 
 export function schritt(s: Schlange, wunsch?: Richtung): Schlange {
@@ -26,7 +27,8 @@ export function schritt(s: Schlange, wunsch?: Richtung): Schlange {
   const richtung = wunsch !== undefined && (wunsch + 2) % 4 !== s.richtung ? wunsch : s.richtung;
   const [dx, dy] = SCHRITT[richtung]!;
   const [kx, ky] = s.koerper[0]!;
-  const kopf: [number, number] = [kx + dx, ky + dy];
+  let kopf: [number, number] = [kx + dx, ky + dy];
+  if (s.durch) kopf = [(kopf[0] + s.b) % s.b, (kopf[1] + s.h) % s.h];
   const isst = kopf[0] === s.apfel[0] && kopf[1] === s.apfel[1];
   const rumpf = isst ? s.koerper : s.koerper.slice(0, -1);
   if (kopf[0] < 0 || kopf[1] < 0 || kopf[0] >= s.b || kopf[1] >= s.h || rumpf.some(([x, y]) => x === kopf[0] && y === kopf[1]))
@@ -34,5 +36,5 @@ export function schritt(s: Schlange, wunsch?: Richtung): Schlange {
   const t = { ...s, richtung, koerper: [kopf, ...rumpf] as [number, number][] };
   return isst ? apfel({ ...t, punkte: s.punkte + 1 }) : t;
 }
-/// Takt in ms: schneller mit der Länge, nicht unter 70 ms.
-export const takt = (s: Schlange) => Math.max(70, 160 - s.punkte * 3);
+/// Takt in ms: je nach Tempo, mit der Länge etwas schneller, nie unter einer Untergrenze.
+export const takt = (s: Schlange) => Math.max([110, 80, 60][s.tempo]!, [200, 150, 115][s.tempo]! - s.punkte * 2);

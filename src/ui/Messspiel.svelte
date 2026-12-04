@@ -4,7 +4,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { bilanz, ergebnisse, geraetKennung, median, speichern, type Art, type Ergebnis, type Massstab } from '../kern/messung';
-  import { melde } from './rueckmeldung';
+  import { melde, tonBereit } from './rueckmeldung';
 
   let { spiel, massstab, versuche = 5, anleitung, aufgabe }: {
     spiel: string; massstab: Massstab; versuche?: number; anleitung: string;
@@ -26,7 +26,7 @@
   const hatVortest = $derived(liste.some((e) => e.geraet === geraet && e.art === 'vortest'));
   const fmt = (v: number | null) => (v === null ? '–' : `${v.toFixed(massstab.nachkomma ?? 0)} ${massstab.einheit}`);
 
-  function starten(a: Art) { art = a; werte = []; fehler = 0; versuch = 0; phase = 'laeuft'; }
+  function starten(a: Art) { tonBereit(); art = a; werte = []; fehler = 0; versuch = 0; phase = 'laeuft'; }
   /// wert: Zahl = Messwert, null = daneben, undefined = richtig ohne Messwert (z. B. bei Rot nicht getippt)
   async function fertig(wert: number | null | undefined) {
     if (wert === null) { fehler++; melde('falsch'); } else if (wert !== undefined) { werte.push(wert); melde('gut'); } else melde('tick');

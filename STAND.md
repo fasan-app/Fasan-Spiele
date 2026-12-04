@@ -25,6 +25,15 @@
   Runner auf IPv6-localhost, Test wartete auf 127.0.0.1). Behoben mit `--host 127.0.0.1`; seit 0e2ee2e wieder live. Lehre: nach
   jedem Push prüfen, ob die Seite den neuen Stand zeigt (Vergleich `assets/index-*.js` mit `dist/`), weil diese Sitzung die
   Actions von fasan-app/Fasan-Spiele nicht lesen kann.
+- 04.12. (Rückmeldung Nutzer): Ton-Folge (Töne vorgemacht stumm, weil Ton erst nach Geste erlaubt – jetzt beim Start geweckt, gleiche
+  Hüllkurve), Minensuche (Android löst beim langen Drücken zusätzlich contextmenu aus → Fahne schaltete zurück; jetzt zählt contextmenu nur
+  für Maus), Vier (Fallen mit Schwerkraft und gedämpftem Rückprall, Ton beim Aufprall; Computer wartet bis der Stein liegt, überlegt
+  menschlich 0,35–1,6 s, Stein gleitet über die Spalte; wer beginnt wählbar), Schlange neu (gleitet zwischen Takten, Wischen wirkt
+  sofort, Tempo/Rand/Größe), Anleitung „So geht's“ für alle 26 Spiele (beim ersten Öffnen von selbst), Farbblöcke nach Art von Swell
+  Foop (6×5/15×10/20×15, 3–5 Farben, Formen, Blöcke fallen sichtbar), Stufen/Größen für Lichter aus, Schiebepuzzle, Farben fluten,
+  Zahlentafel, Zwei zurück (1–3).
+- Entwürfe nötig (Gestaltung, erst nach Freigabe bauen): Startseite (Favoriten, eigene Reihenfolge, zuletzt gespielt, Apple-artig
+  ruhig) und Einstellungsmenü nach dem Vorbild von Split.
 - Offen (nächste Schritte): Konto-Oberfläche (12 Wörter, Übernahme aus Split per QR, Passkey optional), Raum/Einladung über Nostr mit
   Zugkette (Vier in einer Reihe als erstes Mehrspieler-Spiel), Profile, Sicherungsdatei Export/Import, Welle 2.
 

@@ -6,7 +6,9 @@
   import { Strom } from '../../kern/zufall';
   import { spieleTon, melde } from '../../ui/rueckmeldung';
   let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
-  const FELDER = [{ f: 330, c: '#009E73' }, { f: 392, c: '#D55E00' }, { f: 494, c: '#E9B23C' }, { f: 587, c: '#0072B2' }];
+  // Vier gut unterscheidbare Töne (Dur-Dreiklang plus Oktave), ein Ton je Feld – vorgemacht und nachgespielt identisch
+  const FELDER = [{ f: 330, c: '#009E73' }, { f: 415, c: '#D55E00' }, { f: 494, c: '#E9B23C' }, { f: 659, c: '#0072B2' }];
+  const TON = 0.4;
   const st = Strom.frisch();
   const folge: number[] = [st.zahl(4), st.zahl(4)];
   let an = $state(-1), phase: 'zeigen' | 'eingeben' | 'aus' = $state('zeigen'), pos = 0, laenge = $state(0);
@@ -16,7 +18,7 @@
     folge.push(st.zahl(4)); laenge = folge.length; pos = 0; phase = 'zeigen';
     const takt = Math.max(380, 700 - folge.length * 20);
     folge.forEach((f, i) => {
-      t.push(setTimeout(() => { an = f; spieleTon(FELDER[f]!.f, takt / 1000 * 0.8); }, 600 + i * takt));
+      t.push(setTimeout(() => { an = f; spieleTon(FELDER[f]!.f, Math.min(TON, takt / 1000 * 0.8)); }, 600 + i * takt));
       t.push(setTimeout(() => (an = -1), 600 + i * takt + takt * 0.7));
     });
     t.push(setTimeout(() => (phase = 'eingeben'), 600 + folge.length * takt));
@@ -24,7 +26,7 @@
   zeige();
   function tippe(f: number) {
     if (phase !== 'eingeben') return;
-    an = f; spieleTon(FELDER[f]!.f, 0.25); t.push(setTimeout(() => (an = -1), 200));
+    an = f; spieleTon(FELDER[f]!.f, TON); t.push(setTimeout(() => (an = -1), 250));
     if (f !== folge[pos]) { phase = 'aus'; melde('falsch'); t.push(setTimeout(() => fertig(folge.length - 1 >= 1 ? folge.length - 1 : null), 900)); return; }
     pos++;
     if (pos === folge.length) { phase = 'aus'; t.push(setTimeout(zeige, 700)); }

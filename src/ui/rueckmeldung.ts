@@ -64,12 +64,21 @@ function vibration(art: Art): void {
 
 export function melde(art: Art): void { ton(art); vibration(art); }
 
-/// Ein einzelner Ton (z. B. für die Ton-Folge). Folgt der Ton-Einstellung.
-export function spieleTon(frequenz: number, dauer = 0.35): void {
+/// Ton bereit machen – muss in einer Nutzeraktion (Tippen) passieren. Browser lassen Ton erst nach einer Geste zu; ohne diesen
+/// Aufruf blieben Töne stumm, die später per Zeitgeber starten (gefunden bei der Ton-Folge: vorgemacht stumm, nachgespielt hörbar).
+export function tonBereit(): void { audio(); }
+
+/// Ein einzelner Ton (z. B. Ton-Folge): immer gleiche Hüllkurve und Klangfarbe, damit vorgemacht und nachgespielt gleich klingen.
+export function spieleTon(frequenz: number, dauer = 0.4): void {
   const a = audio();
   if (!a) return;
-  const t0 = a.currentTime, o = a.createOscillator(), g = a.createGain();
-  o.type = 'triangle'; o.frequency.value = frequenz;
-  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.15, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
-  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dauer + 0.02);
+  const t0 = a.currentTime + 0.005, g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.015);
+  g.gain.setValueAtTime(0.16, t0 + dauer * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
+  g.connect(a.destination);
+  for (const [faktor, laut] of [[1, 1], [2, 0.18]] as const) {
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = 'sine'; o.frequency.value = frequenz * faktor; og.gain.value = laut;
+    o.connect(og).connect(g); o.start(t0); o.stop(t0 + dauer + 0.02);
+  }
 }
