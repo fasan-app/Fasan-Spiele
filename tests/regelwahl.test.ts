@@ -36,11 +36,12 @@ describe('Regelwahl: Texte und Vorlagen', () => {
   });
   it('Namen: Vorlage, „frei“, Feld und Wert in der Leitsprache', () => {
     sprache.code = 'de';
-    expect(klassenName('gluecksrad.regel', 'klassisch')).toBe('Klassisch');
+    expect(klassenName('gluecksrad.regel', 'fernsehen')).toBe('Fernsehen');
     expect(klassenName('gluecksrad.regel', FREI)).toBe('Frei');
     expect(feldName('dame.regel', 'dame')).toBe('Dame');
     expect(wertName('dame.regel', 'dame', 'flug')).toBe('Flugdame');
     expect(wertName('gluecksrad.regel', 'joker', 'an')).toBe('An');
+    expect(feldName('gluecksrad.regel', 'joker')).toBe('Extradreh (2016: Joker)');
     expect(wertName('gluecksrad.regel', 'runden', 3)).toBe('3');
   });
   it('Gespeichertes oder Fremdes: ungültig wird zum Standard, nie halb übernommen', () => {
@@ -53,7 +54,7 @@ describe('Regelwahl: Texte und Vorlagen', () => {
     expect(pruefe(DAME, { dame: 'einfach', mehrheit: 'pflicht' })?.klasse).toBe(FREI);
   });
   it('Standard ist bei beiden Spielen eine Vorlage und damit gewertet', () => {
-    expect(klasse(GLUECK, bereinige(GLUECK, {}))).toBe('klassisch');
+    expect(klasse(GLUECK, bereinige(GLUECK, {}))).toBe('fernsehen');
     expect(klasse(DAME, bereinige(DAME, {}))).toBe('deutsch');
   });
 });
@@ -63,7 +64,7 @@ describe('Glücksrad: jede Phase hat eine Bedienung', () => {
     const z = Strom.frisch(), gesehen = new Set<string>();
     for (let p = 0; p < 400; p++) {
       const n = 1 + z.zahl(3), runden = 1 + z.zahl(5), raetsel = z.mische([...RAETSEL]).slice(0, runden);
-      const satz = { runden, joker: z.zahl(2) ? 'an' : 'aus', vokalfeld: 'an', ueberraschung: 'an', risiko: z.zahl(2) ? 'frage' : 'verdeckt', bonus: 'an', superspiel: 'an' };
+      const satz = { runden, joker: z.zahl(2) ? 'an' : 'aus', vokalfeld: 'an', ueberraschung: 'an', risiko: z.zahl(2) ? 'frage' : 'verdeckt', bonus: 'an', superspiel: 'an', zeitsignal: z.zahl(2) ? 'an' : 'aus' };
       let s: S = regeln.start(n, { raetsel, beginner: z.zahl(n), regelsatz: satz });
       expect(wertungsKlasse(s)).toBe(FREI);
       for (let k = 0; k < 4000 && !regeln.ende(s); k++) {
@@ -78,12 +79,12 @@ describe('Glücksrad: jede Phase hat eine Bedienung', () => {
       expect(regeln.ende(s)).not.toBeNull();
     }
     for (const ph of BLATT_PHASEN) expect(gesehen.has(ph), `Phase ${ph} kam nie vor`).toBe(true);
-    for (const ph of ['drehen', 'buchstabe', 'vokalfrei', 'rundenende']) expect(gesehen.has(ph), ph).toBe(true);
+    for (const ph of ['drehen', 'buchstabe', 'vokalfrei', 'rundenende', 'pflicht']) expect(gesehen.has(ph), ph).toBe(true);
   });
   it('Partie mit Vorlage (ohne neue Felder) ist gewertet, mit einem neuen Feld frei', () => {
     const raetsel = RAETSEL.slice(0, 3);
-    expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 3 } }))).toBe('klassisch');
+    expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 3 } }))).toBe('fernsehen');
     expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 3, risiko: 'frage' } }))).toBe(FREI);
-    expect(wertungsKlasse(regeln.start(2, { raetsel: RAETSEL.slice(0, 1), regelsatz: { runden: 1 } }))).toBe('kurz');
+    expect(wertungsKlasse(regeln.start(2, { raetsel: RAETSEL.slice(0, 1), regelsatz: { runden: 1 } }))).toBe('fernsehkurz');
   });
 });

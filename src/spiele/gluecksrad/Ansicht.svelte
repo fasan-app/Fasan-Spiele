@@ -9,7 +9,7 @@
   import Regelwahl from '../../ui/Regelwahl.svelte';
   import { tick, untrack } from 'svelte';
   import { regeln, rad, tafel, wand, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, VARIANTEN, wertungsKlasse, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
-  import { PREISE, BONUS_SEKUNDEN, SUPER_BEGRIFFE, RISIKO_GEWINN, ERNSTL, FRAGEN, losAus, superSekunden } from './zusatz';
+  import { PREISE, BONUS_SEKUNDEN, ZEITSIGNAL_SEKUNDEN, SUPER_BEGRIFFE, RISIKO_GEWINN, ERNSTL, FRAGEN, losAus, superSekunden } from './zusatz';
   import { klasse as klasseVon, gewertet, type Regelsatz } from '../../kern/varianten';
   import { buchen, bilanz as bilanzLesen, type Bilanz } from '../../kern/wertung';
   import { sicher, klassenName, vorsatz } from '../../ui/regelwahl';
@@ -85,7 +85,7 @@
   /** Preis auf den Vokaltasten: im Vokal-Feld gratis */
   const tastenPreis = $derived(s && s.phase === 'vokalfrei' ? 0 : preis);
   const kannDrehen = $derived(!!s && ich && !beschaeftigt && regeln.erlaubt(s, { t: 'drehen', feld: 0 }));
-  const kannLoesen = $derived(!!s && ich && !beschaeftigt && (s.phase === 'drehen' || s.phase === 'buchstabe' || s.phase === 'vokalfrei'));
+  const kannLoesen = $derived(!!s && ich && !beschaeftigt && (s.phase === 'drehen' || s.phase === 'buchstabe' || s.phase === 'vokalfrei' || s.phase === 'pflicht'));
   const du = (i: number) => modus === 'computer' && i === 0;
   /** Verzögerung je Feld beim Aufdecken: gleiche Buchstaben nacheinander, wie die Buchstabenfee */
   const verzug = $derived.by(() => {
@@ -132,6 +132,8 @@
     const wer = modus === 'computer' ? t('gr.duBistDran') : t('gr.nameDuBistDran', n);
     switch (st.phase) {
       case 'vokalfrei': return t('gr.auf.vokalfrei', wer);
+      case 'extradreh': return t('gr.auf.extradreh', wer);
+      case 'pflicht': return t('gr.auf.pflicht', wer);
       case 'risiko-betrag': return t('gr.auf.risikoBetrag', wer);
       case 'risiko-antwort': return t('gr.auf.risikoAntwort', wer);
       case 'risiko-verdeckt': return t('gr.auf.risikoVerdeckt', wer);
@@ -141,35 +143,38 @@
       case 'super': return t('gr.auf.super', wer, superSekunden(st.n));
       default: break;
     }
-    if (st.phase === 'buchstabe') return t('gr.aufKonsonant', wer, geld(st.betrag));
-    if (!konsonantenOffen(st).length) return t('gr.aufVokaleFrei', wer);
+    if (st.phase === 'buchstabe') return t(st.signal ? 'gr.auf.signalKonsonant' : 'gr.aufKonsonant', wer, geld(st.betrag));
+    if (!konsonantenOffen(st).length) return st.spieler[st.aktiv]!.runde >= VOKAL_PREIS ? t('gr.aufVokaleFrei', wer, geld(VOKAL_PREIS)) : t('gr.aufNurLoesen', wer);
     return t('gr.aufDrehen', wer, geld(vokalPreis(st)));
   }
   /** Text mit Du-Form, wenn „du“ gemeint ist (Schlüssel „….du“) */
   const m = (k: string, wer: number, ...a: (string | number)[]) => t((du(wer) ? `${k}.du` : k) as Schluessel, namen[wer]!, ...a);
   function beschreibe(st: S): string {
-    const weiter = namen[st.aktiv]!, l = st.letzte, w = st.wer;
+    // Wartet ein Extradreh auf die Entscheidung, bleibt derselbe Spieler dran: dann steht noch kein „… ist dran“ da
+    const weiter = namen[st.aktiv]!, l = st.letzte, w = st.wer, dran = (n: string) => (st.phase === 'extradreh' ? '' : ` ${t('gr.dran', n)}`);
     switch (l.art) {
       case 'geld': return m('gr.e.geld', w, geld(l.betrag));
-      case 'bankrott': return `${m('gr.e.bankrott', w)} ${t('gr.dran', weiter)}`;
-      case 'aussetzen': return `${m('gr.e.aussetzen', w)} ${t('gr.dran', weiter)}`;
+      case 'bankrott': return `${m('gr.e.bankrott', w)}${dran(weiter)}`;
+      case 'aussetzen': return `${m('gr.e.aussetzen', w)}${dran(weiter)}`;
       case 'joker': return m('gr.e.joker', w);
-      case 'joker-rettet': return m(l.vor === 'bankrott' ? 'gr.e.rettetBankrott' : 'gr.e.rettetAussetzen', w);
+      case 'extradreh': return m('gr.e.extradreh', w);
+      case 'extradreh-nein': return `${m('gr.e.extradrehNein', w)} ${t('gr.dran', weiter)}`;
+      case 'zeitsignal': return t('gr.e.zeitsignal', geld(l.betrag));
       case 'treffer': return m('gr.e.treffer', w, l.anzahl, l.b, geld(l.gewinn));
-      case 'fehlt': return `${t('gr.e.fehlt', l.b)} ${t('gr.dran', weiter)}`;
-      case 'vokal': return l.anzahl ? m('gr.e.vokal', w, l.b, l.anzahl) : `${t('gr.e.fehlt', l.b)} ${t('gr.dran', weiter)}`;
+      case 'fehlt': return st.signal ? t('gr.e.fehlt', l.b) : `${t('gr.e.fehlt', l.b)}${dran(weiter)}`;
+      case 'vokal': return l.anzahl ? m('gr.e.vokal', w, l.b, l.anzahl) : st.signal ? t('gr.e.fehlt', l.b) : `${t('gr.e.fehlt', l.b)}${dran(weiter)}`;
       case 'geloest': return m('gr.e.geloest', w, geld(l.gewinn));
-      case 'falsch': return `${t('gr.e.falsch', l.text)} ${t('gr.dran', weiter)}`;
+      case 'falsch': return `${t('gr.e.falsch', l.text)}${dran(weiter)}`;
       case 'neue-runde': return t('gr.e.neueRunde', weiter);
       case 'vokalfeld': return m(l.frei ? 'gr.e.vokalfeld' : 'gr.e.vokalfeldLeer', w);
       case 'ueberraschung': return m('gr.e.ueberraschung', w, t(PREISE[l.preis]!.text), geld(l.wert));
       case 'risiko-feld': return m('gr.e.risikoFeld', w);
       case 'risiko-leer': return m('gr.e.risikoLeer', w);
       case 'risiko-frage': return m('gr.e.risikoFrage', w, geld(l.betrag));
-      case 'risiko-antwort': return l.richtig ? m('gr.e.risikoRichtig', w, geld(l.betrag)) : `${m('gr.e.risikoFalsch', w, geld(l.betrag))} ${t('gr.dran', weiter)}`;
+      case 'risiko-antwort': return l.richtig ? m('gr.e.risikoRichtig', w, geld(l.betrag)) : `${m('gr.e.risikoFalsch', w, geld(l.betrag))}${dran(weiter)}`;
       case 'risiko-verdeckt': return m('gr.e.risikoVerdeckt', w);
       case 'risiko-abgelehnt': return m('gr.e.risikoAbgelehnt', w);
-      case 'risiko-aufgedeckt': return l.was === 'verlust' ? `${m('gr.e.risikoVerlust', w)} ${t('gr.dran', weiter)}` : m(l.was === 'verdoppeln' ? 'gr.e.risikoVerdoppeln' : 'gr.e.risikoGewinn', w, geld(l.delta));
+      case 'risiko-aufgedeckt': return l.was === 'verlust' ? `${m('gr.e.risikoVerlust', w)}${dran(weiter)}` : m(l.was === 'verdoppeln' ? 'gr.e.risikoVerdoppeln' : 'gr.e.risikoGewinn', w, geld(l.delta));
       case 'zusatz-start': return l.was === 'bonus' ? m('gr.e.zusatzBonus', w) : t('gr.e.zusatzSuper');
       case 'bonus-gewaehlt': return t('gr.e.bonusGewaehlt');
       case 'bonus-ergebnis': return l.gewinn ? m('gr.e.bonusRichtig', w, l.text, geld(l.gewinn)) : t('gr.e.bonusFalsch', l.text);
@@ -196,6 +201,7 @@
       // alle Konsonanten gefunden: akustisches Signal wie im Studio
       if (!konsonantenOffen(t).length) setTimeout(() => spieleKlang('signal'), 500 + n * 260);
       await warte(380 + n * 260);
+    } else if (l.art === 'zeitsignal') { spieleKlang('signal'); melde('falsch'); await warte(1500);
     } else if (l.art === 'fehlt' || l.art === 'falsch' || (l.art === 'vokal' && !l.anzahl)) { melde('falsch'); await warte(700); }
     else if (l.art === 'geloest') {
       const nl = verzug.size;
@@ -242,6 +248,26 @@
   }
   const tasteAn = (b: string) => !!s && ich && !beschaeftigt && regeln.erlaubt(s, VOKALE.includes(b) ? { t: 'vokal', b } : { t: 'konsonant', b });
   async function loesenAuf() { eingabe = ''; loesenOffen = true; await tick(); feldEl?.focus(); }
+  /** Nach dem Zeitsignal ist ein Lösungsversuch Pflicht; „Keine Lösung“ zählt wie eine falsche (Fernsehen: falsch oder keine Lösung, der Nächste ist dran). */
+  function keineLoesung() { loesenOffen = false; void ausfuehren({ t: 'loesen', text: '' }); }
+  $effect(() => {
+    if (s && ich && s.phase === 'pflicht' && !beschaeftigt) untrack(() => { if (!loesenOffen) void loesenAuf(); });
+  });
+  // Zeitsignal (Regelsatzfeld): Die Regeln haben keine Uhr; die Oberfläche misst die Zeit je Rätsel und meldet das Signal, sobald der Zug frei ist
+  const RUNDENPHASEN = ['drehen', 'buchstabe', 'vokalfrei', 'extradreh', 'pflicht', 'risiko-betrag', 'risiko-antwort', 'risiko-verdeckt'];
+  const signalKey = $derived(s && s.regelsatz.zeitsignal === 'an' && s.signal === 0 && RUNDENPHASEN.includes(s.phase) ? s.nr : -1);
+  $effect(() => {
+    if (signalKey < 0) return;
+    const ende = performance.now() + ZEITSIGNAL_SEKUNDEN * 1000;
+    const uhr = setInterval(() => {
+      if (performance.now() < ende) return;
+      untrack(() => {
+        if (!s || s.phase !== 'drehen' || beschaeftigt || radOffen || loesenOffen) return;
+        clearInterval(uhr); void ausfuehren({ t: 'zeitsignal', los: los() });
+      });
+    }, 400);
+    return () => clearInterval(uhr);
+  });
   function loesenAbschicken(e: Event) {
     e.preventDefault();
     if (!eingabe.trim()) return;
@@ -396,14 +422,23 @@
     <form onsubmit={loesenAbschicken}>
       <label for="gr-loesung"><b>{t('gr.deineLoesung')}</b> <span class="leise">· {s.raetsel[s.nr]!.kategorie}</span></label>
       <input id="gr-loesung" bind:this={feldEl} bind:value={eingabe} autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="120" />
-      <div class="reihe"><button class="knopf" type="submit" disabled={!eingabe.trim()}>{t('gr.pruefen')}</button><button class="knopf leise" type="button" onclick={() => (loesenOffen = false)}>{t('app.zurueck')}</button></div>
+      <div class="reihe"><button class="knopf" type="submit" disabled={!eingabe.trim()}>{t('gr.pruefen')}</button>
+        {#if s.phase === 'pflicht'}<button class="knopf leise" type="button" onclick={keineLoesung}>{t('gr.keineLoesung')}</button>
+        {:else}<button class="knopf leise" type="button" onclick={() => (loesenOffen = false)}>{t('app.zurueck')}</button>{/if}</div>
     </form>
   </div>
 
   <!-- Ebene: Sonderfelder und Zusatzrunden (ein Blatt, feste Höhe; der Inhalt wechselt je Phase, das Blatt bleibt stehen) -->
   <div class="blatt zb" class:offen={blattAn} inert={!blattAn} role="dialog" aria-modal="false" aria-label={t('gr.zb.risikoTitel')}>
     {#if zs}
-      {#if zs.phase === 'risiko-betrag'}
+      {#if zs.phase === 'extradreh' && zs.wechsel}
+        <h3>{t('gr.zb.extradrehTitel')}</h3>
+        <p class="text">{t('gr.zb.extradrehText', t(`gr.zb.grund.${zs.wechsel}` as Schluessel), zs.spieler[zs.aktiv]!.joker)}</p>
+        <div class="reihe gleich">
+          <button class="knopf einsatz" disabled={beschaeftigt} onclick={() => lauf({ t: 'extradreh-ja' })}>{t('gr.zb.extradrehEinsetzen')}</button>
+          <button class="knopf einsatz leise" disabled={beschaeftigt} onclick={() => lauf({ t: 'extradreh-nein' })}>{t('gr.zb.extradrehBehalten')}</button>
+        </div>
+      {:else if zs.phase === 'risiko-betrag'}
         <h3>{t('gr.zb.risikoTitel')}</h3>
         <p class="text">{t('gr.zb.risikoText', geld(rundengeld(zs)))}</p>
         <div class="reihe gleich">

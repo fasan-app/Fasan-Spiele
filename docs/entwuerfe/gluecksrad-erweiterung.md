@@ -1,5 +1,7 @@
 # Glücksrad: Erweiterung um Sonderfelder und Zusatzrunden (Vorschlag, nicht gebaut)
 
+**Nachtrag 05.12. (Original-Abgleich):** Belege, Lücken und Änderungen stehen in `docs/recherche/gluecksrad-original.md`. Geändert: Extradreh als Jeton mit Entscheidung (Blatt „Extradreh einsetzen?“), Vokale kosten immer, Zeitsignal (Feld `zeitsignal`, Standard aus), Bonusrunde Standard und in allen Vorlagen („Fernsehen“, „Fernsehen kurz“, „Fernsehen lang“). Weiter eigene Festlegung: Feldzahl und Verteilung, Beträge, Vokalpreis 250, Rundenprämie 500, 240 s bis zum Zeitsignal. Offen für den Nutzer: eine Vorlage „Sat.1“ mit Superspiel (belegt für 1991, Jackpot bleibt erfunden)? Foto des Rads abwarten, dann Felder angleichen.
+
 Stand 05.12. Zu A28 und A31. Die Regeln und die Computerspieler sind fertig und getestet (`src/spiele/gluecksrad/regeln.ts`, `zusatz.ts`, `ki.ts`). Die Oberfläche zeigt bei eingeschalteten Feldern nur Meldungen und die richtige Ratewand. Bedienung und Gestaltung fehlen und brauchen deine Freigabe (Regel „Gestaltung nur nach Freigabe“). Zurzeit gibt die Ansicht keinen Regelsatz weiter; die Felder sind von der Oberfläche aus nicht erreichbar.
 
 ## Was die Quellen belegen (de.wikipedia, nur lesend)

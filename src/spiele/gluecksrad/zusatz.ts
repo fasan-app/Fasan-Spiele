@@ -16,6 +16,9 @@ export const ERNSTL = ['E', 'R', 'N', 'S', 'T', 'L'];
 export const BONUS_SEKUNDEN = 15, SUPER_SEKUNDEN = 90, SUPER_BEGRIFFE = 5;
 /** Je Kandidat im Superspiel: 90 s geteilt durch die Zahl der Kandidaten (bei drei Spielern 30 s, belegt; sonst eigene Festlegung). */
 export const superSekunden = (n: number) => Math.floor(SUPER_SEKUNDEN / Math.max(1, n));
+/** Zeitsignal (Regelsatzfeld „zeitsignal“): Im Fernsehen ertönt es, wenn ein Rätsel nach einer Zeit nicht gelöst ist (belegt: de.wikipedia); die Länge
+ *  nennt keine Quelle. Eigene Festlegung: 240 Sekunden je Rätsel, gemessen von der Oberfläche (die Regeln haben keine Uhr, wie bei Bonusrunde und Superspiel). */
+export const ZEITSIGNAL_SEKUNDEN = 240;
 /** Eigene Festlegung, nicht aus dem Fernsehen: Beträge. */
 export const BONUS_GEWINN = 2000, SUPER_JACKPOT = 6000, RISIKO_GEWINN = 1000;
 

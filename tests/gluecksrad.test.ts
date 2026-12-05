@@ -53,9 +53,9 @@ describe('Glücksrad', () => {
   });
   it('Regelsatz: Rundenzahl begrenzt die Rätsel, Klasse folgt der Vorlage, Fremdes wird abgelehnt', () => {
     const raetsel = R('Bodensee', 'See', 'Wald', 'Berg', 'Tal');
-    expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3) }))).toBe('klassisch');
+    expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3) }))).toBe('fernsehen');
     const kurz = regeln.start(2, { raetsel, regelsatz: { runden: 1 } });
-    expect(kurz.raetsel).toHaveLength(1); expect(wertungsKlasse(kurz)).toBe('kurz');
+    expect(kurz.raetsel).toHaveLength(1); expect(wertungsKlasse(kurz)).toBe('fernsehkurz');
     expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 4 } }))).toBe('frei');
     expect(wertungsKlasse(regeln.start(2, { raetsel: R('Bodensee') }))).toBe('frei'); // zu wenig Rätsel für die Vorlage
     expect(() => regeln.start(2, { raetsel, regelsatz: { runden: 9 } })).toThrow();
@@ -82,20 +82,17 @@ describe('Glücksrad', () => {
     s = regeln.ziehe(s, { t: 'loesen', text: 'Bodensee' });
     expect(s.phase).toBe('rundenende'); expect(s.spieler.every((p) => p.joker === 0)).toBe(true);
   });
-  it('Joker rettet einmal vor Bankrott', () => {
-    let s = regeln.start(2, { raetsel: R('Bodensee') });
-    const joker = rad(0).findIndex((f) => f.t === 'joker'), bank = rad(0).findIndex((f) => f.t === 'bankrott');
-    s = regeln.ziehe(s, { t: 'drehen', feld: joker }); expect(s.spieler[0]!.joker).toBe(1); expect(s.aktiv).toBe(0);
-    s = regeln.ziehe(s, { t: 'drehen', feld: bank }); expect(s.spieler[0]!.joker).toBe(0); expect(s.aktiv).toBe(0);
-    s = regeln.ziehe(s, { t: 'drehen', feld: bank }); expect(s.aktiv).toBe(1);
-  });
-  it('Ohne Konsonanten gibt es Vokale umsonst und kein Drehen mehr', () => {
-    let s = regeln.start(1, { raetsel: R('Oase') });
-    const geld = rad(0).findIndex((f) => f.t === 'geld');
-    s = regeln.ziehe(s, { t: 'drehen', feld: geld }); s = regeln.ziehe(s, { t: 'konsonant', b: 'S' });
-    expect(regeln.erlaubt(s, { t: 'drehen', feld: geld })).toBe(false);
-    expect(regeln.erlaubt(s, { t: 'vokal', b: 'O' })).toBe(true);
-    s = regeln.ziehe(s, { t: 'vokal', b: 'O' }); s = regeln.ziehe(s, { t: 'vokal', b: 'A' }); s = regeln.ziehe(s, { t: 'vokal', b: 'E' });
+  it('Ohne Konsonanten kein Drehen mehr; Vokale kosten weiter (de.wikipedia), ohne Geld bleibt nur das Lösen', () => {
+    let s = regeln.start(1, { raetsel: R('Oase'), regelsatz: { bonus: 'aus' } });
+    s = regeln.ziehe(s, { t: 'drehen', feld: geldNr(300) }); s = regeln.ziehe(s, { t: 'konsonant', b: 'S' });
+    expect(s.spieler[0]!.runde).toBe(300);
+    expect(regeln.erlaubt(s, { t: 'drehen', feld: geldNr(300) })).toBe(false);
+    expect(regeln.erlaubt(s, { t: 'vokal', b: 'O' })).toBe(true); // 300 ≥ Vokalpreis
+    s = regeln.ziehe(s, { t: 'vokal', b: 'O' });
+    expect(s.spieler[0]!.runde).toBe(300 - VOKAL_PREIS);
+    expect(regeln.erlaubt(s, { t: 'vokal', b: 'A' })).toBe(false); // 50 reichen nicht
+    expect(regeln.zuege(s).map((z) => z.t)).toEqual(['loesen']);
+    s = regeln.ziehe(s, { t: 'loesen', text: 'Oase' });
     expect(s.phase).toBe('ende');
   });
   it('Lösen vergleicht ohne Satzzeichen und mit ausgeschriebenen Umlauten', () => {
@@ -145,9 +142,10 @@ describe('Glücksrad', () => {
 });
 
 // ── Sonderfelder und Zusatzrunden (A28): jedes neue Feld ist standardmäßig „aus“ ──
-const NEU = ['vokalfeld', 'ueberraschung', 'risiko', 'bonus', 'superspiel'] as const;
+const NEU = ['vokalfeld', 'ueberraschung', 'risiko', 'superspiel', 'zeitsignal'] as const;
 const OPTIONEN: Record<string, unknown>[] = [
-  { vokalfeld: 'an' }, { ueberraschung: 'an' }, { risiko: 'frage' }, { risiko: 'verdeckt' }, { bonus: 'an' }, { superspiel: 'an' },
+  { vokalfeld: 'an' }, { ueberraschung: 'an' }, { risiko: 'frage' }, { risiko: 'verdeckt' }, { bonus: 'aus' }, { superspiel: 'an' }, { zeitsignal: 'an' }, { joker: 'aus' }, {}, { runden: 1 }, { runden: 5 },
+  { zeitsignal: 'an', risiko: 'frage', superspiel: 'an', runden: 2 },
   { vokalfeld: 'an', ueberraschung: 'an', risiko: 'frage', bonus: 'an', superspiel: 'an' },
   { vokalfeld: 'an', ueberraschung: 'an', risiko: 'verdeckt', bonus: 'an', superspiel: 'an', joker: 'aus', runden: 2 },
 ];
@@ -161,8 +159,9 @@ function fuehre(s: S, ...z: Z[]): S { return z.reduce((x, y) => regeln.ziehe(x, 
 const mit = (regelsatz: Record<string, unknown>, ...t: string[]) => regeln.start(2, { raetsel: R(...(t.length ? t : ['Eile mit Weile', 'Bodensee'])), regelsatz });
 
 describe('Glücksrad: Standard bleibt unverändert', () => {
-  it('jedes neue Feld steht auf „aus“; ohne Zutun gibt es nur die alten Feldarten und die alten Phasen', () => {
+  it('jedes neue Feld steht auf „aus“, nur die Bonusrunde auf „an“ (gehört zu jeder Sendung); ohne Zutun gibt es nur die alten Feldarten', () => {
     for (const k of NEU) expect(VARIANTEN.felder[k]!.standard, k).toBe('aus');
+    expect(VARIANTEN.felder.bonus!.standard).toBe('an');
     const satz = bereinige(VARIANTEN, undefined);
     for (const k of NEU) expect(satz[k], k).toBe('aus');
     for (let r = 0; r < 5; r++) {
@@ -173,14 +172,18 @@ describe('Glücksrad: Standard bleibt unverändert', () => {
   it('Rad ohne Zutun hat dieselben 24 Felder wie vorher (Sonderfelder bei 2, 5, 9, 12, 16, 18)', () => {
     expect(rad(0).flatMap((f, i) => (f.t === 'geld' ? [] : [`${i}:${f.t}`])).join(' ')).toBe('2:bankrott 5:aussetzen 9:bankrott 12:joker 16:bankrott 18:aussetzen');
   });
-  it('Vorlagen bleiben klassisch, kurz, lang; jedes neue Feld macht die Partie „frei“', () => {
+  it('Vorlagen Fernsehen, kurz, lang (alle mit Extradreh und Bonusrunde); jede Abweichung macht die Partie „frei“', () => {
     const raetsel = R('Bodensee', 'See', 'Wald', 'Berg', 'Tal');
-    expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3) }))).toBe('klassisch');
-    expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 5 } }))).toBe('lang');
-    for (const o of OPTIONEN) expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3), regelsatz: o })), JSON.stringify(o)).toBe('frei');
+    expect(Object.keys(VARIANTEN.vorlagen)).toEqual(['fernsehen', 'fernsehkurz', 'fernsehlang']);
+    for (const v of Object.values(VARIANTEN.vorlagen)) { expect(v.bonus).toBe('an'); expect(v.joker).toBe('an'); }
+    expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3) }))).toBe('fernsehen');
+    expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 5 } }))).toBe('fernsehlang');
+    expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3), regelsatz: { bonus: 'aus' } }))).toBe('frei'); // ohne Bonusrunde ist es keine Fernsehsendung
+    for (const o of OPTIONEN.filter((x) => Object.keys(x).some((k) => k !== 'runden'))) expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3), regelsatz: o })), JSON.stringify(o)).toBe('frei');
   });
-  it('Startzustand ohne Optionen: keine Folge, keine Zusatzrunde, keine Preise', () => {
-    const s = regeln.start(2, { raetsel: R('Bodensee') });
+  it('Startzustand ohne Optionen: nur die Bonusrunde folgt, keine Preise; ohne Bonus endet die Partie sofort', () => {
+    expect(regeln.start(2, { raetsel: R('Bodensee') }).folge).toEqual(['bonus']);
+    const s = regeln.start(2, { raetsel: R('Bodensee'), regelsatz: { bonus: 'aus' } });
     expect(s.folge).toEqual([]); expect(s.zus).toBeNull(); expect(s.spieler.every((p) => p.preise.length === 0)).toBe(true);
     const e = fuehre(s, { t: 'loesen', text: 'Bodensee' }); expect(e.phase).toBe('ende');
   });
@@ -288,7 +291,7 @@ describe('Glücksrad: Bonusrunde und Superspiel', () => {
     return s;
   };
   it('nach dem letzten Rätsel folgt „weiter“, dann die Zusatzrunde; ohne Zusatzrunden endet die Partie sofort', () => {
-    expect(bisZusatz({}).phase).toBe('ende');
+    expect(bisZusatz({ bonus: 'aus' }).phase).toBe('ende');
     const s = bisZusatz({ bonus: 'an' }); expect(s.phase).toBe('rundenende'); expect(regeln.ende(s)).toBeNull();
     const t = fuehre(s, { t: 'weiter' }); expect(t.phase).toBe('zusatz-start'); expect(t.aktiv).toBe(1); // Tagessieger
   });
@@ -315,7 +318,7 @@ describe('Glücksrad: Bonusrunde und Superspiel', () => {
   });
   it('Superspiel: fünf Begriffe aus fünf Kategorien, 90 s, je Kandidat 30 s bei drei Spielern; Jackpot gleich an alle', () => {
     expect(superSekunden(3)).toBe(30); expect(superSekunden(2)).toBe(45); expect(superSekunden(1)).toBe(90);
-    let s = regeln.start(3, { raetsel: R('Bodensee'), regelsatz: { superspiel: 'an' } });
+    let s = regeln.start(3, { raetsel: R('Bodensee'), regelsatz: { superspiel: 'an', bonus: 'aus' } });
     s = fuehre(s, { t: 'loesen', text: 'Bodensee' }, { t: 'weiter' });
     expect(s.phase).toBe('zusatz-start'); expect(s.aktiv).toBe(0);
     s = fuehre(s, { t: 'zusatzstart', los: KEIN_LOS });
@@ -331,7 +334,7 @@ describe('Glücksrad: Bonusrunde und Superspiel', () => {
     s.spieler.forEach((p, i) => expect(p.gesamt).toBe(vor[i]! + SUPER_JACKPOT / 3));
   });
   it('Superspiel: läuft die Zeit des letzten Kandidaten ab, gibt es keinen Jackpot', () => {
-    let s = fuehre(regeln.start(2, { raetsel: R('Bodensee'), regelsatz: { superspiel: 'an' } }), { t: 'loesen', text: 'Bodensee' }, { t: 'weiter' }, { t: 'zusatzstart', los: KEIN_LOS });
+    let s = fuehre(regeln.start(2, { raetsel: R('Bodensee'), regelsatz: { superspiel: 'an', bonus: 'aus' } }), { t: 'loesen', text: 'Bodensee' }, { t: 'weiter' }, { t: 'zusatzstart', los: KEIN_LOS });
     const vor = s.spieler.map((p) => p.gesamt);
     s = fuehre(s, { t: 'superzeit' }, { t: 'superzeit' });
     expect(s.phase).toBe('ende'); expect(s.spieler.map((p) => p.gesamt)).toEqual(vor);
@@ -353,9 +356,9 @@ describe('Glücksrad: Bonusrunde und Superspiel', () => {
     for (const r of KURZE) { expect(tafel(r.text), r.text).not.toBeNull(); expect(r.text.split(/\s+/).length).toBeLessThanOrEqual(2); }
   });
   it('auf der Ratewand steht in der Zusatzrunde deren Rätsel', () => {
-    const s = fuehre(bisZusatz({ superspiel: 'an' }), { t: 'weiter' }, { t: 'zusatzstart', los: KEIN_LOS });
+    const s = fuehre(bisZusatz({ superspiel: 'an', bonus: 'aus' }), { t: 'weiter' }, { t: 'zusatzstart', los: KEIN_LOS });
     expect(wand(s).raetsel).toBe(s.zus!.raetsel[0]); expect(wand(s).gerufen).toEqual(ERNSTL);
-    expect(wand(bisZusatz({ superspiel: 'an' })).raetsel.text).toBe('Bodensee');
+    expect(wand(bisZusatz({ superspiel: 'an', bonus: 'aus' })).raetsel.text).toBe('Bodensee');
   });
 });
 
@@ -399,6 +402,10 @@ describe('Glücksrad: Zufall und Nachrechnen der Sonderzüge', () => {
     const erwartet: Record<string, string[]> = { vokalfeld: ['vokalfeld'], ueberraschung: ['ueberraschung'], risiko: ['risiko-frage', 'risiko-antwort'], bonus: ['bonus-ergebnis'], superspiel: ['super-zeit', 'super-ende'] };
     for (const [k, w] of Object.entries(regelsatz)) if (w !== 'aus' && erwartet[k]) for (const a of erwartet[k]!) if (!(k === 'risiko' && w === 'verdeckt')) expect(gesehen, `${k}: ${a}`).toContain(a);
     if (regelsatz.risiko === 'verdeckt') for (const a of ['risiko-verdeckt', 'risiko-aufgedeckt']) expect(gesehen).toContain(a);
+    if (regelsatz.joker !== 'aus') for (const a of ['joker', 'extradreh', 'extradreh-nein']) expect(gesehen, a).toContain(a); // Jeton bekommen, eingesetzt und behalten
+    else for (const a of ['joker', 'extradreh', 'extradreh-nein']) expect(gesehen, a).not.toContain(a);
+    if (regelsatz.zeitsignal === 'an') expect(gesehen).toContain('zeitsignal');
+    if (regelsatz.bonus !== 'aus') expect(gesehen).toContain('bonus-ergebnis');
   });
   it('zufällige erlaubte Züge (auch falsche Antworten, abgelaufene Zeiten, abgelehnte Felder) führen immer zu einem Ende', () => {
     const z = Strom.frisch(), opt = { vokalfeld: 'an', ueberraschung: 'an', risiko: 'verdeckt', bonus: 'an', superspiel: 'an' };
@@ -407,7 +414,7 @@ describe('Glücksrad: Zufall und Nachrechnen der Sonderzüge', () => {
       let s: S = regeln.start(n, { raetsel: z.mische([...RAETSEL]).slice(0, 2), regelsatz: p % 2 ? opt : { ...opt, risiko: 'frage' } });
       for (let k = 0; k < 20000 && !regeln.ende(s); k++) {
         const moeglich = regeln.zuege(s).filter((x) => x.t !== 'loesen' || z.bruch() < 0.05); // „Lösen“ nur selten, damit die Partie lang genug bleibt
-        let zug = moeglich[z.zahl(moeglich.length)]!;
+        let zug = moeglich.length ? moeglich[z.zahl(moeglich.length)]! : regeln.zuege(s)[0]!; // ohne Geld und Konsonanten bleibt nur das Lösen
         if (regeln.zufall!(s, zug)) zug = regeln.mitZufall!(s, zug, z);
         expect(regeln.erlaubt(s, zug), JSON.stringify(zug)).toBe(true);
         s = regeln.ziehe(s, zug);
@@ -416,3 +423,165 @@ describe('Glücksrad: Zufall und Nachrechnen der Sonderzüge', () => {
     }
   });
 });
+
+// ── Extradreh als Jeton (Fernsehen: verhindert jeden Spielerwechsel, der Spieler entscheidet) ──
+describe('Glücksrad: Extradreh als Jeton mit Entscheidung', () => {
+  const jetonFeld = rad(0).findIndex((f) => f.t === 'joker'), bank = rad(0).findIndex((f) => f.t === 'bankrott'), aus = rad(0).findIndex((f) => f.t === 'aussetzen');
+  /** Spieler 0 hat einen Jeton und 600 Rundengeld (EILE MIT WEILE: 2 × L bei 300 je Treffer), ist vor dem Drehen am Zug */
+  const mitJeton = (satz: Record<string, unknown> = {}) => {
+    let s = mit(satz, 'Eile mit Weile', 'Bodensee');
+    s = fuehre(s, { t: 'drehen', feld: jetonFeld }, { t: 'drehen', feld: geldNr(300) }, { t: 'konsonant', b: 'L' });
+    expect(s.spieler[0]!.joker).toBe(1); expect(s.spieler[0]!.runde).toBe(600); expect(s.phase).toBe('drehen'); expect(s.aktiv).toBe(0);
+    return s;
+  };
+  /** Nur die beiden Entscheidungen sind erlaubt, sonst nichts (kein Konsonant, kein Vokal, kein Lösen, kein Drehen) */
+  const nurEntscheidung = (s: S) => {
+    expect(s.phase).toBe('extradreh'); expect(s.aktiv).toBe(0);
+    expect(regeln.zuege(s).map((z) => z.t).sort()).toEqual(['extradreh-ja', 'extradreh-nein']);
+    for (const z of [{ t: 'konsonant', b: 'M' }, { t: 'vokal', b: 'E' }, { t: 'loesen', text: 'Eile mit Weile' }, { t: 'drehen', feld: 0 }, { t: 'weiter' }] as Z[]) expect(regeln.erlaubt(s, z), z.t).toBe(false);
+  };
+  const entscheide = (s: S, ja: boolean) => fuehre(s, { t: ja ? 'extradreh-ja' : 'extradreh-nein' });
+
+  it('das Jeton-Feld gibt einen Jeton und der Spieler dreht weiter; mehrere Jetons sind möglich', () => {
+    let s = mit({});
+    s = fuehre(s, { t: 'drehen', feld: jetonFeld }); expect(s.spieler[0]!.joker).toBe(1); expect(s.aktiv).toBe(0); expect(s.phase).toBe('drehen');
+    s = fuehre(s, { t: 'drehen', feld: jetonFeld }); expect(s.spieler[0]!.joker).toBe(2);
+  });
+  const faelle: [string, Wechselfall][] = [
+    ['falscher Konsonant', (s) => fuehre(s, { t: 'drehen', feld: geldNr(300) }, { t: 'konsonant', b: 'Z' })],
+    ['falscher Vokal', (s) => fuehre(s, { t: 'vokal', b: 'U' })],
+    ['falsche Lösung', (s) => fuehre(s, { t: 'loesen', text: 'Falsch' })],
+    ['Aussetzen', (s) => fuehre(s, { t: 'drehen', feld: aus })],
+    ['Bankrott', (s) => fuehre(s, { t: 'drehen', feld: bank })],
+  ];
+  type Wechselfall = (s: S) => S;
+  it.each(faelle)('%s: der Spieler entscheidet; Einsetzen = er bleibt dran und dreht, Behalten = der Nächste ist dran', (_n, ausloesen) => {
+    const vor = mitJeton(), s = ausloesen(vor);
+    nurEntscheidung(s); expect(s.wechsel).not.toBeNull();
+    const ja = entscheide(s, true);
+    expect(ja.aktiv).toBe(0); expect(ja.phase).toBe('drehen'); expect(ja.spieler[0]!.joker).toBe(0); expect(ja.letzte.art).toBe('extradreh'); expect(ja.wechsel).toBeNull();
+    expect(regeln.erlaubt(ja, { t: 'drehen', feld: 0 })).toBe(true);
+    const nein = entscheide(s, false);
+    expect(nein.aktiv).toBe(1); expect(nein.phase).toBe('drehen'); expect(nein.spieler[0]!.joker).toBe(1); expect(nein.letzte.art).toBe('extradreh-nein'); expect(nein.wechsel).toBeNull();
+  });
+  it('Bankrott: das Rundengeld ist auch mit Extradreh verloren; Aussetzen und falsche Buchstaben kosten kein Geld', () => {
+    const vor = mitJeton();
+    expect(entscheide(fuehre(vor, { t: 'drehen', feld: bank }), true).spieler[0]!.runde).toBe(0);
+    expect(fuehre(vor, { t: 'drehen', feld: bank }).spieler[0]!.runde).toBe(0); // schon vor der Entscheidung
+    expect(entscheide(fuehre(vor, { t: 'drehen', feld: aus }), true).spieler[0]!.runde).toBe(600);
+    expect(entscheide(fuehre(vor, { t: 'vokal', b: 'U' }), true).spieler[0]!.runde).toBe(600 - VOKAL_PREIS); // der Kauf bleibt bezahlt
+  });
+  it('ohne Jeton oder bei „Joker aus“ gibt es keine Entscheidung: der Wechsel geschieht sofort', () => {
+    const s = fuehre(mit({}), { t: 'drehen', feld: bank }); expect(s.phase).toBe('drehen'); expect(s.aktiv).toBe(1);
+    const t = fuehre(mit({ joker: 'aus' }), { t: 'drehen', feld: geldNr(300) }, { t: 'konsonant', b: 'Z' }); expect(t.aktiv).toBe(1); expect(t.phase).toBe('drehen');
+  });
+  it('mehrere Jetons: jede Entscheidung nur über einen; „Behalten“ hebt ihn für später auf', () => {
+    let s = fuehre(mitJeton(), { t: 'drehen', feld: jetonFeld }); expect(s.spieler[0]!.joker).toBe(2);
+    s = fuehre(s, { t: 'drehen', feld: aus }); nurEntscheidung(s);
+    s = entscheide(s, true); expect(s.spieler[0]!.joker).toBe(1); expect(s.aktiv).toBe(0);
+    s = fuehre(s, { t: 'drehen', feld: bank }); nurEntscheidung(s);
+    s = entscheide(s, true); expect(s.spieler[0]!.joker).toBe(0);
+    s = fuehre(s, { t: 'drehen', feld: bank }); expect(s.phase).toBe('drehen'); expect(s.aktiv).toBe(1); // kein Jeton mehr
+  });
+  it('Treffer und richtige Lösung lösen keine Entscheidung aus; der Jeton verfällt am Rundenende', () => {
+    const vor = mitJeton();
+    expect(fuehre(vor, { t: 'vokal', b: 'E' }).phase).toBe('drehen');
+    const fertig = fuehre(vor, { t: 'loesen', text: 'Eile mit Weile' });
+    expect(fertig.phase).toBe('rundenende'); expect(fertig.spieler.every((p) => p.joker === 0)).toBe(true);
+  });
+  it('Risiko: auch eine falsche Antwort und der Totalverlust lassen den Jeton zu', () => {
+    const r = feldNr('risiko', { risiko: 'frage' });
+    let s = mit({ risiko: 'frage' }, 'Eile mit Weile');
+    s = fuehre(s, { t: 'drehen', feld: jetonFeld }, { t: 'drehen', feld: geldNr(300) }, { t: 'konsonant', b: 'L' }, { t: 'drehen', feld: r }, { t: 'risiko-setzen', betrag: 100, los: KEIN_LOS });
+    s = fuehre(s, { t: 'antwort', wahl: (1 - FRAGEN[s.frage!.nr]!.richtig) as 0 | 1 }); nurEntscheidung(s); expect(s.wechsel).toBe('risiko');
+    const v = feldNr('risiko', { risiko: 'verdeckt' });
+    let t = mit({ risiko: 'verdeckt' }, 'Eile mit Weile');
+    t = fuehre(t, { t: 'drehen', feld: jetonFeld }, { t: 'drehen', feld: v }, { t: 'annehmen', los: los(1, (l) => losStrom(l).zahl(AUSGAENGE.length)) });
+    nurEntscheidung(t); expect(t.wechsel).toBe('risiko');
+  });
+  it('der Computer entscheidet nach Stufen: zwei Jetons setzt er ein, ohne Einsatz hebt Stufe 5 den Jeton auf, mit viel Rundengeld und fast gelöstem Rätsel setzt er ihn ein', () => {
+    const z = Strom.frisch(), anteil = (s: S, st: number) => { let ja = 0; for (let i = 0; i < 400; i++) ja += kiZug(s, st, z).t === 'extradreh-ja' ? 1 : 0; return ja / 400; };
+    const wenig = fuehre(mitJeton({}), { t: 'drehen', feld: bank }); // Rundengeld 0, kaum etwas aufgedeckt
+    expect(wenig.phase).toBe('extradreh');
+    expect(anteil(wenig, 5)).toBeLessThan(0.1);
+    const mittel = anteil(wenig, 1); expect(mittel).toBeGreaterThan(0.35); expect(mittel).toBeLessThan(0.65); // Stufe 1: Münzwurf
+    const viel = fuehre(mitJeton(), { t: 'drehen', feld: geldNr(300) }, { t: 'konsonant', b: 'Z' }); // 600 Rundengeld, falscher Konsonant
+    viel.gerufen.push('E', 'I', 'M', 'T', 'W'); // fast aufgedeckt
+    expect(anteil(viel, 5)).toBeGreaterThan(0.9);
+    const zwei = fuehre(wenig); zwei.spieler[0]!.joker = 2; expect(anteil(zwei, 5)).toBe(1);
+    expect(regeln.erlaubt(wenig, kiZug(wenig, 3, z))).toBe(true);
+  });
+  it('alte Partien: Kopf mit Regelversion 1 wird sauber abgelehnt, nie halb nachgerechnet', async () => {
+    const { Zugkette } = await import('../src/kern/zugkette');
+    const kopf = { partie: 'p-alt', spiel: 'gluecksrad', regelVersion: 1, spieler: ['a', 'b'], optionen: { raetsel: R('Bodensee') }, mindestApp: 1 };
+    expect(regeln.version).toBe(2);
+    expect(() => new Zugkette(kopf, regeln)).toThrow('Regeln passen nicht zur Partie');
+    expect(() => new Zugkette({ ...kopf, regelVersion: 2 }, regeln)).not.toThrow();
+  });
+});
+
+// ── Zeitsignal (Regelsatzfeld, Fernsehen: letzter Dreh des Moderators, danach nur ein Buchstabe und Pflicht-Lösungsversuch) ──
+describe('Glücksrad: Zeitsignal', () => {
+  const geldBetraege = new Set(rad(0).flatMap((f) => (f.t === 'geld' ? [f.betrag] : [])));
+  const signal = (s: S, l = KEIN_LOS) => fuehre(s, { t: 'zeitsignal', los: l });
+  const start = (satz: Record<string, unknown> = { zeitsignal: 'an' }) => mit(satz, 'Eile mit Weile', 'Bodensee');
+  it('nur mit Regelsatzfeld „an“, nur vor dem Drehen, nur einmal je Rätsel; der Betrag ist ein Geldfeld des Rades und kommt aus dem Los', () => {
+    expect(regeln.erlaubt(start({}), { t: 'zeitsignal', los: KEIN_LOS })).toBe(false);
+    expect(regeln.erlaubt(start(), { t: 'zeitsignal', los: 'x' })).toBe(false);
+    const s = start(); expect(regeln.erlaubt(s, { t: 'zeitsignal', los: KEIN_LOS })).toBe(true);
+    const mitten = fuehre(s, { t: 'drehen', feld: geldNr(300) }); expect(regeln.erlaubt(mitten, { t: 'zeitsignal', los: KEIN_LOS })).toBe(false);
+    const a = signal(s); expect(a.signal).toBeGreaterThan(0); expect(a.betrag).toBe(a.signal); expect(a.phase).toBe('buchstabe'); expect(a.aktiv).toBe(0);
+    expect(regeln.erlaubt(a, { t: 'zeitsignal', los: KEIN_LOS })).toBe(false);
+    const sehen = new Set<number>();
+    for (let i = 0; i < 300; i++) { const b = signal(s, i.toString(16).padStart(32, '0')); expect(geldBetraege.has(b.signal)).toBe(true); sehen.add(b.signal); }
+    expect(sehen.size).toBeGreaterThan(5);
+    expect(signal(s, 'a'.repeat(32)).signal).toBe(signal(s, 'a'.repeat(32)).signal);
+  });
+  it('Online: das Los kommt aus dem gemeinsamen Strom, das mitgeschickte zählt nicht', () => {
+    const s = start(), samen = new Uint8Array(32).fill(3);
+    expect(regeln.zufall!(s, { t: 'zeitsignal', los: KEIN_LOS })).toBe(true);
+    const a = regeln.mitZufall!(s, { t: 'zeitsignal', los: KEIN_LOS }, new Strom(samen)), b = regeln.mitZufall!(s, { t: 'zeitsignal', los: 'f'.repeat(32) }, new Strom(samen));
+    expect(a).toEqual(b); expect(regeln.erlaubt(s, a)).toBe(true);
+  });
+  it('danach: kein Drehen; Konsonant zum letzten Betrag, dann Pflicht zum Lösen; auch ein falscher Buchstabe befreit nicht davon', () => {
+    const s = signal(start()), betrag = s.signal;
+    expect(regeln.erlaubt(s, { t: 'drehen', feld: 0 })).toBe(false);
+    const treffer = fuehre(s, { t: 'konsonant', b: 'L' });
+    expect(treffer.spieler[0]!.runde).toBe(2 * betrag); expect(treffer.phase).toBe('pflicht'); expect(treffer.aktiv).toBe(0);
+    expect(regeln.zuege(treffer).every((z) => z.t === 'loesen')).toBe(true);
+    for (const z of [{ t: 'konsonant', b: 'M' }, { t: 'vokal', b: 'E' }, { t: 'drehen', feld: 0 }] as Z[]) expect(regeln.erlaubt(treffer, z), z.t).toBe(false);
+    const fehl = fuehre(s, { t: 'konsonant', b: 'Z' }); expect(fehl.phase).toBe('pflicht'); expect(fehl.aktiv).toBe(0); expect(fehl.spieler[0]!.runde).toBe(0);
+  });
+  it('Vokal kaufen statt Konsonant: nur mit Geld, danach ebenfalls Pflicht zum Lösen', () => {
+    const s = signal(start());
+    expect(regeln.erlaubt(s, { t: 'vokal', b: 'E' })).toBe(false); // kein Geld
+    s.spieler[0]!.runde = 500;
+    const v = fuehre(s, { t: 'vokal', b: 'E' }); expect(v.phase).toBe('pflicht'); expect(v.spieler[0]!.runde).toBe(500 - VOKAL_PREIS);
+    expect(fuehre(s, { t: 'vokal', b: 'U' }).phase).toBe('pflicht'); // auch ein falscher Vokal beendet den Zug nicht vor dem Lösen
+  });
+  it('falsche oder keine Lösung: der Nächste ist dran, wieder zum letzten Betrag; die richtige gewinnt die Runde und das Signal gilt nur für diese', () => {
+    let s = fuehre(signal(start()), { t: 'konsonant', b: 'Z' });
+    const falsch = fuehre(s, { t: 'loesen', text: 'Falsch' }), keine = fuehre(s, { t: 'loesen', text: '' });
+    for (const n of [falsch, keine]) { expect(n.aktiv).toBe(1); expect(n.phase).toBe('buchstabe'); expect(n.betrag).toBe(n.signal); expect(n.signal).toBe(s.signal); }
+    // reihum: nach dem letzten wieder der erste
+    const rund = fuehre(falsch, { t: 'konsonant', b: 'Y' }, { t: 'loesen', text: '' });
+    expect(rund.aktiv).toBe(0); expect(rund.phase).toBe('buchstabe');
+    s = fuehre(falsch, { t: 'konsonant', b: 'M' }, { t: 'loesen', text: 'eile mit weile' });
+    expect(s.phase).toBe('rundenende'); expect(s.letzte.art).toBe('geloest'); expect(s.signal).toBe(0); expect(s.wer).toBe(1);
+    expect(fuehre(s, { t: 'weiter' }).phase).toBe('drehen'); // nächstes Rätsel ohne Signal
+  });
+  it('der Extradreh gilt nach dem Zeitsignal nicht (Festlegung: im Fernsehen unbelegt)', () => {
+    let s = start();
+    s = fuehre(s, { t: 'drehen', feld: rad(0).findIndex((f) => f.t === 'joker') }); s = signal(s);
+    const n = fuehre(s, { t: 'konsonant', b: 'Z' }, { t: 'loesen', text: 'Falsch' });
+    expect(n.phase).toBe('buchstabe'); expect(n.aktiv).toBe(1); expect(n.spieler[0]!.joker).toBe(1);
+  });
+  it('Sind alle Konsonanten schon genannt, bleibt nach dem Signal nur das Lösen', () => {
+    const t = signal(start());
+    expect(t.phase).toBe('buchstabe');
+    const alle = { ...t, gerufen: [...KONSONANTEN_ALLE] } as S;
+    const w = fuehre(alle, { t: 'loesen', text: 'x' });
+    expect(w.phase).toBe('pflicht'); expect(w.aktiv).toBe(1);
+  });
+});
+const KONSONANTEN_ALLE = 'BCDFGHJKLMNPQRSTVWXYZ'.split('');

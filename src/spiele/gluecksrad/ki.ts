@@ -24,6 +24,17 @@ function daneben(s: S, z: Strom): string {
 function sonderzug(s: S, st: number, z: Strom): Z | null {
   const ich = s.spieler[s.aktiv]!;
   switch (s.phase) {
+    case 'extradreh': { // Stufenlogik: schwache Stufen setzen nach Zufall ein, starke rechnen. Der Jeton verfällt am Rundenende, also lieber früh bei viel Einsatz.
+      if (ich.joker >= 2) return { t: 'extradreh-ja' };
+      if (st === 1) return { t: z.bruch() < 0.5 ? 'extradreh-ja' : 'extradreh-nein' };
+      // Wert des Zuges: viel aufgedeckt (die Runde endet bald, der Jeton verfällt), viel Rundengeld zu verteidigen (nur der Löser behält es)
+      const wert = 0.5 * sichtbarAnteil(s) + (ich.runde >= 400 ? 0.25 : 0) + (ich.runde >= 1000 ? 0.1 : 0);
+      return { t: wert + 0.04 * st + (z.bruch() - 0.5) * 0.2 >= 0.4 ? 'extradreh-ja' : 'extradreh-nein' };
+    }
+    case 'pflicht': { // nach dem Zeitsignal: ein Lösungsversuch ist Pflicht
+      const reif = Math.max(0, Math.min(1, (sichtbarAnteil(s) - 0.3) / 0.5));
+      return { t: 'loesen', text: z.bruch() < Math.min(0.97, 0.3 + st * 0.1 + reif * 0.3) ? s.raetsel[s.nr]!.text : daneben(s, z) };
+    }
     case 'risiko-betrag': { // je stärker, desto mehr Mut
       const anteil = [0.15, 0.25, 0.35, 0.5, 0.6][st - 1]!;
       return { t: 'risiko-setzen', betrag: Math.max(1, Math.min(ich.runde, Math.round(ich.runde * anteil))), los: losAus(z) };
@@ -58,19 +69,22 @@ export function kiZug(s: S, stufe: number, z: Strom): Z {
   const st = Math.max(1, Math.min(5, Math.round(stufe))), sonder = sonderzug(s, st, z);
   if (sonder) return sonder;
   const loesung = s.raetsel[s.nr]!.text;
+  // Zeitsignal: im Fernsehen nach einer Zeit; hier kommt es für den Computer von Zeit zu Zeit (er hat keine Uhr), nur wenn der Satz es erlaubt
+  if (s.phase === 'drehen' && s.regelsatz.zeitsignal === 'an' && s.signal === 0 && konsonantenOffen(s).length > 0 && z.bruch() < 0.06) return { t: 'zeitsignal', los: losAus(z) };
   const sicht = sichtbarAnteil(s), kOffen = konsonantenOffen(s), vOffen = vokaleOffen(s);
   const geld = s.spieler[s.aktiv]!.runde, preis = vokalPreis(s);
   const freieV = VOKALE.filter((v) => !s.gerufen.includes(v)), freieK = KONSONANTEN.filter((k) => !s.gerufen.includes(k));
-  const kannVokal = freieV.length > 0 && geld >= preis && s.phase === 'drehen';
+  const kannVokal = freieV.length > 0 && geld >= preis && (s.phase === 'drehen' || (s.phase === 'buchstabe' && s.signal > 0));
 
   // Lösen: Je mehr aufgedeckt ist und je stärker die Stufe, desto eher (und desto öfter richtig).
   const wissen = [0.12, 0.25, 0.45, 0.65, 0.85][st - 1]!, reif = Math.max(0, Math.min(1, (sicht - 0.3) / 0.5));
-  const festgefahren = s.phase === 'drehen' && kOffen.length === 0 && !kannVokal;
+  const festgefahren = (s.phase === 'drehen' || s.phase === 'buchstabe') && kOffen.length === 0 && !kannVokal;
   if (festgefahren || z.bruch() < wissen * reif * reif) {
     const trifft = z.bruch() < Math.min(0.97, 0.45 + st * 0.1 + reif * 0.2);
     return { t: 'loesen', text: trifft ? loesung : daneben(s, z) };
   }
   if (s.phase === 'buchstabe') {
+    if (s.signal > 0 && kOffen.length === 0 && kannVokal) return { t: 'vokal', b: HAEUFIG_V.find((v) => freieV.includes(v))! }; // nichts mehr zu gewinnen: Vokal statt blindem Konsonanten
     const ahnt = kOffen.length > 0 && z.bruch() < (st - 1) * 0.07;
     const klug = z.bruch() < 0.2 + st * 0.15;
     const b = ahnt ? kOffen[z.zahl(kOffen.length)]! : klug ? HAEUFIG_K.find((k) => freieK.includes(k))! : freieK[z.zahl(freieK.length)]!;

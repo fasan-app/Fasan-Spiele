@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
-// Fasan Spiele – Glücksrad nach dem Fernsehformat: Rad mit Beträgen, Bankrott, Aussetzen und Joker; Konsonanten raten, Vokale
-// kaufen, Rätsel lösen. Reine Regeln nach dem Vertrag in kern/regeln.ts: Das Feld, auf dem das Rad stehen bleibt, ist Teil des Zuges
+// Fasan Spiele – Glücksrad nach dem Fernsehformat: Rad mit Beträgen, Bankrott, Aussetzen und Extradreh (2016: „Joker“); Konsonanten
+// raten, Vokale kaufen, Rätsel lösen. Was belegt ist und was eigene Festlegung bleibt: docs/recherche/gluecksrad-original.md. Reine Regeln nach dem Vertrag in kern/regeln.ts: Das Feld, auf dem das Rad stehen bleibt, ist Teil des Zuges
 // und kommt aus dem Zufallsstrom der Partie (nie aus Sensoren). So lässt sich jede Partie aus ihren Zügen nachrechnen. MPL-2.0
 import type { Regeln, Ende } from '../../kern/regeln';
 import type { Raetsel } from './raetsel';
@@ -11,6 +11,8 @@ import {
 
 export const KONSONANTEN = 'BCDFGHJKLMNPQRSTVWXYZ'.split('');
 export const VOKALE = 'AEIOUÄÖÜ'.split('');
+/** Eigene Festlegung, nicht aus dem Fernsehen: Vokalpreis 250 und Rundenprämie 500. Belegt ist nur, dass Vokale Geld kosten (Sat.1 1991:
+ *  300 DM, Brettspiel: 500 DM, 2016 und 2023: kein Preis genannt); eine Rundenprämie nennt keine Quelle. Siehe docs/recherche/gluecksrad-original.md. */
 export const VOKAL_PREIS = 250, PRAEMIE = 500;
 /** Beträge je Runde; in Runde 3 steht das meiste Geld auf dem Rad (wie im Fernsehen: 500, 1.000, 1.500 als Höchstwerte). */
 export const WERTE = [
@@ -18,13 +20,18 @@ export const WERTE = [
   [100, 150, 200, 250, 300, 400, 500, 600, 750, 1000],
   [150, 200, 300, 400, 500, 600, 750, 900, 1250, 1500],
 ];
-// 24 Felder: 18 Beträge, 3 × Bankrott, 2 × Aussetzen, 1 × Joker – verteilt, damit die Sonderfelder nie nebeneinander liegen.
+// 24 Felder: 18 Beträge, 3 × Bankrott, 2 × Aussetzen, 1 × Extradreh – verteilt, damit die Sonderfelder nie nebeneinander liegen.
+// Eigene Festlegung: Zahl und Verteilung der Felder sind für keine Fernsehfassung belegt (belegt: Bankrott kommt mehrmals vor, 1991 zweimal).
 const MUSTER = ['3', '7', 'B', '1', '5', 'A', '9', '2', '6', 'B', '0', '8', 'J', '4', '1', '7', 'B', '3', 'A', '5', '8', '2', '6', '4'];
 export const FELDER = MUSTER.length;
-/** Spieleinstellungen: Rundenzahl, Joker und die Sonderfelder und Zusatzrunden aus dem Fernsehen (A28). Jedes neue Feld steht
- *  standardmäßig auf „aus“: Ohne Zutun bleiben Rad und Ablauf wie bisher. Gewertet wird nur, was genau einer Vorlage entspricht
+/** Spieleinstellungen: Rundenzahl, Extradreh und die Sonderfelder und Zusatzrunden aus dem Fernsehen (A28). Die neuen Felder stehen
+ *  standardmäßig auf „aus“, außer der Bonusrunde (gehört im Fernsehen zu jeder Sendung, daher Standard und in allen Vorlagen). Gewertet wird nur, was genau einer Vorlage entspricht
  *  (kern/varianten.ts); die Vorlagen kennen die neuen Felder nicht, jede Mischung damit ist „frei“. Joker „aus“: Das Feld zeigt dann
  *  den mittleren Betrag der Runde (eigene Festlegung, nicht aus dem Fernsehen). Einzelheiten und Lücken: zusatz.ts.
+ *  - joker: „an“ = Extradreh-Jeton wie im Fernsehen (Sat.1; 2016 „Joker“ genannt): Wer ihn hat, entscheidet bei jedem Spielerwechsel, ob er
+ *    ihn einsetzt. Mehrere möglich, gilt bis Rundenende. „aus“ = das Feld fehlt.
+ *  - zeitsignal: „an“ = nach einer Zeit (Länge unbelegt, eigene Festlegung in zusatz.ts) ertönt das Signal, der Moderator dreht ein letztes Mal,
+ *    jeder nennt dann nur noch einen Buchstaben und muss lösen.
  *  - vokalfeld: Rad-Feld, das einen Vokal gratis erlaubt.
  *  - ueberraschung: Rad-Feld mit Preis, der nicht mehr verloren geht.
  *  - risiko: Rad-Feld; „frage“ = Betrag setzen und Zweierfrage, „verdeckt“ = verdecktes Feld annehmen oder ablehnen.
@@ -35,9 +42,14 @@ export const VARIANTEN: Varianten = {
     runden: { werte: [1, 2, 3, 4, 5], standard: 3 }, joker: { werte: ['an', 'aus'], standard: 'an' },
     vokalfeld: { werte: ['aus', 'an'], standard: 'aus' }, ueberraschung: { werte: ['aus', 'an'], standard: 'aus' },
     risiko: { werte: ['aus', 'frage', 'verdeckt'], standard: 'aus' },
-    bonus: { werte: ['aus', 'an'], standard: 'aus' }, superspiel: { werte: ['aus', 'an'], standard: 'aus' },
+    bonus: { werte: ['aus', 'an'], standard: 'an' }, superspiel: { werte: ['aus', 'an'], standard: 'aus' },
+    zeitsignal: { werte: ['aus', 'an'], standard: 'aus' },
   },
-  vorlagen: { klassisch: { runden: 3, joker: 'an' }, kurz: { runden: 1, joker: 'an' }, lang: { runden: 5, joker: 'an' } },
+  // Die Bonusrunde gehört im Fernsehen zu jeder Sendung (Sat.1 „Bonusrunde“, 2016 „Finale“), daher in jeder Vorlage. Die Namen sind neu,
+  // weil sich die Regeln geändert haben (Extradreh als Jeton, Vokale kosten immer, Bonusrunde): alte Bilanzen bleiben unter den alten Namen liegen.
+  vorlagen: {
+    fernsehen: { runden: 3, joker: 'an', bonus: 'an' }, fernsehkurz: { runden: 1, joker: 'an', bonus: 'an' }, fernsehlang: { runden: 5, joker: 'an', bonus: 'an' },
+  },
 };
 export type Feld = { t: 'geld'; betrag: number } | { t: 'bankrott' } | { t: 'aussetzen' } | { t: 'joker' } | { t: 'vokal' } | { t: 'ueberraschung' } | { t: 'risiko' };
 /** Plätze der neuen Sonderfelder auf dem Rad: Sie ersetzen je einen Betrag, dessen Nachbarn keine Sonderfelder sind (eigene Festlegung). */
@@ -62,7 +74,8 @@ export const vergleichbar = (t: string) => gross(t).replace(/Ä/g, 'AE').replace
 
 export type Ereignis =
   | { art: 'start' } | { art: 'geld'; betrag: number } | { art: 'bankrott' } | { art: 'aussetzen' } | { art: 'joker' }
-  | { art: 'joker-rettet'; vor: 'bankrott' | 'aussetzen' }
+  | { art: 'extradreh'; grund: Wechsel } | { art: 'extradreh-nein'; grund: Wechsel }
+  | { art: 'zeitsignal'; betrag: number }
   | { art: 'treffer'; b: string; anzahl: number; gewinn: number } | { art: 'fehlt'; b: string }
   | { art: 'vokal'; b: string; anzahl: number; kosten: number }
   | { art: 'geloest'; gewinn: number; aufgedeckt: boolean } | { art: 'falsch'; text: string } | { art: 'neue-runde' }
@@ -75,17 +88,24 @@ export type Ereignis =
   | { art: 'zusatz-start'; was: 'bonus' | 'super' } | { art: 'bonus-gewaehlt' } | { art: 'bonus-ergebnis'; gewinn: number; text: string }
   | { art: 'super-richtig'; geloest: number } | { art: 'super-falsch'; text: string } | { art: 'super-zeit'; slot: number }
   | { art: 'super-ende'; gewonnen: boolean; jeder: number };
-export interface Stand { runde: number; gesamt: number; joker: number; /** Nummern der gewonnenen Überraschungspreise (PREISE) */ preise: number[] }
+/** Wodurch der Spielerwechsel droht, den ein Extradreh verhindern kann (alle Gründe des Fernsehens: falscher Konsonant, falscher Vokal,
+ *  falsche Lösung, Aussetzen, Bankrott; dazu die eigenen Sonderfelder Risiko). */
+export type Wechsel = 'konsonant' | 'vokal' | 'loesung' | 'aussetzen' | 'bankrott' | 'risiko';
+export interface Stand { runde: number; gesamt: number; /** Extradreh-Jetons (Name im Code: joker) */ joker: number; /** Nummern der gewonnenen Überraschungspreise (PREISE) */ preise: number[] }
 /** Bonusrunde oder Superspiel: eigene Rätsel, aufgedeckte Buchstaben, Stand. */
 export interface Zusatz { art: 'bonus' | 'super'; raetsel: Raetsel[]; nr: number; gerufen: string[]; slot: number; geloest: number }
 export type Phase =
   | 'drehen' | 'buchstabe' | 'rundenende' | 'ende'
-  | 'vokalfrei' | 'risiko-betrag' | 'risiko-antwort' | 'risiko-verdeckt'
+  | 'extradreh' | 'pflicht' | 'vokalfrei' | 'risiko-betrag' | 'risiko-antwort' | 'risiko-verdeckt'
   | 'zusatz-start' | 'bonus-wahl' | 'bonus-raten' | 'super';
 export interface S {
   n: number; raetsel: Raetsel[]; regelsatz: Regelsatz; nr: number; aktiv: number; beginner: number;
   phase: Phase;
   betrag: number; gerufen: string[]; spieler: Stand[];
+  /** Entscheidung über einen Extradreh (Phase „extradreh“): was den Wechsel ausgelöst hat; sonst null */
+  wechsel: Wechsel | null;
+  /** Zeitsignal: 0 = noch nicht ertönt, sonst der Betrag des letzten Drehs des Moderators (gilt für jeden Konsonanten danach) */
+  signal: number;
   /** Risiko mit Frage: Nummer der Frage (FRAGEN) und gesetzter Betrag; bereits gestellte Fragen */
   frage: { nr: number; betrag: number } | null; gefragt: number[];
   /** Zusatzrunden dieser Partie in Reihenfolge, nächster Schritt, laufende oder zuletzt gespielte Zusatzrunde */
@@ -94,7 +114,7 @@ export interface S {
   letzte: Ereignis; wer: number;
 }
 export type Z =
-  | { t: 'drehen'; feld: number } | { t: 'konsonant'; b: string } | { t: 'vokal'; b: string } | { t: 'loesen'; text: string } | { t: 'weiter' }
+  | { t: 'drehen'; feld: number } | { t: 'extradreh-ja' } | { t: 'extradreh-nein' } | { t: 'zeitsignal'; los: string } | { t: 'konsonant'; b: string } | { t: 'vokal'; b: string } | { t: 'loesen'; text: string } | { t: 'weiter' }
   | { t: 'risiko-setzen'; betrag: number; los: string } | { t: 'antwort'; wahl: 0 | 1 }
   | { t: 'annehmen'; los: string } | { t: 'ablehnen' }
   | { t: 'zusatzstart'; los: string }
@@ -108,8 +128,9 @@ const loesung = (s: S) => s.raetsel[s.nr]!.text;
 export const offen = (s: S) => [...buchstabenIn(loesung(s))].filter((b) => !s.gerufen.includes(b));
 export const konsonantenOffen = (s: S) => offen(s).filter((b) => KONSONANTEN.includes(b));
 export const vokaleOffen = (s: S) => offen(s).filter((b) => VOKALE.includes(b));
-/** Sind alle Konsonanten aufgedeckt, gibt es Vokale umsonst – sonst könnte niemand weiterspielen. */
-export const vokalPreis = (s: S) => (konsonantenOffen(s).length === 0 ? 0 : VOKAL_PREIS);
+/** Vokale kosten immer (de.wikipedia: Nach dem Signal „alle Konsonanten aufgedeckt“ darf man nur noch Vokale kaufen oder lösen). Wer kein Geld hat,
+ *  kann nur lösen. Der Preis selbst ist eigene Festlegung (VOKAL_PREIS). */
+export const vokalPreis = (_s: S) => VOKAL_PREIS;
 /** Anteil der aufgedeckten Buchstabenfelder (für Computer und Anzeige) */
 export function sichtbarAnteil(s: S): number {
   const alle = [...gross(loesung(s))].filter(istBuchstabe);
@@ -117,7 +138,20 @@ export function sichtbarAnteil(s: S): number {
 }
 const anzahlIn = (s: S, b: string) => [...gross(loesung(s))].filter((c) => c === b).length;
 
-function naechster(s: S) { s.aktiv = (s.aktiv + 1) % s.n; s.phase = 'drehen'; s.betrag = 0; s.frage = null; }
+/** Der Nächste ist dran. Nach dem Zeitsignal gilt für jeden der Betrag des letzten Drehs; gibt es keinen Konsonanten mehr zu nennen, bleibt nur das Lösen. */
+function naechster(s: S) {
+  s.aktiv = (s.aktiv + 1) % s.n; s.frage = null; s.wechsel = null;
+  s.betrag = s.signal;
+  s.phase = !s.signal ? 'drehen' : KONSONANTEN.every((b) => s.gerufen.includes(b)) ? 'pflicht' : 'buchstabe';
+}
+/** Spielerwechsel: Wer einen Extradreh hat, entscheidet erst, ob er ihn einsetzt (Phase „extradreh“). Nach dem Zeitsignal gilt der Jeton nicht
+ *  (eigene Festlegung: im Fernsehen unbelegt). */
+function wechsel(s: S, grund: Wechsel) {
+  if (s.regelsatz.joker === 'an' && s.spieler[s.aktiv]!.joker > 0 && !s.signal) { s.phase = 'extradreh'; s.wechsel = grund; s.betrag = 0; s.frage = null; }
+  else naechster(s);
+}
+/** Nach einem Buchstaben ohne Wechsel: weiter mit Drehen, nach dem Zeitsignal mit dem Pflicht-Lösungsversuch. */
+function nachBuchstabe(s: S) { s.phase = s.signal ? 'pflicht' : 'drehen'; s.betrag = s.signal; }
 /** Nach dem letzten Rätsel und nach jeder Zusatzrunde: nächste Zusatzrunde der Folge oder Ende. */
 function zusatzWeiter(s: S) {
   s.betrag = 0; s.frage = null;
@@ -133,7 +167,8 @@ export function tagessieger(s: S): number {
 function rundeFertig(s: S, g: number, aufgedeckt: boolean) {
   const gewinn = s.spieler[g]!.runde + PRAEMIE;
   s.spieler[g]!.gesamt += gewinn;
-  for (const p of s.spieler) { p.runde = 0; p.joker = 0; } // Joker (früher „Extradreh“) gilt nur bis zum Rundenende
+  for (const p of s.spieler) { p.runde = 0; p.joker = 0; } // Extradreh gilt nur bis zum Rundenende (de.wikipedia; im Brettspiel dürfen Jetons bleiben)
+  s.signal = 0; s.wechsel = null;
   s.gerufen = [...new Set([...s.gerufen, ...buchstabenIn(loesung(s))])];
   // Mit Zusatzrunden folgt nach dem letzten Rätsel noch „weiter“ (die Anzeige zeigt das Ergebnis), dann die Zusatzrunde.
   s.phase = s.nr + 1 < s.raetsel.length || s.folge.length ? 'rundenende' : 'ende';
@@ -158,7 +193,9 @@ const bonusWahlGueltig = (k: unknown, v: unknown) =>
   && k.every((b: string) => KONSONANTEN.includes(b) && !ERNSTL.includes(b)) && typeof v === 'string' && VOKALE.includes(v) && !ERNSTL.includes(v);
 
 export const regeln: Regeln<S, Z> = {
-  id: 'gluecksrad', version: 1,
+  // Version 2 (05.12.): Extradreh als Jeton mit Entscheidung (statt Automatik), Vokale kosten immer, Zeitsignal, neue Zugarten und Phasen.
+  // Ketten und Partiekopf mit Version 1 passen nicht mehr (Zugkette lehnt sie sauber ab, nie halb nachgerechnet).
+  id: 'gluecksrad', version: 2,
   start(spieler, optionen) {
     const satz = bereinige(VARIANTEN, optionen?.regelsatz);
     const raetsel = ((optionen?.raetsel as Raetsel[] | undefined) ?? []).slice(0, Number(satz.runden));
@@ -167,7 +204,7 @@ export const regeln: Regeln<S, Z> = {
     const folge: S['folge'] = [...(satz.bonus === 'an' ? ['bonus' as const] : []), ...(satz.superspiel === 'an' ? ['super' as const] : [])];
     return {
       n, raetsel, regelsatz: satz, nr: 0, aktiv: beginner, beginner, phase: 'drehen', betrag: 0, gerufen: [],
-      spieler: Array.from({ length: n }, () => ({ runde: 0, gesamt: 0, joker: 0, preise: [] })),
+      spieler: Array.from({ length: n }, () => ({ runde: 0, gesamt: 0, joker: 0, preise: [] })), wechsel: null, signal: 0,
       frage: null, gefragt: [], folge, schritt: 0, zus: null, letzte: { art: 'start' }, wer: beginner,
     };
   },
@@ -176,9 +213,11 @@ export const regeln: Regeln<S, Z> = {
     switch (z.t) {
       case 'weiter': return s.phase === 'rundenende';
       case 'drehen': return s.phase === 'drehen' && Number.isInteger(z.feld) && z.feld >= 0 && z.feld < FELDER && konsonantenOffen(s).length > 0;
+      case 'extradreh-ja': case 'extradreh-nein': return s.phase === 'extradreh';
+      case 'zeitsignal': return s.regelsatz.zeitsignal === 'an' && s.signal === 0 && s.phase === 'drehen' && konsonantenOffen(s).length > 0 && istLos(z.los);
       case 'konsonant': return s.phase === 'buchstabe' && KONSONANTEN.includes(z.b) && !s.gerufen.includes(z.b);
-      case 'vokal': return (s.phase === 'vokalfrei' || (s.phase === 'drehen' && s.spieler[s.aktiv]!.runde >= vokalPreis(s))) && VOKALE.includes(z.b) && !s.gerufen.includes(z.b);
-      case 'loesen': return (s.phase === 'drehen' || s.phase === 'buchstabe' || s.phase === 'vokalfrei') && typeof z.text === 'string' && z.text.length <= 200;
+      case 'vokal': return (s.phase === 'vokalfrei' || ((s.phase === 'drehen' || (s.phase === 'buchstabe' && s.signal > 0)) && s.spieler[s.aktiv]!.runde >= vokalPreis(s))) && VOKALE.includes(z.b) && !s.gerufen.includes(z.b);
+      case 'loesen': return (s.phase === 'drehen' || s.phase === 'buchstabe' || s.phase === 'vokalfrei' || s.phase === 'pflicht') && typeof z.text === 'string' && z.text.length <= 200;
       case 'risiko-setzen': return s.phase === 'risiko-betrag' && Number.isInteger(z.betrag) && z.betrag >= 1 && z.betrag <= s.spieler[s.aktiv]!.runde && istLos(z.los);
       case 'antwort': return s.phase === 'risiko-antwort' && s.frage !== null && (z.wahl === 0 || z.wahl === 1);
       case 'annehmen': return s.phase === 'risiko-verdeckt' && istLos(z.los);
@@ -222,31 +261,44 @@ export const regeln: Regeln<S, Z> = {
           else if (ich.runde > 0) { s.phase = 'risiko-betrag'; s.letzte = { art: 'risiko-feld' }; }
           else s.letzte = { art: 'risiko-leer' }; // nichts zu setzen: das Feld bleibt ohne Wirkung (eigene Festlegung)
         }
-        else if (ich.joker > 0) { ich.joker--; s.letzte = { art: 'joker-rettet', vor: f.t }; }
-        else { if (f.t === 'bankrott') ich.runde = 0; s.letzte = { art: f.t }; naechster(s); }
+        else { // Aussetzen: nichts nennen, nichts lösen, der Zug geht sofort weiter. Bankrott: Rundengeld weg, auch mit Extradreh.
+          if (f.t === 'bankrott') ich.runde = 0;
+          s.letzte = { art: f.t }; wechsel(s, f.t);
+        }
+        break;
+      }
+      case 'extradreh-ja': { // Jeton einsetzen: kein Wechsel, der Spieler dreht noch einmal (Rundengeld nach Bankrott bleibt verloren)
+        ich.joker--; s.letzte = { art: 'extradreh', grund: s.wechsel! }; s.wechsel = null; s.phase = 'drehen'; s.betrag = 0;
+        break;
+      }
+      case 'extradreh-nein': s.letzte = { art: 'extradreh-nein', grund: s.wechsel! }; naechster(s); break;
+      case 'zeitsignal': { // der Moderator dreht ein letztes Mal: nur Geldfelder (eigene Festlegung), aus dem Los
+        const betraege = rad(s.nr, s.regelsatz).flatMap((f) => (f.t === 'geld' ? [f.betrag] : []));
+        s.signal = betraege[losStrom(z.los).zahl(betraege.length)]!; s.betrag = s.signal; s.phase = 'buchstabe'; s.letzte = { art: 'zeitsignal', betrag: s.signal };
         break;
       }
       case 'konsonant': {
         s.gerufen.push(z.b);
         const anzahl = anzahlIn(s, z.b);
         if (anzahl) {
-          const gewinn = anzahl * s.betrag; ich.runde += gewinn; s.phase = 'drehen'; s.betrag = 0;
+          const gewinn = anzahl * s.betrag; ich.runde += gewinn; nachBuchstabe(s);
           s.letzte = { art: 'treffer', b: z.b, anzahl, gewinn };
           if (!offen(s).length) rundeFertig(s, s.aktiv, true);
-        } else { s.letzte = { art: 'fehlt', b: z.b }; naechster(s); }
+        } else if (s.signal) { s.letzte = { art: 'fehlt', b: z.b }; nachBuchstabe(s); } // nach dem Zeitsignal folgt trotzdem der Lösungsversuch
+        else { s.letzte = { art: 'fehlt', b: z.b }; wechsel(s, 'konsonant'); }
         break;
       }
       case 'vokal': {
-        const kosten = s.phase === 'vokalfrei' ? 0 : vokalPreis(s); ich.runde -= kosten; s.gerufen.push(z.b); s.phase = 'drehen';
+        const kosten = s.phase === 'vokalfrei' ? 0 : vokalPreis(s); ich.runde -= kosten; s.gerufen.push(z.b); nachBuchstabe(s);
         const anzahl = anzahlIn(s, z.b);
         s.letzte = { art: 'vokal', b: z.b, anzahl, kosten };
-        if (!anzahl) naechster(s);
+        if (!anzahl) { if (!s.signal) wechsel(s, 'vokal'); }
         else if (!offen(s).length) rundeFertig(s, s.aktiv, true);
         break;
       }
       case 'loesen':
         if (gleicheLoesung(z.text, s.raetsel[s.nr]!)) rundeFertig(s, s.aktiv, false);
-        else { s.letzte = { art: 'falsch', text: z.text.trim().slice(0, 80) }; naechster(s); }
+        else { s.letzte = { art: 'falsch', text: z.text.trim().slice(0, 80) }; wechsel(s, 'loesung'); }
         break;
       case 'risiko-setzen': { // Frage aus dem Los; schon gestellte Fragen kommen erst wieder, wenn alle durch sind
         let frei = FRAGEN.map((_, i) => i).filter((i) => !s.gefragt.includes(i));
@@ -258,7 +310,7 @@ export const regeln: Regeln<S, Z> = {
       case 'antwort': { // richtig: Betrag gutgeschrieben, dreht weiter; falsch: Betrag abgezogen, der Nächste ist dran (Folge: eigene Festlegung)
         const { nr, betrag } = s.frage!, richtig = z.wahl === FRAGEN[nr]!.richtig;
         ich.runde += richtig ? betrag : -betrag; s.letzte = { art: 'risiko-antwort', richtig, betrag };
-        if (richtig) { s.phase = 'drehen'; s.frage = null; } else naechster(s);
+        if (richtig) { s.phase = 'drehen'; s.frage = null; } else wechsel(s, 'risiko');
         break;
       }
       case 'annehmen': { // Ausgang aus dem Los; „Guthaben“ ist hier das Rundengeld (eigene Festlegung)
@@ -266,7 +318,7 @@ export const regeln: Regeln<S, Z> = {
         const vorher = ich.runde;
         if (was === 'verdoppeln') ich.runde *= 2; else if (was === 'gewinn') ich.runde += RISIKO_GEWINN; else ich.runde = 0;
         s.letzte = { art: 'risiko-aufgedeckt', was, delta: ich.runde - vorher };
-        if (was === 'verlust') naechster(s); else s.phase = 'drehen';
+        if (was === 'verlust') wechsel(s, 'risiko'); else s.phase = 'drehen';
         break;
       }
       case 'ablehnen': s.phase = 'drehen'; s.letzte = { art: 'risiko-abgelehnt' }; break;
@@ -315,6 +367,8 @@ export const regeln: Regeln<S, Z> = {
     switch (s.phase) {
       case 'rundenende': return [{ t: 'weiter' }];
       case 'ende': return [];
+      case 'extradreh': return [{ t: 'extradreh-ja' }, { t: 'extradreh-nein' }];
+      case 'pflicht': return [{ t: 'loesen', text: loesung(s) }, { t: 'loesen', text: '' }];
       case 'risiko-betrag': {
         const r = s.spieler[s.aktiv]!.runde;
         return [...new Set([1, Math.ceil(r / 2), r])].map((betrag) => ({ t: 'risiko-setzen', betrag, los: KEIN_LOS }) as Z);
@@ -331,8 +385,9 @@ export const regeln: Regeln<S, Z> = {
       default: break;
     }
     const z: Z[] = [];
-    if (s.phase === 'buchstabe') for (const b of KONSONANTEN) z.push({ t: 'konsonant', b });
+    if (s.phase === 'buchstabe') { for (const b of KONSONANTEN) z.push({ t: 'konsonant', b }); if (s.signal) for (const b of VOKALE) z.push({ t: 'vokal', b }); }
     else {
+      if (s.phase === 'drehen') z.push({ t: 'zeitsignal', los: KEIN_LOS });
       for (let f = 0; f < FELDER; f++) z.push({ t: 'drehen', feld: f });
       for (const b of VOKALE) z.push({ t: 'vokal', b });
     }
@@ -342,10 +397,10 @@ export const regeln: Regeln<S, Z> = {
   // Online (netz/partie.ts): Zufall kommt aus dem gemeinsamen Strom aller Geräte (Commit-Reveal), nie vom Spieler. Das Feld beim
   // Drehen, die Frage beim Setzen, der Ausgang beim Annehmen und die Rätsel der Zusatzrunden hängen an einem Los aus dem Strom
   // (sonst ließe sich vorab ausrechnen, was kommt). Offline und gegen den Computer liefert die Oberfläche das Los (losAus).
-  zufall: (_s, z) => z.t === 'drehen' || z.t === 'risiko-setzen' || z.t === 'annehmen' || z.t === 'zusatzstart',
+  zufall: (_s, z) => z.t === 'drehen' || z.t === 'zeitsignal' || z.t === 'risiko-setzen' || z.t === 'annehmen' || z.t === 'zusatzstart',
   mitZufall: (_s, z, strom) => {
     if (z.t === 'drehen') return { t: 'drehen', feld: strom.zahl(FELDER) };
-    if (z.t === 'risiko-setzen' || z.t === 'annehmen' || z.t === 'zusatzstart') return { ...z, los: losAus(strom) };
+    if (z.t === 'zeitsignal' || z.t === 'risiko-setzen' || z.t === 'annehmen' || z.t === 'zusatzstart') return { ...z, los: losAus(strom) };
     return z;
   },
 };

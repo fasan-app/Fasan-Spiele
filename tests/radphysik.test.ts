@@ -22,6 +22,17 @@ describe('Glücksrad-Physik', () => {
     expect(st.at(-1)!).toBeLessThan(st[0]! / 2);
     expect(Math.abs(b.winkel.at(-1)! - b.winkel.at(-20)!)).toBeLessThan(0.5);
   });
+  it('jeder Dreh macht mindestens eine volle Umdrehung (Original: sonst wird neu gedreht); die schwächste Geste, die bahnZu zulässt, reicht weit darüber', () => {
+    // bahnZu klemmt jeden Wunsch auf 520–1500 °/s und weicht höchstens bis 0,8 · 520 aus: schwächere Gesten gibt es nicht
+    for (const start of [0, 17.3, 123.4, 311]) for (const omega of [416, 450, 520, 900, 1500]) {
+      const b = simuliere(24, start, omega);
+      expect(Math.abs(b.ende - start), `${start}/${omega}`).toBeGreaterThanOrEqual(360);
+    }
+    for (let ziel = 0; ziel < 24; ziel += 5) {
+      const b = bahnZu(24, ziel, 40, 1); // winziger Wunsch (schwacher Wisch)
+      expect(Math.abs(b.ende - 40)).toBeGreaterThanOrEqual(360);
+    }
+  }, 60_000);
   it('ist deterministisch', () => {
     expect(simuliere(9, 3, 880).ende).toBe(simuliere(9, 3, 880).ende);
   });

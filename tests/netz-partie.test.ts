@@ -189,7 +189,7 @@ describe('Online-Partie', () => {
     const g = ['Testperson Amsel', 'Testperson Buche', 'Testperson Clematis'].map((n) => geraet<RadS, RadZ>(raum, kontoAnlegen(n), radRegeln));
     const ps = g.map((x) => x.p) as OnlinePartie<unknown, unknown>[];
     await bis(() => g.every((x) => x.p.aktuell.abgeglichen && x.p.aktuell.mitglieder.length === 3), 4000, 'alle da');
-    const start = await g[0]!.p.neuePartie({ raetsel: [{ kategorie: 'Test', text: 'Kölner Dom' }] }, g.map((x) => x.p.ich.pub));
+    const start = await g[0]!.p.neuePartie({ raetsel: [{ kategorie: 'Test', text: 'Kölner Dom' }], regelsatz: { bonus: 'aus' } }, g.map((x) => x.p.ich.pub));
     expect(start.ok).toBe(true);
     await bis(einig(ps, 0), 3000, 'Start');
     let drehungen = 0;
