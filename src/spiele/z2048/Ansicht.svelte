@@ -7,7 +7,7 @@
   import { lesen, schreiben } from '../../kern/speicher';
   import { zufallsBytes } from '../../kern/zufall';
   import { bytesToHex } from '@noble/hashes/utils.js';
-  import { melde } from '../../ui/rueckmeldung';
+  import { melde, spieleKlang } from '../../ui/rueckmeldung';
   import { schiebe, start, type Richtung, type Z2048 } from './regeln';
 
   let s: Z2048 = $state(start(bytesToHex(zufallsBytes(16))));
@@ -22,7 +22,9 @@
   async function zug(r: Richtung) {
     const n = schiebe(s, r);
     if (!n) return;
-    s = n; melde(n.punkte > s.punkte ? 'setzen' : 'tick');
+    const gewinn = n.punkte - s.punkte;
+    s = n;
+    if (gewinn > 0) spieleKlang('stift', 0.6 + Math.min(0.4, gewinn / 512), 0.8 + Math.min(1, Math.log2(gewinn) / 8)); else melde('tick');
     if (s.punkte > beste) { beste = s.punkte; void schreiben('rekord/2048', beste); }
     if (s.vorbei) melde('ende');
     await schreiben('partie/2048', $state.snapshot(s));

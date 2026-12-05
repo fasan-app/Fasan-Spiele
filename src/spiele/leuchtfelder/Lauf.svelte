@@ -5,7 +5,7 @@
   import { t } from '../../texte';
   import { onDestroy } from 'svelte';
   import { Strom } from '../../kern/zufall';
-  import { melde } from '../../ui/rueckmeldung';
+  import { melde, spieleKlang } from '../../ui/rueckmeldung';
   let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
   const st = Strom.frisch();
   let laenge = $state(3), folge: number[] = [], leucht = $state(-1), eingabe: number[] = $state([]);
@@ -23,7 +23,7 @@
   runde();
   function tippe(f: number) {
     if (phase !== 'eingeben') return;
-    eingabe.push(f); blitz = f; melde('tick'); uhren.push(setTimeout(() => (blitz = -1), 180));
+    eingabe.push(f); blitz = f; spieleKlang('stift', 0.8, 0.85 + f * 0.12); uhren.push(setTimeout(() => (blitz = -1), 180));
     const k = eingabe.length - 1;
     if (eingabe[k] !== folge[k] || eingabe.length === folge.length) {
       richtig = eingabe.length === folge.length && eingabe.every((v, i) => v === folge[i]);

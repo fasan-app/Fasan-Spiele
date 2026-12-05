@@ -27,7 +27,7 @@
 
   function tippe(z: number) {
     if (phase !== 'eingeben') return;
-    eingabe.push(z); melde('tick');
+    eingabe.push(z); melde('setzen');
     if (eingabe.length < folge.length) return;
     richtig = eingabe.every((v, i) => v === folge[i]);
     phase = 'rueck';

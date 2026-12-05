@@ -12,7 +12,7 @@
   import { bytesToHex } from '@noble/hashes/utils.js';
   import { zufallsBytes } from '../../kern/zufall';
   import { lesen, schreiben } from '../../kern/speicher';
-  import { melde } from '../../ui/rueckmeldung';
+  import { melde, spieleKlang } from '../../ui/rueckmeldung';
   import { einst } from '../../app/einstellungen.svelte';
   import { schritt, start, takt, type Richtung, type Schlange } from './regeln';
 
@@ -35,9 +35,9 @@
     vorher = s.koerper;
     s = schritt(s, schlange.shift());
     letzterTakt = performance.now();
-    if (s.punkte > alt) melde('tick');
+    if (s.punkte > alt) spieleKlang('stift', 0.9, 1.2 + Math.min(0.8, s.punkte / 60));
     if (s.ende) {
-      laeuft = false; melde('falsch'); cancelAnimationFrame(bild); zeichne(1);
+      laeuft = false; spieleKlang('aufprall', 1); melde('falsch'); cancelAnimationFrame(bild); zeichne(1);
       if (s.punkte > beste) { beste = s.punkte; void schreiben(rekordSchluessel, beste); }
       return;
     }
