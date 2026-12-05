@@ -5,7 +5,7 @@
 // Jeder Aufruf variiert Tonhöhe und Lautstärke leicht, damit Wiederholungen nicht maschinell klingen.
 // Alle Spiele nutzen nur diese Rezepte: Ein besserer Klang wirkt so überall auf einmal.
 
-export type Rezept = 'klick' | 'stift' | 'holz' | 'aufprall' | 'wuerfel' | 'karte' | 'erfolg' | 'fanfare' | 'fehler' | 'dran' | 'knopf';
+export type Rezept = 'klick' | 'stift' | 'holz' | 'aufprall' | 'wuerfel' | 'karte' | 'erfolg' | 'fanfare' | 'tafel' | 'signal' | 'fehler' | 'dran' | 'knopf';
 
 interface Kette { ctx: AudioContext; ein: GainNode; hall: GainNode; rauschen: AudioBuffer }
 let kette: Kette | null = null;
@@ -120,6 +120,16 @@ export function spiele(ctx: AudioContext, rezept: Rezept, staerke = 1, hoehe = 1
       const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
       f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(3400, t + 0.11);
       q1.connect(f).connect(huelle(c, k.ein, t, 0.12 * s, 0.02, 0.1)); q1.start(t); q1.stop(t + 0.16);
+      break;
+    }
+    case 'tafel': { // Drehkörper der Ratewand: mechanisches Klacken plus helles Läuten, steigt mit jeder Tafel (hoehe)
+      rauschStoss(k, t, 'bandpass', 2200, 2.5, 0.22 * s, 0.02);
+      mode(k, t, streu(420), 0.12 * s, 0.05);
+      glocke(k, t + 0.012, 1318 * hoehe, 0.15 * s, 0.55);
+      break;
+    }
+    case 'signal': { // alle Konsonanten gefunden: zwei helle Töne, aufwärts
+      glocke(k, t, 1568, 0.2 * s, 0.9); glocke(k, t + 0.16, 2093, 0.2 * s, 1.2);
       break;
     }
     case 'dran': marimba(ctx, streu(659, 0.01), 0.35, 0.16 * s, t); marimba(ctx, streu(988, 0.01), 0.45, 0.14 * s, t + 0.11); break;

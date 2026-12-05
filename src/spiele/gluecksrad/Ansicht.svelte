@@ -6,14 +6,14 @@
   import Vorschalt from '../../ui/Vorschalt.svelte';
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import { regeln, rad, tafel, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
   import { kiZug, STUFEN } from './ki';
   import { RAETSEL, type Raetsel } from './raetsel';
   import Rad from './Rad.svelte';
   import { Strom } from '../../kern/zufall';
   import { melde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
-  import { konfetti, ruetteln } from '../../ui/effekte';
+  import { konfetti, ruetteln, still } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { t, format, type Schluessel } from '../../texte';
 
@@ -75,21 +75,24 @@
     zellen.forEach((zeile, y) => zeile.forEach((c, x) => {
       if (c.art !== 'b') return;
       if (b && c.z === b) m.set(`${y}-${x}`, (k++) * 260);
-      else if (l.art === 'geloest') m.set(`${y}-${x}`, (k++) * 35);
+      else if (l.art === 'geloest') m.set(`${y}-${x}`, (k++) * 140);
     }));
     return m;
   });
-  // Jedes Täfelchen klackt in der Mitte seiner Drehung (Treffer), bei „Lösen“ leiser und dichter
-  let klackLetzte: unknown = null, klackUhren: number[] = [];
-  $effect(() => {
-    if (!s || s.letzte === klackLetzte) return;
-    klackLetzte = s.letzte;
-    const l = s.letzte, treffer = l.art === 'treffer' || l.art === 'vokal', loesen = l.art === 'geloest';
-    if (!treffer && !loesen) return;
-    untrack(() => { for (const u of klackUhren) clearTimeout(u); klackUhren = []; });
-    for (const ms of verzug.values()) klackUhren.push(window.setTimeout(() => spieleKlang('holz', loesen ? 0.25 : 0.45, 1.3), ms + 200));
-  });
-  $effect(() => () => { for (const u of klackUhren) clearTimeout(u); });
+  /** Täfelchen leuchtet auf, wenn es sich (nicht beim Laden) umgedreht hat: kurzes Aufglühen der Buchstabenfläche nach der Drehung */
+  function leuchte(node: HTMLElement, p: { offen: boolean; v: number }) {
+    let vorher = p.offen;
+    return {
+      update(n: { offen: boolean; v: number }) {
+        if (n.offen && !vorher && !still()) {
+          node.querySelector<HTMLElement>('.f1')?.animate(
+            [{ background: '#FFF3B0', boxShadow: '0 0 14px 5px #FFD84A' }, { background: '#FFF3B0', boxShadow: '0 0 10px 3px #FFD84A', offset: 0.35 }, { background: '#FAFAF6', boxShadow: '0 0 0 0 #FFD84A00' }],
+            { duration: 900, delay: n.v + 320, easing: 'ease-out', fill: 'backwards' });
+        }
+        vorher = n.offen;
+      },
+    };
+  }
   const sichtbar = (z: string) => !!s && s.gerufen.includes(z);
 
   function aufforderung(): string {
@@ -131,10 +134,19 @@
     const l = t.letzte;
     if (l.art === 'treffer' || (l.art === 'vokal' && l.anzahl)) {
       const n = l.anzahl;
-      for (let k = 0; k < n; k++) setTimeout(() => spieleTon(880 + k * 40, 0.09), 180 + k * 260);
-      melde('gut'); await warte(380 + n * 260);
+      // jedes Täfelchen klackt und läutet in der Mitte seiner Drehung, Töne steigen mit jedem Täfelchen
+      for (let k = 0; k < n; k++) setTimeout(() => spieleKlang('tafel', 1, 1 + 0.06 * k), 200 + k * 260);
+      setTimeout(() => melde('gut'), 120 + n * 260);
+      // alle Konsonanten gefunden: akustisches Signal wie im Studio
+      if (!konsonantenOffen(t).length) setTimeout(() => spieleKlang('signal'), 500 + n * 260);
+      await warte(380 + n * 260);
     } else if (l.art === 'fehlt' || l.art === 'falsch' || (l.art === 'vokal' && !l.anzahl)) { melde('falsch'); await warte(700); }
-    else if (l.art === 'geloest') { melde('ende'); konfetti(110); await warte(900); }
+    else if (l.art === 'geloest') {
+      const nl = verzug.size;
+      for (let k = 0; k < nl; k++) setTimeout(() => spieleKlang('tafel', 0.8, 1 + 0.03 * k), 200 + k * 140);
+      setTimeout(() => { melde('ende'); konfetti(110); }, 300 + nl * 140);
+      await warte(1200 + nl * 140);
+    }
     else await warte(250);
     if (t.phase === 'ende') { const sieger = regeln.ende(t)!.sieger; if (sieger.includes(0) && modus === 'computer') konfetti(160); }
     beschaeftigt = false;
@@ -221,7 +233,7 @@
     <div class="wand" aria-label={t('gr.wand')}>
       {#each zellen as zeile, y (y)}
         {#each zeile as c, x (`${s.nr}-${y}-${x}`)}
-          <span class="zelle {c.art}" class:offen={c.art === 'b' && sichtbar(c.z)} style:--v="{verzug.get(`${y}-${x}`) ?? 0}ms" aria-hidden="true">{#if c.art === 'b'}<i class="vorn"></i><i class="hinten">{sichtbar(c.z) ? c.z : ''}</i>{:else if c.art === 'z'}{c.z}{/if}</span>
+          <span class="zelle {c.art}" class:offen={c.art === 'b' && sichtbar(c.z)} style:--v="{verzug.get(`${y}-${x}`) ?? 0}ms" aria-hidden="true">{#if c.art === 'b'}<i class="prisma" use:leuchte={{ offen: sichtbar(c.z), v: verzug.get(`${y}-${x}`) ?? 0 }}><b class="f0"></b><b class="f1">{sichtbar(c.z) ? c.z : ''}</b><b class="f2"></b></i>{:else if c.art === 'z'}{c.z}{/if}</span>
         {/each}
       {/each}
     </div>
@@ -308,16 +320,20 @@
   .joker.hat { color: #E9B23C; font-weight: 800; }
 
   /* Ratewand: 4 × 14 Felder, Fernsehgrün, weiße Täfelchen */
-  .wand { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; padding: 8px; border-radius: var(--r2); background: #0B3B32; box-shadow: inset 0 0 0 3px #E9B23C, 0 8px 20px rgb(0 0 0 / .2); perspective: 600px; }
+  .wand { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; padding: 8px; border-radius: var(--r2); background: #0B3B32; box-shadow: inset 0 0 0 3px #E9B23C, 0 8px 20px rgb(0 0 0 / .2); perspective: 600px; container-type: inline-size; }
   .zelle { position: relative; aspect-ratio: 4 / 5; border-radius: 3px; display: grid; place-items: center; font-weight: 900; font-size: clamp(12px, 4.4vw, 26px); line-height: 1; color: #111; font-family: var(--schrift); }
   .zelle.aus { background: #15574A; }
   .zelle.z { background: #FAFAF6; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12); }
-  /* Drehtäfelchen wie im Studio: zwei Seiten (leer / Buchstabe) um die Hochachse, die Rückseite zeigt nach dem Wenden den Buchstaben */
-  .zelle.b { transform-style: preserve-3d; transition: transform 520ms cubic-bezier(.3, 1.35, .5, 1) var(--v); will-change: transform; }
-  .zelle.b.offen { transform: rotateY(180deg); }
-  .zelle i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; border-radius: 3px; background: #FAFAF6; backface-visibility: hidden; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12); }
-  .zelle .hinten { transform: rotateY(180deg); }
-  @media (prefers-reduced-motion: reduce) { .zelle.b { transition: none; } }
+  /* Drehkörper wie im Studio: dreiseitiges Prisma (leer / Buchstabe / Rückseite), jede Drehung 120° um die Hochachse.
+     Tiefe des Prismas = Inkreisradius der Kachel (Breite · 0,2887); Kachelbreite aus dem Container der Wand */
+  .zelle.b { transform-style: preserve-3d; --a: calc((100cqw - 39px) / 14 * 0.2887); }
+  .prisma { font-style: normal; position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--a) * -1)); transition: transform 560ms cubic-bezier(.3, 1.3, .5, 1) var(--v); will-change: transform; }
+  .zelle.b.offen .prisma { transform: translateZ(calc(var(--a) * -1)) rotateY(-120deg); }
+  .prisma b { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 3px; background: #FAFAF6; backface-visibility: hidden; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12); font-weight: 900; }
+  .prisma .f0 { transform: translateZ(var(--a)); }
+  .prisma .f1 { transform: rotateY(120deg) translateZ(var(--a)); }
+  .prisma .f2 { transform: rotateY(240deg) translateZ(var(--a)); background: #15574A; box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) { .prisma { transition: none; } }
   .kategorie { display: flex; justify-content: space-between; align-items: center; margin: 0; min-height: 28px; font-weight: 800; letter-spacing: .02em; }
   .kategorie span:first-child { background: #0B3B32; color: #FFF6D8; padding: 3px 12px; border-radius: 999px; font-size: 14px; }
   .kategorie .zahl { font-weight: 400; font-size: 13px; }

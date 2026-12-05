@@ -6,7 +6,7 @@
   import { melde, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { t } from '../../texte';
   import { still } from '../../ui/effekte';
-  import { bahnAsync, TAKT } from './physik';
+  import { bahnAsync, TAKT, ZAPFEN } from './physik';
   // Die Zunge ist ein biegsames Blatt wie beim echten Rad (weißer Kunststoff, ca. 3 : 1): Der Stift greift in der Mitte an, der Fuß
   // dreht sich mit, die Spitze bleibt zurück (Blatt biegt sich, gespannt), und beim Abrutschen schnalzt sie vor, schwingt über und
   // klingt in 2–3 Schwüngen ab. Zwei Glieder (Fuß, Spitze) als verschachtelte Ebenen: nur Transform, läuft im Compositor.
@@ -27,7 +27,7 @@
   // Leistung (Nutzer 05.12.: „hängt beim Drehen“): Früher zeichnete Svelte jedes Bild das ganze SVG neu, unter einem Schatten-Filter.
   // Jetzt dreht nur die Scheibe als eigene Ebene per Web Animations API im Compositor; Rahmen, Glanz, Nabe und Zeiger liegen still
   // darüber, der Schatten ist ein fester box-shadow. Klicks der Stifte rechnen den Winkel aus der Zeit, ohne das DOM anzufassen.
-  let winkel = 0, dreht = $state(false);
+  let winkel = 0, zungeRest = 0, dreht = $state(false);
   let scheibe: HTMLDivElement | undefined = $state(), zeiger: HTMLDivElement | undefined = $state(), spitze: HTMLDivElement | undefined = $state();
   const seg = $derived(360 / felder.length);
   const R = 188;
@@ -41,7 +41,7 @@
     if (!scheibe) return;
     dreht = true;
     tonBereit();
-    const bahn = await bahnAsync(felder.length, ziel, winkel, 650 + Math.min(1, Math.max(0, schwung) / 2) * 800);
+    const bahn = await bahnAsync(felder.length, ziel, winkel, 650 + Math.min(1, Math.max(0, schwung) / 2) * 800, zungeRest);
     const n = bahn.winkel.length, dauerMs = (n - 1) / TAKT * 1000;
     const kw: Keyframe[] = [], kz: Keyframe[] = [], ks: Keyframe[] = [], g = glieder(bahn.zunge);
     for (let i = 0; i < n; i++) {
@@ -70,7 +70,9 @@
     requestAnimationFrame(horch);
     return aw.finished.then(() => {
       aktiv = false; winkel = bahn.ende % 360;
-      try { aw.commitStyles(); aw.cancel(); az?.cancel(); as?.cancel(); } catch { /* Element weg */ }
+      zungeRest = bahn.zungeEnde;
+      // Steht das Rad mit gebogener Zunge an einem Zapfen, bleibt die Zunge gebogen (Pose festschreiben, nicht zurückspringen lassen)
+      try { aw.commitStyles(); az?.commitStyles(); as?.commitStyles(); aw.cancel(); az?.cancel(); as?.cancel(); } catch { /* Element weg */ }
       scheibe!.style.transform = `rotate(${winkel}deg)`; dreht = false;
     }, () => { aktiv = false; dreht = false; });
   }
@@ -101,7 +103,8 @@
         <text transform="rotate({i * seg + seg / 2}) translate(0 -{R - 10}) rotate(90)" text-anchor="start" dominant-baseline="central"
           font-size={f.t === 'geld' ? 19 : 11.5} font-weight="900" letter-spacing={f.t === 'geld' ? 0 : 0.5} fill={schrift(f, i)}>{text(f)}</text>
       {/each}
-      {#each felder as _, i (i)}<circle cx={(R + 2) * Math.cos((i * seg - 90) * Math.PI / 180)} cy={(R + 2) * Math.sin((i * seg - 90) * Math.PI / 180)} r="3.4" fill="#FFF6D8" stroke="#2A2118" stroke-width="1" />{/each}
+      <!-- Zapfen: an den Feldgrenzen und dazwischen (ZAPFEN je Feld), wie am echten Rad -->
+      {#each { length: felder.length * ZAPFEN } as _, i (i)}<circle cx={(R + 2) * Math.cos((i * seg / ZAPFEN - 90) * Math.PI / 180)} cy={(R + 2) * Math.sin((i * seg / ZAPFEN - 90) * Math.PI / 180)} r={i % ZAPFEN === 0 ? 3.4 : 2.8} fill="#FFF6D8" stroke="#2A2118" stroke-width="1" />{/each}
     </svg>
   </div>
   <svg class="lage" viewBox="-205 -218 410 428" aria-hidden="true">
