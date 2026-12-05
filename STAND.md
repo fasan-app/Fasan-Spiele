@@ -1,5 +1,15 @@
 # Stand Fasan Spiele
 
+## ÜBERGABE (06.12. 00:15) – zuerst lesen
+
+**Lage:** Commit `f54eab0` (Version 0.5.0) ist auf main gepusht, Live zeigt noch 0.4.0. Alte Sitzung konnte die CI nicht lesen (Repo umbenannt, GitHub-Zugriff nur unter altem Namen).
+1. **Zuerst:** CI-Lauf von `f54eab0` ansehen (`gh run list -R fasan-app/Fasan-Spiele`). Rot → Fehler beheben, pushen (Version hochzählen). Grün → Live prüfen (`0.5.0 · f54eab0`).
+2. Lokal grün: check, vitest 407, build, e2e 18 + Offline-Test (nach `locale: 'de-DE'`). Die 18 anderen e2e-Tests liefen noch auf Englisch: bei CI-Rot zuerst hier suchen.
+3. **Pausierte Agenten (Worktrees /home/claude/agent-*, höchstens 4 gleichzeitig, Aufträge enthalten wörtlich die Regel „Nie in fremde Dienste schreiben“):** onlinemehr (Online für Vier/Malefiz/Glücksrad/Quiz/Tauziehen), buzzer (kern/reaktion), quiz (≥150 Fragen je Kategorie, 4 plausible Antworten), rad (Vokalpreis 300, Rundenprämie streichen, Sat.1-1991-Vorlage mit Superspiel, nah am TV-Original). Worktrees können fehlen: dann Branches `agent-*` prüfen.
+4. **Offen:** Reaktion/Vertrauen an die Oberfläche; Meldung → Vertrauen; Zeugnis an Freunde weitergeben; Online-Glücksrad in `spiele/rangklassen.ts`; Foto des TV-Glücksrads vom Nutzer; echte Android/iOS-Messung; sprung/vsprung/bilderfolge für neue Seiten; Silbentrennung.
+5. **Nutzerregeln:** Sitzung nicht wechseln, wenn der Nutzer etwas ergänzt: Ergänzung in die Liste einreihen, laufende Aufgabe erst fertig machen. Antworten kurz, Unbequemes zuerst, [Certain]/[Likely]/[Guessing]. Ranglisten dezentral über öffentliche Nostr-Relays, verschlüsselt, mehrere Relays mit Ausfall-Ersatz; weltweite Liste muss es geben. Tests nur mit lokalen Relays.
+
+
 ## Fundament (seit 03.12., ohne Flutter)
 
 - TypeScript 5.9, Svelte 5.60, Vite 8, Vitest 5; Abhängigkeiten fest. Laufzeit-Pakete: 22 MIT, 2 Apache-2.0, keine GPL.
