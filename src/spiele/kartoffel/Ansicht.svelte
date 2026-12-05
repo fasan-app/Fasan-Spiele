@@ -38,7 +38,7 @@
 {#if phase === 'wahl'}
   <Vorschalt spielen={start} spielenText={t('arcade.los')}>
     {#snippet optionen()}
-      <Wahl titel={t('kartoffel.mitspieler')} werte={[2, 3, 4, 5, 6, 7, 8].map((n) => ({ wert: n, text: String(n) }))} bind:wert={anzahl}
+      <Wahl titel={t('kartoffel.mitspieler')} werte={[2, 3, 4, 5, 6, 7, 8].map((n) => ({ wert: n, text: String(n) }))} bind:wert={anzahl} merke="wahl/kartoffel"
          />
       <!-- immer Platz für 8 Namen: mehr oder weniger Mitspieler verschieben nichts -->
       <div class="namen">{#each Array(8) as _, i (i)}<input class:aus={i >= anzahl} inert={i >= anzahl} aria-label={t('kartoffel.name', i + 1)} bind:value={namen[i]} maxlength="16" />{/each}</div>

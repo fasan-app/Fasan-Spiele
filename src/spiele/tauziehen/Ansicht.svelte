@@ -40,11 +40,11 @@
 {#if phase === 'wahl'}
   <Vorschalt spielen={los}>
     {#snippet optionen()}
-      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zwei' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={modus} />
+      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zwei' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={modus} merke="wahl/tauziehen-modus" />
       <!-- Stärke und Hinweis liegen übereinander: beim Umschalten springt nichts. -->
       <div class="wechsel">
         <div class:aus={modus !== 'computer'} inert={modus !== 'computer'}>
-          <Wahl titel={t('vorschalt.staerke')} werte={STUFEN.map((x, k) => ({ wert: k, text: t(x.k) }))} bind:wert={stufe} />
+          <Wahl titel={t('vorschalt.staerke')} werte={STUFEN.map((x, k) => ({ wert: k, text: t(x.k) }))} bind:wert={stufe} merke="wahl/tauziehen-stufe" />
         </div>
         <p class="leise" class:aus={modus === 'computer'} aria-hidden={modus === 'computer'}>{t('tauziehen.legtDasHandyFlach')}</p>
       </div>

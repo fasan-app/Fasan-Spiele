@@ -9,7 +9,7 @@
 
 <Messspiel spiel={`morse-${stufe}`} massstab={{ einheit: 'ms', besser: 'kleiner' }} versuche={10}
   anleitung={t('mess.morse.anleitung')}>
-  {#snippet optionen()}<Wahl titel={t('gr.buchstaben')} werte={[t('morse.acht'), t('morse.vierzehn'), t('morse.alle')].map((text, i) => ({ wert: i, text }))} bind:wert={stufe} />{/snippet}
+  {#snippet optionen()}<Wahl titel={t('gr.buchstaben')} werte={[t('morse.acht'), t('morse.vierzehn'), t('morse.alle')].map((text, i) => ({ wert: i, text }))} bind:wert={stufe} merke="wahl/morse" />{/snippet}
   {#snippet aufgabe(fertig)}<Versuch {fertig} {stufe} />{/snippet}
 </Messspiel>
 

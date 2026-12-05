@@ -43,8 +43,8 @@
   {#if !laeuft}
     <Vorschalt spielen={start} spielenText={t('atem.beginnen')}>
       {#snippet optionen()}
-        <Wahl titel={t('atem.takt')} werte={TAKTE.map(([e, a], i) => ({ wert: i, text: t('atem.taktWert', e, a) }))} bind:wert={takt} />
-        <Wahl titel={t('atem.dauer')} werte={[1, 3, 5, 10].map((m) => ({ wert: m, text: t('zeit.minuten', m) }))} bind:wert={minuten} />
+        <Wahl titel={t('atem.takt')} werte={TAKTE.map(([e, a], i) => ({ wert: i, text: t('atem.taktWert', e, a) }))} bind:wert={takt} merke="wahl/atem-takt" />
+        <Wahl titel={t('atem.dauer')} werte={[1, 3, 5, 10].map((m) => ({ wert: m, text: t('zeit.minuten', m) }))} bind:wert={minuten} merke="wahl/atem-minuten" />
       {/snippet}
       {#snippet stand()}
         <Werte werte={[{ wert: String(gesamt), text: t('vorschalt.minuten') }]} />

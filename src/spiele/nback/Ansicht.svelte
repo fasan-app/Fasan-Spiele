@@ -10,7 +10,7 @@
 <Messspiel spiel={`nback-${n}`} massstab={{ einheit: 'prozentRichtig', besser: 'groesser' }} versuche={1}
   anleitung={n === 1 ? t('mess.nback.anleitung1') : t('mess.nback.anleitung', n)}
   platzFuer={[t('mess.nback.anleitung1'), t('mess.nback.anleitung', 3)]}>
-  {#snippet optionen()}<Wahl titel={t('nback.wieVieleZurueck')} werte={[1, 2, 3].map((k) => ({ wert: k, text: t('nback.zurueck', k) }))} bind:wert={n} />{/snippet}
+  {#snippet optionen()}<Wahl titel={t('nback.wieVieleZurueck')} werte={[1, 2, 3].map((k) => ({ wert: k, text: t('nback.zurueck', k) }))} bind:wert={n} merke="wahl/nback" />{/snippet}
   {#snippet aufgabe(fertig)}<Lauf {fertig} {n} />{/snippet}
 </Messspiel>
 

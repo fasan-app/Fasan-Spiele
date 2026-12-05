@@ -65,7 +65,7 @@
 {#if !gestartet}
   <Vorschalt spielen={() => { neu(); gestartet = true; }}>
     {#snippet optionen()}
-      <Wahl titel={t('bloecke.groesse')} werte={(Object.keys(GROESSEN) as G[]).map((g) => ({ wert: g, text: t('minen.groesseWert', t(g === 'klein' ? 'bloecke.klein' : g === 'mittel' ? 'buehne.mittel' : 'bloecke.gross'), GROESSEN[g][2]) }))} bind:wert={groesse} onwahl={(g) => neu(g)} />
+      <Wahl titel={t('bloecke.groesse')} werte={(Object.keys(GROESSEN) as G[]).map((g) => ({ wert: g, text: t('minen.groesseWert', t(g === 'klein' ? 'bloecke.klein' : g === 'mittel' ? 'buehne.mittel' : 'bloecke.gross'), GROESSEN[g][2]) }))} bind:wert={groesse} onwahl={(g) => neu(g)} merke="wahl/minen" />
     {/snippet}
     {#snippet stand()}<Werte werte={rekordWerte(rek, t, true, zeitText).filter((_, i) => i !== 1)} />{/snippet}
   </Vorschalt>

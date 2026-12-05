@@ -4,7 +4,15 @@
      Nicht verfügbare Werte stehen ausgegraut mit Grund da, statt zu fehlen (Prüfliste G1). Ab 5 Werten bricht die Reihe um. -->
 <script lang="ts" generics="T">
   import type { Wert } from './vorschalt';
-  let { titel, werte, wert = $bindable(), onwahl }: { titel: string; werte: Wert<T>[]; wert: T; onwahl?: (w: T) => void } = $props();
+  import { untrack } from 'svelte';
+  import { lesen, schreiben } from '../kern/speicher';
+  let { titel, werte, wert = $bindable(), onwahl, merke }: {
+    titel: string; werte: Wert<T>[]; wert: T; onwahl?: (w: T) => void;
+    /** Speicherschlüssel: die Wahl gilt beim nächsten Öffnen wieder (nur gültige, verfügbare Werte werden übernommen). */
+    merke?: string;
+  } = $props();
+  // einmal beim Erscheinen laden (untrack: spätere Änderungen von merke/werte laden nicht neu)
+  $effect(() => untrack(() => { if (merke) void lesen<T>(merke).then((w) => { if (w !== undefined && werte.some((x) => x.wert === w && !x.aus) && w !== wert) { wert = w; onwahl?.(w); } }); }));
   const spalten = $derived(werte.length <= 4 ? werte.length : Math.ceil(werte.length / Math.ceil(werte.length / 4)));
 </script>
 
@@ -13,7 +21,7 @@
   <div class="felder" role="radiogroup" aria-labelledby={`w-${titel}`} style:--spalten={spalten}>
     {#each werte as w, i (i)}
       <button role="radio" aria-checked={wert === w.wert} disabled={!!w.aus} class:an={wert === w.wert}
-        onclick={() => { wert = w.wert; onwahl?.(w.wert); }}>
+        onclick={() => { wert = w.wert; onwahl?.(w.wert); if (merke) void schreiben(merke, w.wert); }}>
         <span>{w.text}</span>{#if w.aus}<small>{w.aus}</small>{/if}
       </button>
     {/each}

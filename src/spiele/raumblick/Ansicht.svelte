@@ -12,8 +12,8 @@
 <Messspiel spiel={`raumblick-${art}-${schwer ? 's' : 'l'}`} massstab={{ einheit: 'msJeAufgabe', besser: 'kleiner' }} versuche={8}
   anleitung={t(art === 'drehen' ? 'mess.raumblick.drehen' : 'mess.raumblick.ansicht')} platzFuer={[t('mess.raumblick.drehen'), t('mess.raumblick.ansicht')]}>
   {#snippet optionen()}
-    <Wahl titel={t('raumblick.aufgabenart')} werte={[{ wert: 'drehen' as const, text: t('raumblick.figurenDrehen') }, { wert: 'ansicht' as const, text: t('raumblick.ansichtenErkennen') }]} bind:wert={art} />
-    <Wahl titel={t('vorschalt.staerke')} werte={[{ wert: false, text: t('arcade.opt.leicht') }, { wert: true, text: t('arcade.opt.schwer') }]} bind:wert={schwer} />
+    <Wahl titel={t('raumblick.aufgabenart')} werte={[{ wert: 'drehen' as const, text: t('raumblick.figurenDrehen') }, { wert: 'ansicht' as const, text: t('raumblick.ansichtenErkennen') }]} bind:wert={art} merke="wahl/raumblick-art" />
+    <Wahl titel={t('vorschalt.staerke')} werte={[{ wert: false, text: t('arcade.opt.leicht') }, { wert: true, text: t('arcade.opt.schwer') }]} bind:wert={schwer} merke="wahl/raumblick-schwer" />
   {/snippet}
   {#snippet aufgabe(fertig)}<Aufgabe {fertig} {art} {schwer} />{/snippet}
 </Messspiel>

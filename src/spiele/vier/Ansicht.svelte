@@ -231,11 +231,11 @@
 {#if !modus || !kette || !zustand}
   <Vorschalt spielen={() => neu(gegen === 'zuzweit' ? { art: 'zuzweit' } : { art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : (strom.bruch() < 0.5 ? 0 : 1) })}>
     {#snippet optionen()}
-      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zuzweit' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={gegen} />
+      <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zuzweit' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={gegen} merke="wahl/vier-gegen" />
       <!-- Stärke und „Wer beginnt“ gelten nur gegen den Computer; beim Umschalten bleibt ihr Platz (nichts springt). -->
       <div class="optionen" class:aus={gegen !== 'computer'} inert={gegen !== 'computer'}>
         <Wahl titel={t('vorschalt.staerke')} werte={[1, 2, 3, 4, 5].map((k) => ({ wert: k, text: stufeName(k) }))} bind:wert={gewaehlt} />
-        <Wahl titel={t('vier.werBeginnt')} werte={([['ich', 'vier.beginnIch'], ['computer', 'vier.beginnComputer'], ['zufall', 'vier.beginnZufall']] as const).map(([b, k]) => ({ wert: b, text: t(k) }))} bind:wert={beginn} />
+        <Wahl titel={t('vier.werBeginnt')} werte={([['ich', 'vier.beginnIch'], ['computer', 'vier.beginnComputer'], ['zufall', 'vier.beginnZufall']] as const).map(([b, k]) => ({ wert: b, text: t(k) }))} bind:wert={beginn} merke="wahl/vier-beginn" />
         <p class="leise klein">{t('vier.derComputerSiehtNur')}</p>
       </div>
     {/snippet}

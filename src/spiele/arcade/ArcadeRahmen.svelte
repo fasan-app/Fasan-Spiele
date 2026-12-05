@@ -169,7 +169,7 @@
 {#if phase === 'start'}
   <Vorschalt spielen={starten}>
     {#snippet optionen()}
-      {#if stufenTexte.length}<Wahl titel={t('arcade.schwierigkeit')} werte={stufenTexte.map((text, k) => ({ wert: k, text }))} bind:wert={option} />{/if}
+      {#if stufenTexte.length}<Wahl titel={t('arcade.schwierigkeit')} werte={stufenTexte.map((text, k) => ({ wert: k, text }))} bind:wert={option} merke={`wahl/${id}`} />{/if}
       <p class="steuerhinweis">{hinweis}</p>
     {/snippet}
     {#snippet stand()}
