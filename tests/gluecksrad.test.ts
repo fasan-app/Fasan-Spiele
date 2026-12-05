@@ -47,6 +47,13 @@ describe('Glücksrad', () => {
     s = regeln.ziehe(s, { t: 'weiter' });
     expect(s.nr).toBe(1); expect(s.gerufen).toEqual([]); expect(s.aktiv).toBe(1);
   });
+  it('Joker verfällt am Rundenende', () => {
+    let s = regeln.start(2, { raetsel: R('Bodensee', 'See') });
+    const joker = rad(0).findIndex((f) => f.t === 'joker');
+    s = regeln.ziehe(s, { t: 'drehen', feld: joker }); expect(s.spieler[0]!.joker).toBe(1);
+    s = regeln.ziehe(s, { t: 'loesen', text: 'Bodensee' });
+    expect(s.phase).toBe('rundenende'); expect(s.spieler.every((p) => p.joker === 0)).toBe(true);
+  });
   it('Joker rettet einmal vor Bankrott', () => {
     let s = regeln.start(2, { raetsel: R('Bodensee') });
     const joker = rad(0).findIndex((f) => f.t === 'joker'), bank = rad(0).findIndex((f) => f.t === 'bankrott');

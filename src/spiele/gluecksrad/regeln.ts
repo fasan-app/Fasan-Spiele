@@ -64,7 +64,7 @@ function naechster(s: S) { s.aktiv = (s.aktiv + 1) % s.n; s.phase = 'drehen'; s.
 function rundeFertig(s: S, g: number, aufgedeckt: boolean) {
   const gewinn = s.spieler[g]!.runde + PRAEMIE;
   s.spieler[g]!.gesamt += gewinn;
-  for (const p of s.spieler) p.runde = 0;
+  for (const p of s.spieler) { p.runde = 0; p.joker = 0; } // Joker (früher „Extradreh“) gilt nur bis zum Rundenende
   s.gerufen = [...new Set([...s.gerufen, ...buchstabenIn(loesung(s))])];
   s.phase = s.nr + 1 < s.raetsel.length ? 'rundenende' : 'ende';
   s.letzte = { art: 'geloest', gewinn, aufgedeckt }; s.wer = g; s.betrag = 0;
