@@ -22,7 +22,7 @@
     ende: (sieg, info) => {
       // Wertung (A31): nur gegen den Computer und nur mit einer Vorlage; freie Regelsätze werden nie gebucht (kern/wertung.ts)
       const k = info.zustand ? wertungsKlasse(info.zustand) : '';
-      if (info.modus.art === 'computer' && k && gewertet(k)) void buchen('dame', k, sieg === null ? 'unentschieden' : sieg ? 'sieg' : 'niederlage');
+      if (info.modus?.art === 'computer' && k && gewertet(k)) void buchen('dame', k, sieg === null ? 'unentschieden' : sieg ? 'sieg' : 'niederlage');
       melde(sieg === false ? 'tick' : 'ende');
       if (sieg) setTimeout(() => konfetti(140), 400); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.dame'), 5), 400);
     },

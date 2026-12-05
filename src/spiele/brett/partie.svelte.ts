@@ -36,7 +36,7 @@ export class Partie<S, Z> {
   private strom = Strom.frisch();
 
   constructor(readonly id: string, readonly regeln: Regeln<S, Z>, private readonly neuerWorker: () => Worker,
-    private readonly bei: { zug?: (z: Z, vomComputer: boolean) => void; ende?: (sieg: boolean | null, info: { modus: Modus; zustand: S | null }) => void } = {}) {}
+    private readonly bei: { zug?: (z: Z, vomComputer: boolean) => void; ende?: (sieg: boolean | null, info: { modus: Modus | null; zustand: S | null }) => void } = {}) {}
 
   private get speicher() { return `partie/${this.id}/lokal`; }
 
@@ -69,7 +69,7 @@ export class Partie<S, Z> {
     if (neuerZug && l.stand.letzterZug !== null) this.bei.zug?.(l.stand.letzterZug, false);
     if (alt && alt.stand.partie === l.stand.partie && !alt.stand.ende && l.stand.ende) {
       const s = l.stand.ende.sieger;
-      this.bei.ende?.(s.length ? (l.meinPlatz !== null && s.includes(l.meinPlatz)) : null);
+      this.bei.ende?.(s.length ? (l.meinPlatz !== null && s.includes(l.meinPlatz)) : null, { modus: this.modus, zustand: l.stand.zustand });
     }
   }
 
