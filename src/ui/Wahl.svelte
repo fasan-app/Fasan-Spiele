@@ -6,14 +6,16 @@
   import type { Wert } from './vorschalt';
   import { untrack } from 'svelte';
   import { lesen, schreiben } from '../kern/speicher';
-  let { titel, werte, wert = $bindable(), onwahl, merke }: {
+  let { titel, werte, wert = $bindable(), onwahl, merke, spalten: spaltenWunsch }: {
     titel: string; werte: Wert<T>[]; wert: T; onwahl?: (w: T) => void;
+    /** Zahl der Spalten, wenn die Standardaufteilung (höchstens 4 je Reihe) nicht passt, z. B. fünf kurze Zahlen in einer Reihe */
+    spalten?: number;
     /** Speicherschlüssel: die Wahl gilt beim nächsten Öffnen wieder (nur gültige, verfügbare Werte werden übernommen). */
     merke?: string;
   } = $props();
   // einmal beim Erscheinen laden (untrack: spätere Änderungen von merke/werte laden nicht neu)
   $effect(() => untrack(() => { if (merke) void lesen<T>(merke).then((w) => { if (w !== undefined && werte.some((x) => x.wert === w && !x.aus) && w !== wert) { wert = w; onwahl?.(w); } }); }));
-  const spalten = $derived(werte.length <= 4 ? werte.length : Math.ceil(werte.length / Math.ceil(werte.length / 4)));
+  const spalten = $derived(spaltenWunsch ?? (werte.length <= 4 ? werte.length : Math.ceil(werte.length / Math.ceil(werte.length / 4))));
 </script>
 
 <div class="wahl">

@@ -6,9 +6,14 @@
   import Vorschalt from '../../ui/Vorschalt.svelte';
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
-  import { tick } from 'svelte';
-  import { regeln, rad, tafel, wand, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
-  import { PREISE, BONUS_SEKUNDEN, superSekunden } from './zusatz';
+  import Regelwahl from '../../ui/Regelwahl.svelte';
+  import { tick, untrack } from 'svelte';
+  import { regeln, rad, tafel, wand, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, VARIANTEN, wertungsKlasse, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
+  import { PREISE, BONUS_SEKUNDEN, SUPER_BEGRIFFE, RISIKO_GEWINN, ERNSTL, FRAGEN, losAus, superSekunden } from './zusatz';
+  import { klasse as klasseVon, gewertet, type Regelsatz } from '../../kern/varianten';
+  import { buchen, bilanz as bilanzLesen, type Bilanz } from '../../kern/wertung';
+  import { sicher, klassenName, vorsatz } from '../../ui/regelwahl';
+  import { BLATT_PHASEN } from './bedienung';
   import { kiZug, STUFEN } from './ki';
   import { RAETSEL, type Raetsel } from './raetsel';
   import Rad from './Rad.svelte';
@@ -30,6 +35,17 @@
   let loesenOffen = $state(false), eingabe = $state(''), meldung = $state(''), feldEl: HTMLInputElement | undefined = $state();
   let radKomp: Rad | undefined = $state(), radFlaeche: HTMLElement | undefined = $state();
   let gesehen: string[] = $state([]), kiStrom = Strom.frisch();
+  // Regelsatz (A31): gewählt auf der Vorschaltseite, geht beim Start in `optionen.regelsatz`; Wertung nur gegen den Computer
+  const VORS = vorsatz('gluecksrad');
+  let satz: Regelsatz = $state(sicher(VARIANTEN, {}));
+  const klasse = $derived(klasseVon(VARIANTEN, satz));
+  let standB: Bilanz | null = $state(null);
+  /** Was nach Partieende gebucht wurde: Klasse und neue Bilanz, oder der Grund, warum nicht */
+  let gebucht: { art: 'frei' | 'geraet' } | { art: 'gewertet'; klasse: string; b: Bilanz } | null = $state(null);
+  $effect(() => {
+    const k = klasse; standB = null;
+    if (gewertet(k)) void bilanzLesen('gluecksrad', k).then((b) => { if (k === untrack(() => klasse)) standB = b; });
+  });
 
   void (async () => {
     const e = await lesen<{ modus?: 'computer' | 'geraet'; anzahl?: number; stufe?: number }>('gluecksrad/einstellung');
@@ -40,22 +56,24 @@
   })();
   const merken = () => void schreiben('gluecksrad/einstellung', { modus, anzahl, stufe });
 
-  /** Drei Rätsel aus verschiedenen Kategorien; noch nicht gespielte zuerst. */
-  function raetselWaehlen(z: Strom): Raetsel[] {
+  /** So viele Rätsel wie Runden, aus verschiedenen Kategorien; noch nicht gespielte zuerst. Fehlen Kategorien, füllen gleiche auf. */
+  function raetselWaehlen(z: Strom, n: number): Raetsel[] {
     const frisch = z.mische(RAETSEL.filter((r) => !gesehen.includes(r.text))), alt = z.mische(RAETSEL.filter((r) => gesehen.includes(r.text)));
     const wahl: Raetsel[] = [];
-    for (const r of [...frisch, ...alt]) { if (!wahl.some((w) => w.kategorie === r.kategorie)) wahl.push(r); if (wahl.length === 3) break; }
+    for (const r of [...frisch, ...alt]) { if (!wahl.some((w) => w.kategorie === r.kategorie)) wahl.push(r); if (wahl.length === n) break; }
+    for (const r of [...frisch, ...alt]) { if (wahl.length >= n) break; if (!wahl.includes(r)) wahl.push(r); }
     return wahl;
   }
   function starten() {
     tonBereit(); merken();
-    const z = Strom.frisch(), raetsel = raetselWaehlen(z);
+    const z = Strom.frisch(), regelsatz = $state.snapshot(satz), raetsel = raetselWaehlen(z, Number(regelsatz.runden));
     gesehen = [...gesehen.filter((t) => !raetsel.some((r) => r.text === t)), ...raetsel.map((r) => r.text)].slice(-120);
     void schreiben('gluecksrad/gesehen', gesehen);
     arten = modus === 'computer' ? ['mensch', ...Array.from({ length: anzahl - 1 }, () => stufe)] : Array.from({ length: anzahl }, () => 'mensch' as const);
     namen = modus === 'computer' ? [t('gr.du'), ...Array.from({ length: anzahl - 1 }, (_, i) => t('gr.computer', i + 1))] : Array.from({ length: anzahl }, (_, i) => t('gr.spieler', i + 1));
     kiStrom = Strom.frisch();
-    s = regeln.start(anzahl, { raetsel, beginner: z.zahl(anzahl) });
+    s = regeln.start(anzahl, { raetsel, beginner: z.zahl(anzahl), regelsatz });
+    gebucht = null;
     meldung = m('gr.beginnt', s.aktiv);
     radOffen = loesenOffen = beschaeftigt = false; ansicht = 'spiel';
   }
@@ -64,8 +82,10 @@
   const zellen = $derived(s ? tafel(wand(s).raetsel.text) ?? [] : []);
   const felder = $derived(rad(s?.nr ?? 0, s?.regelsatz));
   const preis = $derived(s ? vokalPreis(s) : VOKAL_PREIS);
+  /** Preis auf den Vokaltasten: im Vokal-Feld gratis */
+  const tastenPreis = $derived(s && s.phase === 'vokalfrei' ? 0 : preis);
   const kannDrehen = $derived(!!s && ich && !beschaeftigt && regeln.erlaubt(s, { t: 'drehen', feld: 0 }));
-  const kannLoesen = $derived(!!s && ich && !beschaeftigt && (s.phase === 'drehen' || s.phase === 'buchstabe'));
+  const kannLoesen = $derived(!!s && ich && !beschaeftigt && (s.phase === 'drehen' || s.phase === 'buchstabe' || s.phase === 'vokalfrei'));
   const du = (i: number) => modus === 'computer' && i === 0;
   /** Verzögerung je Feld beim Aufdecken: gleiche Buchstaben nacheinander, wie die Buchstabenfee */
   const verzug = $derived.by(() => {
@@ -95,14 +115,22 @@
     };
   }
   const sichtbar = (z: string) => !!s && wand(s).gerufen.includes(z);
-
-  function aufforderung(): string {
+  /** Jede Wand (Rätsel, Bonus-, Superbegriff) hat eine eigene Kennung: Die Täfelchen werden neu gesetzt, nie umgedeutet. */
+  const wandId = $derived(!s ? '' : (s.phase === 'bonus-wahl' || s.phase === 'bonus-raten' || s.phase === 'super') && s.zus ? `z${s.zus.art}${s.zus.nr}` : `r${s.nr}`);
+  const rechts = $derived.by(() => {
     if (!s) return '';
-    if (s.phase === 'rundenende' || s.phase === 'ende') return '';
-    const n = namen[s.aktiv]!;
-    if (!ich) return t('gr.istDran', n);
+    if ((s.phase === 'bonus-wahl' || s.phase === 'bonus-raten') && s.zus) return t('gr.zb.bonusTitel');
+    if (s.phase === 'super' && s.zus) return t('gr.zb.begriff', Math.min(s.zus.nr + 1, SUPER_BEGRIFFE), SUPER_BEGRIFFE);
+    return t('gr.raetselVon', s.nr + 1, s.raetsel.length);
+  });
+
+  function aufforderung(st: S | null = s): string {
+    if (!st) return '';
+    if (st.phase === 'rundenende' || st.phase === 'ende') return '';
+    const n = namen[st.aktiv]!;
+    if (arten[st.aktiv] !== 'mensch') return t('gr.istDran', n);
     const wer = modus === 'computer' ? t('gr.duBistDran') : t('gr.nameDuBistDran', n);
-    switch (s.phase) {
+    switch (st.phase) {
       case 'vokalfrei': return t('gr.auf.vokalfrei', wer);
       case 'risiko-betrag': return t('gr.auf.risikoBetrag', wer);
       case 'risiko-antwort': return t('gr.auf.risikoAntwort', wer);
@@ -110,12 +138,12 @@
       case 'zusatz-start': return t('gr.auf.zusatzStart', wer);
       case 'bonus-wahl': return t('gr.auf.bonusWahl', wer);
       case 'bonus-raten': return t('gr.auf.bonusRaten', wer, BONUS_SEKUNDEN);
-      case 'super': return t('gr.auf.super', wer, superSekunden(s.n));
+      case 'super': return t('gr.auf.super', wer, superSekunden(st.n));
       default: break;
     }
-    if (s.phase === 'buchstabe') return t('gr.aufKonsonant', wer, geld(s.betrag));
-    if (!konsonantenOffen(s).length) return t('gr.aufVokaleFrei', wer);
-    return t('gr.aufDrehen', wer, geld(preis));
+    if (st.phase === 'buchstabe') return t('gr.aufKonsonant', wer, geld(st.betrag));
+    if (!konsonantenOffen(st).length) return t('gr.aufVokaleFrei', wer);
+    return t('gr.aufDrehen', wer, geld(vokalPreis(st)));
   }
   /** Text mit Du-Form, wenn „du“ gemeint ist (Schlüssel „….du“) */
   const m = (k: string, wer: number, ...a: (string | number)[]) => t((du(wer) ? `${k}.du` : k) as Schluessel, namen[wer]!, ...a);
@@ -176,8 +204,18 @@
       await warte(1200 + nl * 140);
     }
     else await warte(250);
-    if (t.phase === 'ende') { const sieger = regeln.ende(t)!.sieger; if (sieger.includes(0) && modus === 'computer') konfetti(160); }
+    if (t.phase === 'ende') { const sieger = regeln.ende(t)!.sieger; if (sieger.includes(0) && modus === 'computer') konfetti(160); void werten(t, sieger); }
     beschaeftigt = false;
+  }
+
+  /** Nach Partieende: gegen den Computer und mit Vorlage gewertet (kern/wertung.ts), freie Regelsätze und Partien am Gerät nie. */
+  async function werten(st: S, sieger: number[]) {
+    const k = wertungsKlasse(st);
+    if (modus !== 'computer') { gebucht = { art: 'geraet' }; return; }
+    if (!gewertet(k)) { gebucht = { art: 'frei' }; return; }
+    const ausgang = !sieger.includes(0) ? 'niederlage' : sieger.length > 1 ? 'unentschieden' : 'sieg';
+    const b = await buchen('gluecksrad', k, ausgang, st.spieler[0]!.gesamt);
+    gebucht = b ? { art: 'gewertet', klasse: k, b } : { art: 'frei' };
   }
 
   /** Rad öffnen; Menschen wischen selbst, Computer drehen nach kurzer Pause */
@@ -208,6 +246,56 @@
     e.preventDefault();
     if (!eingabe.trim()) return;
     loesenOffen = false; void ausfuehren({ t: 'loesen', text: eingabe });
+  }
+
+
+  // ── Sonderfelder und Zusatzrunden (A28): ein Blatt von unten für alle Phasen, damit kein Mensch festsitzt ──
+  const blattAn = $derived(!!s && ich && BLATT_PHASEN.includes(s.phase));
+  /** Letzter Stand, in dem das Blatt gebraucht wurde: Beim Herausgleiten bleibt der Inhalt stehen (nichts springt). */
+  let zs: S | null = $state.raw(null);
+  $effect(() => { if (blattAn && s) zs = s; });
+  const rundengeld = (st: S) => st.spieler[st.aktiv]!.runde;
+  /** Einsätze fürs Risiko: ein Viertel, die Hälfte, alles (gleiche Beträge zählen einmal, „alles“ gewinnt) */
+  const einsaetze = (st: S) => {
+    const r = rundengeld(st), karte = new Map<number, 'viertel' | 'haelfte' | 'alles'>();
+    karte.set(Math.max(1, Math.ceil(r / 4)), 'viertel'); karte.set(Math.max(1, Math.ceil(r / 2)), 'haelfte'); karte.set(Math.max(1, r), 'alles');
+    return [...karte].sort((a, b) => a[0] - b[0]).map(([betrag, art]) => ({ betrag, text: t(`gr.zb.${art}` as Schluessel) }));
+  };
+  const lauf = (z: Z) => { if (!beschaeftigt) void ausfuehren(z); };
+  const los = () => losAus(Strom.frisch());
+
+  // Bonusrunde: Auswahl von zwei Konsonanten und einem Vokal (ohne ERNSTL, die stehen schon da)
+  const WAHL_K = KONSONANTEN.filter((b) => !ERNSTL.includes(b)), WAHL_V = VOKALE.filter((b) => !ERNSTL.includes(b));
+  let wahlK: string[] = $state([]), wahlV = $state('');
+  function wahlK_(b: string) { wahlK = wahlK.includes(b) ? wahlK.filter((x) => x !== b) : wahlK.length < 2 ? [...wahlK, b] : wahlK; }
+  const wahlV_ = (b: string) => { wahlV = wahlV === b ? '' : b; };
+  const inWahl = $derived(s?.phase === 'bonus-wahl');
+  $effect(() => { if (inWahl) untrack(() => { wahlK = []; wahlV = ''; }); });
+
+  // Zeit: Bonusrunde 15 s, Superspiel je Kandidat. Die Regeln kennen keine Uhr; bei Ablauf schickt die Oberfläche den Zug „Zeit um“.
+  // Der Schlüssel ändert sich nur beim Wechsel von Phase oder Kandidat, nicht bei jedem Zug (richtige Antwort setzt die Zeit nicht zurück).
+  const zeitKey = $derived(s && ich && (s.phase === 'bonus-raten' || s.phase === 'super') ? `${s.phase}:${s.zus?.slot ?? 0}` : '');
+  let rest = $state(0), frist = $state(0), zeitEingabe = $state(''), zeitFeld: HTMLInputElement | undefined = $state();
+  $effect(() => {
+    const k = zeitKey;
+    if (!k) return;
+    const dauer = k.startsWith('bonus') ? BONUS_SEKUNDEN : superSekunden(untrack(() => s!.n)), ende = performance.now() + dauer * 1000;
+    frist = dauer; rest = dauer; zeitEingabe = '';
+    void tick().then(() => zeitFeld?.focus());
+    const uhr = setInterval(() => {
+      rest = Math.max(0, Math.ceil((ende - performance.now()) / 1000));
+      if (rest > 0) return;
+      clearInterval(uhr);
+      untrack(() => { if (s?.phase === 'bonus-raten') void ausfuehren({ t: 'bonusloesen', text: '' }); else if (s?.phase === 'super') void ausfuehren({ t: 'superzeit' }); });
+    }, 200);
+    return () => clearInterval(uhr);
+  });
+  function zeitAbschicken(e: Event) {
+    e.preventDefault();
+    const text = zeitEingabe.trim();
+    if (!text || !s) return;
+    zeitEingabe = '';
+    void ausfuehren({ t: s.phase === 'super' ? 'superloesen' : 'bonusloesen', text });
   }
 
   // Computerspieler und Rundenwechsel
@@ -242,9 +330,13 @@
         <Wahl titel={t('vorschalt.staerke')} werte={STUFEN.map((n, k) => ({ wert: k + 1, text: t(n) }))} bind:wert={stufe} onwahl={merken} />
       </div>
       <p class="leise erklaerung">{t(modus === 'computer' ? 'gr.modusComputer.text' : 'gr.modusGeraet.text')}</p>
+      <Regelwahl varianten={VARIANTEN} bind:satz vors={VORS} merke="gluecksrad" />
     {/snippet}
     {#snippet stand()}
-      <Werte werte={[{ wert: String(gesehen.length), text: t('vorschalt.raetselGespielt') }]} />
+      <Werte werte={[{ wert: String(gesehen.length), text: t('vorschalt.raetselGespielt') },
+        { wert: standB ? String(standB.siege) : '–', text: t('vorschalt.siege') }, { wert: standB ? String(standB.unentschieden) : '–', text: t('vorschalt.remis') },
+        { wert: standB ? String(standB.niederlagen) : '–', text: t('vorschalt.niederlagen') }]} />
+      <p class="leise klein">{gewertet(klasse) ? t('regel.standFuer', klassenName(VORS, klasse)) : t('regel.standFrei')}</p>
     {/snippet}
   </Vorschalt>
 {:else if s}
@@ -254,19 +346,19 @@
         <div class="sp" class:dran={i === s.aktiv && s.phase !== 'ende' && s.phase !== 'rundenende'}>
           <span class="sname">{namen[i]}{#if arten[i] !== 'mensch'}<small> · {t(STUFEN[Number(arten[i]) - 1]!)}</small>{/if}</span>
           <span class="srunde zahl">{geld(p.runde)}</span>
-          <span class="skonto zahl">{t('gr.konto', geld(p.gesamt))}<span class="joker" class:hat={p.joker > 0} aria-label={t('gr.jokerAnz', p.joker)}>★{p.joker > 1 ? p.joker : ''}</span></span>
+          <span class="skonto zahl">{t('gr.konto', geld(p.gesamt))}<span class="joker" class:hat={p.joker > 0} aria-label={t('gr.jokerAnz', p.joker)}>★{p.joker > 1 ? p.joker : ''}</span>{#if s.regelsatz.ueberraschung === 'an'}<span class="joker preise" class:hat={p.preise.length > 0} aria-label={t('gr.preiseAnz', p.preise.length)}>?{p.preise.length || ''}</span>{/if}</span>
         </div>
       {/each}
     </div>
 
     <div class="wand" aria-label={t('gr.wand')}>
       {#each zellen as zeile, y (y)}
-        {#each zeile as c, x (`${s.nr}-${y}-${x}`)}
+        {#each zeile as c, x (`${wandId}-${y}-${x}`)}
           <span class="zelle {c.art}" class:offen={c.art === 'b' && sichtbar(c.z)} style:--v="{verzug.get(`${y}-${x}`) ?? 0}ms" aria-hidden="true">{#if c.art === 'b'}<i class="prisma" use:leuchte={{ offen: sichtbar(c.z), v: verzug.get(`${y}-${x}`) ?? 0 }}><b class="f0"></b><b class="f1">{sichtbar(c.z) ? c.z : ''}</b><b class="f2"></b></i>{:else if c.art === 'z'}{c.z}{/if}</span>
         {/each}
       {/each}
     </div>
-    <p class="kategorie"><span>{wand(s).raetsel.kategorie}</span><span class="leise zahl">{t('gr.raetselVon', s.nr + 1, s.raetsel.length)}</span></p>
+    <p class="kategorie"><span>{wand(s).raetsel.kategorie}</span><span class="leise zahl">{rechts}</span></p>
     <p class="nur-leser" aria-live="polite">{meldung}</p>
     <div class="status"><p class="m1">{meldung}</p><p class="m2 leise">{aufforderung()}</p></div>
 
@@ -278,8 +370,8 @@
       {#each TASTEN as zeile, r (r)}
         {#each zeile as b (b)}
           {@const vokal = VOKALE.includes(b)}
-          <button class="taste" class:vokal class:weg={s.gerufen.includes(b)} disabled={!tasteAn(b)} onclick={() => taste(b)} aria-label={vokal ? t('gr.vokalFuer', b, preis) : b}>
-            {b}{#if vokal}<small class="preis zahl">{preis ? preis : t('gr.frei')}</small>{/if}</button>
+          <button class="taste" class:vokal class:weg={s.gerufen.includes(b)} disabled={!tasteAn(b)} onclick={() => taste(b)} aria-label={vokal ? t('gr.vokalFuer', b, tastenPreis) : b}>
+            {b}{#if vokal}<small class="preis zahl">{tastenPreis ? tastenPreis : t('gr.frei')}</small>{/if}</button>
         {/each}
       {/each}
       <button class="taste loesen" disabled={!kannLoesen} onclick={loesenAuf}>{t('gr.loesen')}</button>
@@ -308,6 +400,63 @@
     </form>
   </div>
 
+  <!-- Ebene: Sonderfelder und Zusatzrunden (ein Blatt, feste Höhe; der Inhalt wechselt je Phase, das Blatt bleibt stehen) -->
+  <div class="blatt zb" class:offen={blattAn} inert={!blattAn} role="dialog" aria-modal="false" aria-label={t('gr.zb.risikoTitel')}>
+    {#if zs}
+      {#if zs.phase === 'risiko-betrag'}
+        <h3>{t('gr.zb.risikoTitel')}</h3>
+        <p class="text">{t('gr.zb.risikoText', geld(rundengeld(zs)))}</p>
+        <div class="reihe gleich">
+          {#each einsaetze(zs) as e (e.betrag)}
+            <button class="knopf einsatz" disabled={beschaeftigt} onclick={() => lauf({ t: 'risiko-setzen', betrag: e.betrag, los: los() })}><b class="zahl">{geld(e.betrag)}</b><small>{e.text}</small></button>
+          {/each}
+        </div>
+      {:else if zs.phase === 'risiko-antwort' && zs.frage}
+        <h3>{FRAGEN[zs.frage.nr]!.frage}</h3>
+        <p class="text">{t('gr.zb.einsatz', geld(zs.frage.betrag))}</p>
+        <div class="reihe gleich">
+          {#each FRAGEN[zs.frage.nr]!.antworten as a, w (w)}
+            <button class="knopf einsatz" disabled={beschaeftigt} onclick={() => lauf({ t: 'antwort', wahl: w as 0 | 1 })}>{a}</button>
+          {/each}
+        </div>
+      {:else if zs.phase === 'risiko-verdeckt'}
+        <h3>{t('gr.zb.verdeckt')}</h3>
+        <p class="text">{t('gr.zb.verdecktText', geld(RISIKO_GEWINN))}</p>
+        <div class="reihe gleich">
+          <button class="knopf einsatz" disabled={beschaeftigt} onclick={() => lauf({ t: 'annehmen', los: los() })}>{t('gr.zb.annehmen')}</button>
+          <button class="knopf einsatz leise" disabled={beschaeftigt} onclick={() => lauf({ t: 'ablehnen' })}>{t('gr.zb.ablehnen')}</button>
+        </div>
+      {:else if zs.phase === 'zusatz-start'}
+        {@const bonus = zs.folge[zs.schritt] === 'bonus'}
+        <h3>{t(bonus ? 'gr.zb.bonusTitel' : 'gr.zb.superTitel')}</h3>
+        <p class="text">{bonus ? t('gr.zb.bonusText', BONUS_SEKUNDEN) : t('gr.zb.superText', superSekunden(zs.n))}</p>
+        <div class="reihe"><button class="knopf einsatz" disabled={beschaeftigt} onclick={() => lauf({ t: 'zusatzstart', los: los() })}>{t('gr.zb.los')}</button></div>
+      {:else if zs.phase === 'bonus-wahl'}
+        <h3>{t('gr.zb.bonusTitel')}</h3>
+        <p class="text zahl">{t('gr.zb.wahlZaehler', wahlK.length, wahlV ? 1 : 0)}</p>
+        <div class="wahltasten" role="group" aria-label={t('gr.zb.konsonanten')}>
+          {#each WAHL_K as b (b)}<button class="taste" class:an={wahlK.includes(b)} aria-pressed={wahlK.includes(b)} disabled={beschaeftigt || (!wahlK.includes(b) && wahlK.length >= 2)} onclick={() => wahlK_(b)}>{b}</button>{/each}
+        </div>
+        <div class="wahltasten vokale" role="group" aria-label={t('gr.zb.vokale')}>
+          {#each WAHL_V as b (b)}<button class="taste vokal" class:an={wahlV === b} aria-pressed={wahlV === b} disabled={beschaeftigt} onclick={() => wahlV_(b)}>{b}</button>{/each}
+        </div>
+        <div class="reihe"><button class="knopf einsatz" disabled={beschaeftigt || wahlK.length !== 2 || !wahlV} onclick={() => lauf({ t: 'bonuswahl', k: [...wahlK], v: wahlV })}>{t('gr.zb.bestaetigen')}</button></div>
+      {:else if zs.phase === 'bonus-raten' || zs.phase === 'super'}
+        <h3>{zs.phase === 'super' ? t('gr.zb.superTitel') : t('gr.zb.bonusTitel')}<span class="uhr zahl" aria-live="off">{t('gr.zb.sekunden', rest)}</span></h3>
+        <div class="zeit" aria-hidden="true">{#key zeitKey}<i style:animation-duration="{frist}s"></i>{/key}</div>
+        <p class="text">{wand(zs).raetsel.kategorie}{zs.phase === 'super' && zs.zus ? ` · ${t('gr.zb.begriff', Math.min(zs.zus.nr + 1, SUPER_BEGRIFFE), SUPER_BEGRIFFE)}` : ''}</p>
+        <form onsubmit={zeitAbschicken}>
+          <label class="nur-leser" for="gr-zeit">{t('gr.deineLoesung')}</label>
+          <input id="gr-zeit" bind:this={zeitFeld} bind:value={zeitEingabe} autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="120" />
+          <div class="reihe gleich">
+            <button class="knopf" type="submit" disabled={!zeitEingabe.trim() || beschaeftigt}>{t('gr.pruefen')}</button>
+            <button class="knopf leise" type="button" disabled={beschaeftigt} onclick={() => lauf(zs!.phase === 'super' ? { t: 'superzeit' } : { t: 'bonusloesen', text: '' })}>{zs.phase === 'super' ? t('gr.zb.weitergeben') : t('gr.zb.aufgeben')}</button>
+          </div>
+        </form>
+      {/if}
+    {/if}
+  </div>
+
   <!-- Ebene: Runde gelöst / Partie zu Ende -->
   <div class="blatt" class:offen={(s.phase === 'rundenende' || s.phase === 'ende') && !beschaeftigt} inert={!((s.phase === 'rundenende' || s.phase === 'ende') && !beschaeftigt)}>
     {#if s.phase === 'ende'}
@@ -317,6 +466,9 @@
       <h3>{t('gr.geloestText', s.raetsel[s.nr]!.text)}</h3>
     {/if}
     <ol class="rang">{#each rangliste as r (r.i)}<li><span>{r.name}</span><span class="zahl">{geld(r.gesamt)}</span></li>{/each}</ol>
+    {#if s.phase === 'ende'}
+      <p class="leise wertung">{#if gebucht?.art === 'gewertet'}{t('regel.gebucht', klassenName(VORS, gebucht.klasse), gebucht.b.siege, gebucht.b.unentschieden, gebucht.b.niederlagen)}{:else if gebucht?.art === 'geraet'}{t('regel.nurComputer')}{:else if gebucht?.art === 'frei'}{t('regel.frei')}{/if}</p>
+    {/if}
     <div class="reihe">
       {#if s.phase === 'ende'}<button class="knopf" onclick={starten}>{t('quiz.neuePartie')}</button><button class="knopf leise" onclick={() => (ansicht = 'start')}>{t('einst.titel')}</button>
       {:else}<button class="knopf" onclick={() => void ausfuehren({ t: 'weiter' })}>{t('gr.naechstes')}</button>{/if}
@@ -379,6 +531,9 @@
   .taste.weg { opacity: .2; text-decoration: line-through; }
   .taste.loesen { grid-column: span 3; font-size: 16px; background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
   .hinweis { margin: 0; font-size: 12px; text-align: center; min-height: 1.4em; }
+  .klein { font-size: 14px; margin: 0; }
+  .preise.hat { color: #7C3AED; }
+  .wertung { margin: 0 0 var(--a3); font-size: 14px; min-height: 20px; line-height: 20px; }
 
   .ebene { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgb(0 0 0 / .55); opacity: 0; visibility: hidden; transition: opacity 220ms, visibility 0s linear 220ms; padding: var(--a3); }
   .ebene.offen { opacity: 1; visibility: visible; transition: opacity 220ms, visibility 0s; }
@@ -395,6 +550,21 @@
   .blatt form { display: grid; gap: var(--a3); }
   .blatt input { min-height: 52px; border-radius: var(--r1); border: 2px solid var(--linie); background: var(--flaeche2); color: var(--text); padding: 0 var(--a3); font: inherit; font-size: 20px; font-weight: 700; text-transform: uppercase; }
   .reihe { display: flex; gap: var(--a2); flex-wrap: wrap; }
+  /* Blatt für Sonderfelder und Zusatzrunden: feste Mindesthöhe, damit der Inhaltswechsel nichts verschiebt */
+  .zb { min-height: 300px; display: flex; flex-direction: column; gap: var(--a2); }
+  .zb h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--a2); }
+  .zb .text { margin: 0; font-size: 15px; line-height: 1.4; min-height: 2.8em; }
+  .zb .reihe.gleich > * { flex: 1 1 0; min-width: 0; }
+  .zb .reihe { margin-top: auto; }
+  .einsatz { min-height: 56px; display: grid; justify-items: center; align-content: center; gap: 0; font-size: 17px; }
+  .einsatz small { font-size: 14px; font-weight: 400; }
+  .wahltasten { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .wahltasten .taste.an { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+  .uhr { font-size: 17px; min-width: 3.2ch; text-align: right; }
+  .zeit { height: 6px; border-radius: 3px; background: var(--flaeche2); overflow: hidden; }
+  .zeit i { display: block; height: 100%; background: var(--akzent); transform-origin: left; animation: ablauf linear forwards; }
+  @keyframes ablauf { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  .zb form { display: contents; }
   .rang { margin: 0 0 var(--a3); padding: 0; list-style: none; display: grid; gap: 4px; counter-reset: r; }
   .rang li { display: flex; justify-content: space-between; padding: 6px var(--a3); background: var(--flaeche2); border-radius: var(--r1); font-weight: 700; }
 </style>

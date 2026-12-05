@@ -6,6 +6,8 @@
   import { finde } from '../spiele/katalog';
   import { lesen, schluessel } from '../kern/speicher';
   import { bilanz, geraetKennung, type Bilanz, type Ergebnis } from '../kern/messung';
+  import type { Bilanz as Wertung } from '../kern/wertung';
+  import { klassenName, vorsatz } from '../ui/regelwahl';
   import type { Rekord } from '../kern/rekorde';
   import { zeitText } from '../kern/rekorde';
   import { t, tn, format, einheit } from '../texte';
@@ -14,6 +16,8 @@
   let trainings: Zeile[] = $state([]), raetsel: { name: string; r: Rekord }[] = $state([]), punkte: { name: string; wert: number }[] = $state([]);
   /** Brettspiele gegen den Computer: Bilanz je Stufe */
   const BRETT = ['vier', 'muehle', 'dame', 'sperrsteine'] as const;
+  /** Wertung je Spiel und Klasse (kern/wertung.ts): nur gespielte Klassen */
+  let wertung: { id: string; zeilen: { klasse: string; b: Wertung }[] }[] = $state([]);
   let brett: { id: (typeof BRETT)[number]; b: Record<string, [number, number, number]> }[] = $state([]), atem = $state(0), geladen = $state(false);
 
   void (async () => {
@@ -33,6 +37,12 @@
       else if (v) raetsel.push({ name: (s?.name ?? id) + (id.startsWith('minen-') ? ` (${id.slice(6)})` : ''), r: v });
     }
     brett = (await Promise.all(BRETT.map(async (id) => ({ id, b: (await lesen<Record<string, [number, number, number]>>(`bilanz/${id}`)) ?? {} })))).filter((x) => Object.keys(x.b).length);
+    const ws = new Map<string, { klasse: string; b: Wertung }[]>();
+    for (const k of (await schluessel('wertung/')).sort()) {
+      const [, id, klasse] = k.split('/'), b = await lesen<Wertung>(k);
+      if (id && klasse && b?.partien) ws.set(id, [...(ws.get(id) ?? []), { klasse, b }]);
+    }
+    wertung = [...ws].map(([id, zeilen]) => ({ id, zeilen }));
     atem = ((await lesen<{ min: number }[]>('atem/sitzungen')) ?? []).reduce((a, x) => a + x.min, 0);
     geladen = true;
   })();
@@ -41,7 +51,7 @@
 
 <main>
   <header><a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a><h1>{t('statistik.titel')}</h1><VollbildKnopf /></header>
-  {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !brett.length && !atem}
+  {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !brett.length && !wertung.length && !atem}
     <p class="karte">{t('statistik.leer')}</p>
   {/if}
   {#if trainings.length}
@@ -74,6 +84,16 @@
       <ul>{#each Object.entries(x.b) as [s, [g, u, v]] (s)}<li><span>{t('allg.stufe', s)}</span><span class="zahl leise">{t('statistik.bilanz', g, v)}{u ? ` · ${t('statistik.remis', u)}` : ''}</span></li>{/each}</ul>
     </section>
   {/each}
+  {#if wertung.length}
+    <section class="karte">
+      <h2>{t('statistik.wertung')}</h2>
+      <ul>
+        {#each wertung as w (w.id)}{#each w.zeilen as z (z.klasse)}
+          <li><span>{finde(w.id)?.name ?? w.id} · {klassenName(vorsatz(w.id), z.klasse)}</span><span class="zahl leise">{t('statistik.bilanz', z.b.siege, z.b.niederlagen)}{z.b.unentschieden ? ` · ${t('statistik.remis', z.b.unentschieden)}` : ''}</span></li>
+        {/each}{/each}
+      </ul>
+    </section>
+  {/if}
   {#if atem}<section class="karte"><h2>{t('spiel.atem.name')}</h2><p>{t('statistik.atem', atem)}</p></section>{/if}
 </main>
 

@@ -3,17 +3,22 @@
      Spielfläche mit Statuszeilen fester Höhe oben, Brett in der Mitte, Knöpfen an festen Plätzen unten. Nichts springt: Texte
      wechseln, Plätze bleiben. Das Brett selbst kommt vom Spiel (Snippet). -->
 <script lang="ts" generics="S, Z">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import Vorschalt from '../../ui/Vorschalt.svelte';
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
+  import Regelwahl from '../../ui/Regelwahl.svelte';
+  import { sicher as regelSicher, vorsatz } from '../../ui/regelwahl';
+  import { type Regelsatz, type Varianten } from '../../kern/varianten';
   import { t, type Schluessel } from '../../texte';
   import { Strom } from '../../kern/zufall';
   import type { Partie } from './partie.svelte';
   import type { Ende } from '../../kern/regeln';
 
-  let { partie, brett, hinweis = '', grund }: {
+  let { partie, brett, hinweis = '', grund, varianten }: {
     partie: Partie<S, Z>; brett: Snippet;
+    /** Regelsätze des Spiels (A31): Mit ihnen zeigt die Vorschaltseite die Regelwahl und gibt den Satz in `optionen.regelsatz` des Partiekopfs. */
+    varianten?: Varianten;
     /** zweite Statuszeile: was jetzt zu tun ist (z. B. „Wähle einen Stein zum Schlagen.“) */
     hinweis?: string;
     /** Begründung des Endes in Worten (z. B. „Blockiert.“) */
@@ -26,9 +31,11 @@
   let gewaehlt = $state(2);
   $effect(() => { if (partie.geladen) gewaehlt = partie.stufe; });
   const strom = Strom.frisch();
+  let satz: Regelsatz = $state(untrack(() => (varianten ? regelSicher(varianten, {}) : {})));
 
   function los() {
-    partie.neu(gegen === 'zuzweit' ? { art: 'zuzweit' } : { art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : strom.zahl(2) });
+    partie.neu(gegen === 'zuzweit' ? { art: 'zuzweit' } : { art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : strom.zahl(2) },
+      varianten ? { regelsatz: $state.snapshot(satz) } : {});
   }
 
   const ende = $derived.by(() => { void partie.laenge; return partie.ende; });
@@ -71,6 +78,7 @@
           <Wahl titel={t('brett.werBeginnt')} werte={([['ich', 'brett.beginnIch'], ['computer', 'brett.beginnComputer'], ['zufall', 'brett.beginnZufall']] as const).map(([b, k]) => ({ wert: b, text: t(k) }))} bind:wert={beginn} merke={`wahl/${partie.id}-beginn`} />
           <p class="leise klein">{t('brett.computerSiehtNur')}</p>
         </div>
+        {#if varianten}<Regelwahl {varianten} bind:satz vors={vorsatz(partie.id)} merke={partie.id} />{/if}
       {/snippet}
       {#snippet stand()}
         {@const b = partie.bilanz[String(gewaehlt)] ?? [0, 0, 0]}

@@ -173,3 +173,10 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - **Wartet auf Freigabe:** Entwürfe Startseite S1/S2/S3 und Vorschaltseite V1/V2 (https://claude.ai/artifact/PGPkqDHyCPg8T1fzeLZvj2); ältere Entwürfe Freunde/Einstellungen.
 - **Offen (Reihenfolge):** 1. Freigegebene Entwürfe bauen (Kopfleiste, Reiter unten, Vorschaltseite, ruhige Anleitung, Ausblend-Maske). 2. Sprungprüfung für alle Spiele (A4). 3. Mehr Quizfragen mit gelesenen Quellen, Lexikon-Quellen ersetzen, Koalitionstracker-Original. 4. Englisch übersetzen; Inhalte je Sprache. 5. Schriften latin-ext. 6. Rest aus den Abschnitten oben.
 - Fehler von mir: Spielrahmen-Knöpfe zu reinen Symbolen gemacht (verstößt gegen Split 1.6); wird mit der Vorschaltseite zurückgenommen.
+
+## 05.12. Regelwahl (Zweig agent-regelwahl)
+
+- `ui/Regelwahl.svelte` + `ui/regelwahl.ts` + `ui/RegelAnzeige.svelte`: generisch über `Varianten` (A31). Neues Spiel: `VARIANTEN` angeben, Texte `<id>.regel.vorlage|feld|wert.*` in `de.ts` (Test `tests/regelwahl.test.ts` meldet fehlende), in der Vorschaltseite `<Regelwahl>` einbauen, nach Partieende `buchen()`.
+- Glücksrad: alle Phasen bedienbar (Blatt `.zb`), Wertung, Stand je Klasse. Dame: Regelwahl über den Brett-Rahmen, Wertung.
+- Beitritt: `RegelAnzeige` ist vorbereitet, aber es gibt noch keinen Beitrittsweg in der Oberfläche; einbauen, sobald Einladungen/Räume sichtbar sind.
+- Nicht geprüft: echtes Android/iOS, Leistung; `.zb` nutzt wie die bestehenden Blätter `position: fixed` (Seite scrollt im Spiel nie, Firefox-Adressleiste springt deshalb nicht; auf echtem Firefox-Android ungesehen).

@@ -11,13 +11,18 @@
   import { melde } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { herein, hinaus } from '../brett/bewegung';
-  import { dameRegeln as R, besitzer, istDame, muss, reihe, spalte, schlagfelder, type DameZug } from './regeln';
+  import { dameRegeln as R, VARIANTEN, wertungsKlasse, besitzer, istDame, muss, reihe, spalte, schlagfelder, type DameZug } from './regeln';
   import type { Ende } from '../../kern/regeln';
+  import { buchen } from '../../kern/wertung';
+  import { gewertet } from '../../kern/varianten';
 
   let bewegt = $state(-1); // Zugzahl, deren Zug gerade gezeigt wird (nur nach echtem Ziehen, nicht nach Rückgängig/Laden)
   const partie = new Partie('dame', R, () => new Worker(new URL('./ki.worker.ts', import.meta.url), { type: 'module' }), {
     zug: () => { bewegt = partie.laenge; melde(partie.zustand?.genommen.length ? 'gut' : 'setzen'); weg = []; },
-    ende: (sieg) => {
+    ende: (sieg, info) => {
+      // Wertung (A31): nur gegen den Computer und nur mit einer Vorlage; freie Regelsätze werden nie gebucht (kern/wertung.ts)
+      const k = info.zustand ? wertungsKlasse(info.zustand) : '';
+      if (info.modus.art === 'computer' && k && gewertet(k)) void buchen('dame', k, sieg === null ? 'unentschieden' : sieg ? 'sieg' : 'niederlage');
       melde(sieg === false ? 'tick' : 'ende');
       if (sieg) setTimeout(() => konfetti(140), 400); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.dame'), 5), 400);
     },
@@ -93,7 +98,7 @@
   const FELDER = Array.from({ length: 64 }, (_, i) => i);
 </script>
 
-<Rahmen {partie} {hinweis} {grund}>
+<Rahmen {partie} {hinweis} {grund} varianten={VARIANTEN}>
   {#snippet brett()}
     {#if z}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

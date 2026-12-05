@@ -29,7 +29,7 @@ export class Partie<S, Z> {
   private strom = Strom.frisch();
 
   constructor(readonly id: string, private readonly regeln: Regeln<S, Z>, private readonly neuerWorker: () => Worker,
-    private readonly bei: { zug?: (z: Z, vomComputer: boolean) => void; ende?: (sieg: boolean | null) => void } = {}) {}
+    private readonly bei: { zug?: (z: Z, vomComputer: boolean) => void; ende?: (sieg: boolean | null, info: { modus: Modus; zustand: S | null }) => void } = {}) {}
 
   private get speicher() { return `partie/${this.id}/lokal`; }
 
@@ -94,14 +94,16 @@ export class Partie<S, Z> {
 
   private async abschliessen(e: NonNullable<Ende>, aufgegeben: boolean) {
     if (!this.modus || !this.kette) return;
-    let sieg: boolean | null = e.sieger.length ? e.sieger.some((p) => this.kette!.kopf.spieler[p] === 'du') : null;
+    // Stand festhalten: Beim Aufgeben ruft `beenden()` gleich danach, während unten noch auf den Speicher gewartet wird.
+    const modus = this.modus, kette = this.kette, zustand = this.zustand;
+    let sieg: boolean | null = e.sieger.length ? e.sieger.some((p) => kette.kopf.spieler[p] === 'du') : null;
     if (aufgegeben) sieg = false;
-    if (this.modus.art === 'computer') {
-      const s = String(this.modus.stufe), [g, u, v] = this.bilanz[s] ?? [0, 0, 0];
+    if (modus.art === 'computer') {
+      const s = String(modus.stufe), [g, u, v] = this.bilanz[s] ?? [0, 0, 0];
       this.bilanz[s] = sieg === null ? [g, u + 1, v] : sieg ? [g + 1, u, v] : [g, u, v + 1];
       await schreiben(`bilanz/${this.id}`, $state.snapshot(this.bilanz));
     }
-    this.bei.ende?.(this.modus.art === 'computer' ? sieg : e.sieger.length ? true : null);
+    this.bei.ende?.(modus.art === 'computer' ? sieg : e.sieger.length ? true : null, { modus, zustand });
   }
 
   /** Zug(e) zurücknehmen: gegen den Computer bis vor deinen letzten Zug, zu zweit genau einen. */
