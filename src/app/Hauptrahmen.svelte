@@ -110,7 +110,7 @@
   .reiter-unten { position: sticky; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
     padding-bottom: env(safe-area-inset-bottom); background: var(--flaeche); box-shadow: 0 -1px 0 var(--linie); }
   .reiter-unten a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 6px var(--a1) 4px;
-    color: var(--leise); text-decoration: none; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.15; }
+    color: var(--leise); text-decoration: none; font-size: 14px; font-weight: 600; text-align: center; line-height: 1.15; }
   .reiter-unten a.an { color: var(--akzent); }
   .reiter-unten a:active { background: var(--flaeche2); }
   .reiter-oben { display: none; }

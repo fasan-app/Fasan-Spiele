@@ -2,6 +2,18 @@
 <!-- Fasan Spiele – „Online“ auf der Vorschaltseite (Brettspiele): ohne Profil zuerst anlegen (mit 12 Wörtern und Sicherungshinweis),
      danach eigene Räume dieses Spiels, Beitreten per Link, und der feste Hauptknopf unten erstellt einen neuen Raum. Es entsteht
      erst beim Tippen auf „Neuen Raum erstellen“ oder „Beitreten“ eine Verbindung, vorher nicht. -->
+<script module lang="ts">
+  /// Vorab gelesener Stand (nur lokal: Konto und Raumliste, keine Verbindung). So steht beim Tippen auf „Online“ die endgültige Ansicht
+  /// sofort da: sonst erschien erst eine leere Fläche und dann das Formular, und „Dein Stand“ darunter sprang zweimal.
+  let vorab: { schritt: 'profil' | 'raeume'; raeume: RaumInfo[] } | null = null;
+  export async function vorwaermen(spielId: string): Promise<void> {
+    try {
+      await kontoNeuLesen();
+      vorab = netz.konto?.angemeldet ? { schritt: 'raeume', raeume: await raeumeVon(spielId) } : { schritt: 'profil', raeume: [] };
+    } catch { vorab = null; }
+  }
+</script>
+
 <script lang="ts">
   import { onMount } from 'svelte';
   import { t } from '../../texte';
@@ -11,8 +23,10 @@
   import ProfilForm from './ProfilForm.svelte';
 
   let { spielId, knopfText = $bindable(''), arbeitet = $bindable(false) }: { spielId: string; knopfText?: string; arbeitet?: boolean } = $props();
-  let schritt = $state<'laedt' | 'profil' | 'raeume'>('laedt');
-  let raeume = $state<RaumInfo[]>([]);
+  // svelte-ignore state_referenced_locally
+  let schritt = $state<'laedt' | 'profil' | 'raeume'>(vorab?.schritt ?? 'laedt');
+  // svelte-ignore state_referenced_locally
+  let raeume = $state<RaumInfo[]>(vorab?.raeume ?? []);
   let form: ProfilForm | undefined = $state(), woerterAn = $state(false);
   let nameFeld = $state(''), link = $state(''), fehler = $state('');
 

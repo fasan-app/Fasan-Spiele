@@ -87,8 +87,8 @@
   main { max-width: 720px; margin: 0 auto; padding: var(--a2) var(--a4) var(--a6); display: grid; gap: var(--a4); align-content: start; }
   header { display: flex; align-items: center; gap: var(--a3); }
   h1 { font-size: 20px; margin: 0; flex: 1; }
-  h2 { font-size: 17px; margin: 0 0 var(--a2); }
-  section { display: grid; gap: var(--a3); }
+  h2 { font-size: 17px; margin: 0; }
+  section { display: grid; gap: var(--a2); }
   p { margin: 0; line-height: 1.45; }
   .klein { font-size: 14px; }
   .feld { display: grid; gap: var(--a2); }

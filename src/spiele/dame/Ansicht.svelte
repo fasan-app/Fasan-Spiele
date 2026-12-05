@@ -107,9 +107,9 @@
         onkeydown={tasten}>
         <defs><clipPath id="dame-rand"><rect width="800" height="800" rx="20" /></clipPath></defs>
         <g clip-path="url(#dame-rand)">
-          <rect width="800" height="800" fill="var(--brett)" />
+          <rect width="800" height="800" fill="var(--feld-hell)" />
           {#each FELDER as f (f)}
-            {#if dunkel(f)}<rect x={X(f) - 50} y={Y(f) - 50} width="100" height="100" fill="var(--text)" fill-opacity="0.34" />{/if}
+            {#if dunkel(f)}<rect x={X(f) - 50} y={Y(f) - 50} width="100" height="100" fill="var(--feld-dunkel)" />{/if}
           {/each}
         </g>
         <!-- letzter Zug: Ausgangsfeld leise markiert -->
@@ -142,6 +142,10 @@
 <style>
   .dame { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 720px; margin: 0 auto; touch-action: manipulation; cursor: pointer; outline: none;
     -webkit-tap-highlight-color: transparent; user-select: none; }
+  /* Spielfelder (dunkle Felder) sind immer die dunkleren, in Hell und Dunkel: `light-dark` folgt `color-scheme` der Seite. Vorher legte
+     ein Überzug in Textfarbe die bespielten Felder im dunklen Stil heller als die leeren (Kontrastfehler, 05.12.). */
+  .dame { --feld-hell: light-dark(var(--brett), color-mix(in srgb, var(--text) 22%, var(--brett)));
+    --feld-dunkel: light-dark(color-mix(in srgb, var(--text) 34%, var(--brett)), var(--brett)); }
   .zeiger { opacity: 0; pointer-events: none; }
   .dame:focus-visible .zeiger { opacity: 1; }
   .zielpunkt { pointer-events: none; }

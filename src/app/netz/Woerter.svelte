@@ -29,7 +29,7 @@
   .hinweis { margin: 0; font-size: 15px; line-height: 1.45; padding: var(--a3); border-radius: var(--r2); background: var(--flaeche2); border-left: 4px solid var(--akzent); }
   ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a2); }
   li { background: var(--flaeche2); border-radius: var(--r1); padding: var(--a2); font-size: 16px; font-weight: 600; display: flex; gap: var(--a2); align-items: baseline; overflow-wrap: anywhere; user-select: all; }
-  .nr { font-size: 12px; color: var(--leise); font-weight: 400; min-width: 1.2em; font-variant-numeric: tabular-nums; }
+  .nr { font-size: 14px; color: var(--leise); font-weight: 400; min-width: 1.2em; font-variant-numeric: tabular-nums; }
   .reihe { display: flex; gap: var(--a2); flex-wrap: wrap; }
   .reihe .knopf:last-child { flex: 1; }
   .klein { font-size: 14px; margin: 0; }

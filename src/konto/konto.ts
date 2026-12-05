@@ -83,10 +83,16 @@ export class IdbTresor implements Tresor {
       r.onerror = () => rej(r.error);
     });
   }
+  /// Seite wird verlassen: Firefox wirft „InvalidStateError: Navigated away from page“. Der Zugriff bleibt dann offen (nie „kein Konto“ melden).
+  private tx(d: IDBDatabase, art?: IDBTransactionMode): IDBTransaction | null {
+    try { return d.transaction('t', art); } catch (f) { if (f instanceof DOMException && f.name === 'InvalidStateError') return null; throw f; }
+  }
   private async get<T>(k: string): Promise<T | undefined> {
     const d = await this.db();
     return new Promise((res, rej) => {
-      const r = d.transaction('t').objectStore('t').get(k);
+      const t = this.tx(d);
+      if (!t) return;
+      const r = t.objectStore('t').get(k);
       r.onsuccess = () => res(r.result as T | undefined);
       r.onerror = () => rej(r.error);
     });
@@ -94,7 +100,8 @@ export class IdbTresor implements Tresor {
   private async put(k: string, v: unknown): Promise<void> {
     const d = await this.db();
     return new Promise((res, rej) => {
-      const tx = d.transaction('t', 'readwrite');
+      const tx = this.tx(d, 'readwrite');
+      if (!tx) return;
       if (v === undefined) tx.objectStore('t').delete(k); else tx.objectStore('t').put(v, k);
       tx.oncomplete = () => res();
       tx.onerror = () => rej(tx.error);

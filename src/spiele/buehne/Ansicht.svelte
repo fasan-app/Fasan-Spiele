@@ -121,10 +121,10 @@
   .instrumente { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--a2); }
   .instrument { display: grid; justify-items: start; gap: 2px; padding: var(--a3); border-radius: var(--r2); border: 2px solid var(--linie);
     background: var(--flaeche); color: var(--text); cursor: pointer; text-align: left; }
-  .instrument svg { color: var(--akzent); margin-bottom: var(--a1); }
+  .instrument svg { color: var(--akzent); margin-bottom: 6px; }
   .instrument[aria-checked='true'] { border-color: var(--akzent); background: var(--flaeche2); }
   .iname, .lname { font-weight: 700; }
-  .klein { font-size: 13px; }
+  .klein { font-size: 14px; }
   .lieder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--a2); }
   .lied { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; gap: 0 var(--a2); padding: var(--a3); border-radius: var(--r2);
     border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; min-height: 64px; }
@@ -135,6 +135,8 @@
   .reihe { display: flex; flex-wrap: wrap; gap: var(--a2); }
   .mehr summary { cursor: pointer; min-height: var(--ziel); display: flex; align-items: center; color: var(--akzent); }
   .regler { display: grid; gap: var(--a1); }
+  .regler input[type='range'] { min-height: 40px; margin: 0; }
+  .mehr p { margin: 0 0 var(--a2); }
   .abbruch { margin-top: var(--a2); align-self: center; }
   .ergebnis { text-align: center; display: grid; gap: var(--a2); justify-items: center; }
   .gross-sterne { font-size: 44px; color: #E9B23C; margin: 0; letter-spacing: 4px; }
@@ -142,7 +144,7 @@
   .neu { font-size: 14px; background: var(--akzent); color: var(--auf-akzent); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
   dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--a2); width: 100%; margin: var(--a2) 0; }
   dl div { background: var(--flaeche2); border-radius: var(--r1); padding: var(--a2); }
-  dt { font-size: 13px; color: var(--leise); }
+  dt { font-size: 14px; color: var(--leise); }
   dd { margin: 0; font-weight: 700; font-size: 20px; }
   .hinweis { margin: 0; }
 </style>

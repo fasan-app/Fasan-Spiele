@@ -194,3 +194,14 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Oberfläche `src/app/freunde/`: `#/freunde` (Einladungen, Anfragen, Liste, Hinzufügen, Warten, Blockliste), `#/freunde/chat/<Schlüssel>`, `#/freunde/spielen/<Schlüssel>`, `#/freunde/block`, `#/freund/<Code>`. Plakette am Reiter, Eintrag im Kontomenü und auf der Startseite, „Als Freund anfragen“ in der Lobby (Konto aus der bestätigten Raum-Begrüßung, `Teilnehmer.konto`). Texte `freunde.*` am Ende von `de.ts`.
 - Geprüft: `tests/freunde.test.ts` (28 Tests, lokales Relay), `npm run check` 0 Fehler, Browser `proben/freunde.py` Chromium hell und Firefox dunkel (393×851, zwei Kontexte, lokales Relay 7788).
 - Nicht geprüft: Sprung-/Scrollproben, Pseudosprache, `npm run e2e`, echte Geräte, echte Relays, mehrere Geräte desselben Kontos (Freundesliste liegt nur lokal).
+
+## 05.12. Stabilität (Branch agent-stabil, nicht gepusht)
+
+- Prüftor-Lauf über ALLE Wege in Chromium und Firefox (hell/dunkel, 393×851): `proben/wege.py` (Seitenfehler, Nachrutschen je Bild, Überlauf, `fixed` unten, Maske/Unschärfe, Vollbild-Knopf, Ziele < 40, Schrift < 14, Abstände), `proben/sprung.py`, `proben/vsprung.py`, `proben/bilderfolge.py` (alle mit `FASAN_BROWSER`, gemeinsame Hilfen `proben/lib.py`, Server `proben/gzserve.py`), `proben/dame-kontrast.py`, `proben/neuladen.py`.
+- Blätter: `ui/Blatt.svelte` (Quiz, Glücksrad ×3) ohne `fixed`: zieht in `.blattplatz` des Spielrahmens um (sticky, Höhe 0). Geschlossen nur `visibility`/`opacity` (kein `transform`-Wegschieben: das machte den Rahmen scrollbar).
+- Entfernt: `backdrop-filter` (Arcade-Steuerung). Keine `mask-image`, keine Scroll-Listener.
+- Schrift unter 14 px angehoben (Reiter, Quiz, Glücksrad, Bühne, Statistik, Vorführung, Wörter). Abstände: Regal 8 px, Profil, Bühne, Vier. Bühne-Regler ≥ 40 px.
+- Dame dunkel: bespielte Felder jetzt dunkler als leere (`light-dark`), in allen Stilen geprüft.
+- Vollbild-Knopf auch auf „Raum nicht gefunden“. Anleitung beim ersten Öffnen ohne zweite Einblendung. Online-Ansicht der Vorschaltseite vorab gelesen (kein zweifacher Sprung von „Dein Stand“).
+- IndexedDB: Zugriffe während des Verlassens der Seite enden still (Firefox „Navigated away from page“); in Playwright nicht reproduzierbar, Absicherung nach Gecko-Verhalten.
+- Offen: „Online“ in Mühle/Dame blendet Stärke/Wer beginnt aus und verschiebt „Dein Stand“ einmal (Entwurfsfrage); Vorschaltseiten Dame/Glücksrad/Sperrsteine/Vier länger als der Bildschirm (Spielen bleibt sticky); Firefox-Video zeigt Leerbilder (Aufnahme, nicht belegt als Fehler); echtes Firefox-Android, iOS, `npm run e2e` nicht geprüft; iPhone-Sicherheitsabstand unten beim Blatt ungeprüft.

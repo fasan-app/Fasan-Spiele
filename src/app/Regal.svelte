@@ -57,5 +57,5 @@
   .karte-spiel :global(.mini) { border-radius: 18px; transition: transform 120ms ease-out; }
   .karte-spiel:active :global(.mini) { transform: scale(.96); }
   /* Trennen nur lange Wörter (ab 10 Zeichen, je Teil mindestens 4): „Reaktions-zeit“ ja, „ei-ner“ nie. */
-  .name { font-weight: 600; font-size: 14px; line-height: 1.25; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+  .name { font-weight: 600; font-size: 14px; line-height: 1.25; margin-top: var(--a1); overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 </style>

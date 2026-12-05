@@ -1,15 +1,16 @@
-# Flackerprüfung: nimmt einen Wechsel als Video auf (25 fps) und meldet Bilder, die weder dem Anfangs- noch dem Endbild ähneln
+# Flackerprüfung (FASAN_BROWSER=chromium|firefox, siehe lib.py): nimmt einen Wechsel als Video auf (25 fps) und meldet Bilder, die weder dem Anfangs- noch dem Endbild ähneln
 # und heller/dunkler „aufblitzen“. python3 flackern.py <weg> <selektor> [stil] [hell]
 import sys,subprocess,glob,os,shutil
 from playwright.sync_api import sync_playwright
+import lib
 from PIL import Image, ImageChops, ImageStat
 weg,sel=sys.argv[1],sys.argv[2]; stil=sys.argv[3] if len(sys.argv)>3 else 'ruhe'; hell=sys.argv[4] if len(sys.argv)>4 else 'dunkel'
-B='http://127.0.0.1:8792/Fasan-Spiele/'; d='/tmp/flackern'; shutil.rmtree(d,True); os.makedirs(d)
+d='/tmp/flackern-'+lib.BROWSER; shutil.rmtree(d,True); os.makedirs(d)
 with sync_playwright() as pw:
-    br=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
-    ctx=br.new_context(viewport={'width':390,'height':844},record_video_dir=d,record_video_size={'width':390,'height':844},has_touch=True)
-    pg=ctx.new_page(); pg.add_init_script(f"window.__fasanTest={{stil:'{stil}',hell:'{hell}'}}")
-    pg.goto(B+weg); pg.wait_for_function('window.fasanBereit'); pg.wait_for_timeout(1500)
+    br=lib.starten(pw)
+    ctx=lib.kontext(br,lib.test_init(stil=stil,hell=hell),record_video_dir=d,record_video_size={'width':393,'height':851})
+    pg=ctx.new_page()
+    pg.goto(lib.BASIS+weg); pg.wait_for_function('window.fasanBereit'); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelector('dialog[open]')?.close()"); pg.wait_for_timeout(300)
     pg.evaluate("(()=>{const m=document.createElement('div');m.id='marke';m.style.cssText='position:fixed;left:0;top:0;width:6px;height:6px;background:#f0f;z-index:99999';document.body.append(m)})()")
     pg.wait_for_timeout(400); pg.tap(sel); pg.wait_for_timeout(1500)
@@ -34,4 +35,4 @@ for k in range(start,len(im)):
     if da>dab*1.1+1 and db>dab*0.3+1: auff.append((k,round(da,1),round(db,1),round(hell_[k],1)))
 print('Bilder',len(im),'Wechsel ab',start,'Abstand Anfang/Ende',round(ImageStat.Stat(ImageChops.difference(a,b)).mean[0],1))
 print('verdächtig:',auff[:12])
-for k,*_ in auff[:3]: im[k].save(f'/tmp/flackern-{k}.png')
+for k,*_ in auff[:3]: im[k].save(f'{d}-{k}.png')

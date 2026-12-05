@@ -16,7 +16,7 @@
   import type { Ende } from '../../kern/regeln';
   import { onMount } from 'svelte';
   import Lobby from '../../app/netz/Lobby.svelte';
-  import OnlineWahl from '../../app/netz/OnlineWahl.svelte';
+  import OnlineWahl, { vorwaermen } from '../../app/netz/OnlineWahl.svelte';
   import Verbindung from '../../app/netz/Verbindung.svelte';
   import { onlineRaum } from '../../app/netz/kontext';
   import { raumInfo, raumOeffnen, raumVerlassen } from '../../app/netz/netz.svelte';
@@ -55,7 +55,7 @@
   let sicherVerlassenUhr: ReturnType<typeof setTimeout> | undefined;
   const lage = $derived(partie.online as Lage<unknown, unknown> | null);
   onMount(() => {
-    if (!raumTag) return;
+    if (!raumTag) { void vorwaermen(partie.id); return; } // Vorschaltseite: Online-Ansicht vorab lesen (nur lokal)
     void (async () => {
       if (!(await raumInfo(raumTag))) { raumFehlt = true; return; }
       const o = await raumOeffnen(raumTag, partie.regeln, { min: 2, max: 2 });
