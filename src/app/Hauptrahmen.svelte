@@ -7,6 +7,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Logo from '../ui/Logo.svelte';
+  import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { t } from '../texte';
 
   type Bereich = 'spiele' | 'freunde' | 'ranglisten';
@@ -39,6 +40,7 @@
   </nav>
 {/snippet}
 
+<div class="haupt">
 <header class="kopf">
   <div class="innen">
     <a class="marke" href="#/" aria-label={t('nav.spiele')}><Logo hoehe={20} /></a>
@@ -48,6 +50,7 @@
     <a class="rund" href="#/suche" aria-label={t('nav.suchen')}>
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>
     </a>
+    <VollbildKnopf klasse="rund" />
     <span class="konto">
       <button class="rund" aria-haspopup="menu" aria-expanded={menue} aria-label={t('nav.konto')} onclick={() => (menue = !menue)}>
         <span class="avatar" aria-hidden="true">
@@ -65,8 +68,8 @@
 
 <main class="inhalt">{@render children()}</main>
 
-<div class="ausblenden" aria-hidden="true"></div>
 {@render reiter('reiter-unten')}
+</div>
 
 <style>
   .kopf { position: sticky; top: 0; z-index: 30; padding-top: env(safe-area-inset-top);
@@ -81,9 +84,9 @@
   .marke { color: var(--akzent); display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: var(--ziel); }
   h1 { font-size: 20px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
   .frei { flex: 1; }
-  .rund { width: var(--ziel); height: var(--ziel); display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
+  .rund, .kopf :global(button.rund) { width: var(--ziel); height: var(--ziel); display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
     background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; flex: none; }
-  .rund:active { background: var(--flaeche2); }
+  .rund:active, .kopf :global(button.rund:active) { background: var(--flaeche2); }
   .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--flaeche2); color: var(--leise); display: grid; place-items: center;
     box-shadow: inset 0 0 0 1.5px var(--linie); }
   .konto { position: relative; }
@@ -98,27 +101,29 @@
   .eintrag.aus { color: var(--leise); font-weight: 600; }
   .eintrag small { font-weight: 400; font-size: 14px; }
 
-  .inhalt { max-width: 1080px; margin: 0 auto; padding: var(--a1) var(--a4) calc(80px + env(safe-area-inset-bottom)); }
+  .haupt { min-height: 100dvh; display: flex; flex-direction: column; }
+  .inhalt { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: var(--a1) var(--a4) var(--a4); }
 
-  .reiter-unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
+  /* sticky statt fixed: Firefox für Android verschiebt fixed+bottom während die Adressleiste ein- und ausfährt und lässt es dann springen
+     (Mozilla-Fehler 1880375 und verwandte); sticky liegt im Fluss und bleibt in allen Browsern unten. */
+  .reiter-unten { position: sticky; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
     padding-bottom: env(safe-area-inset-bottom); background: var(--flaeche); box-shadow: 0 -1px 0 var(--linie); }
   .reiter-unten a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 6px var(--a1) 4px;
     color: var(--leise); text-decoration: none; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.15; }
   .reiter-unten a.an { color: var(--akzent); }
   .reiter-unten a:active { background: var(--flaeche2); }
   .reiter-oben { display: none; }
-  /* Unten blendet der Inhalt aus, solange noch etwas folgt; in den letzten 48 px vor dem Ende verschwindet die Blende.
-     Kann man nicht scrollen, gilt der Grundzustand: unsichtbar. */
-  .ausblenden { position: fixed; left: 0; right: 0; bottom: calc(54px + env(safe-area-inset-bottom)); height: 32px; z-index: 29; pointer-events: none;
+  /* Unten blendet der Inhalt aus, solange noch etwas folgt: Verlauf direkt über der Reiterleiste (fährt mit ihr), in den letzten
+     48 px vor dem Ende verschwindet er. Ohne scroll-gebundene Animation (Firefox) bleibt er aus. */
+  .reiter-unten::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 32px; pointer-events: none;
     background: linear-gradient(transparent, var(--grund)); opacity: 0; }
   @supports (animation-timeline: scroll()) {
-    .ausblenden { animation: blende linear both; animation-timeline: scroll(root); animation-range: calc(100% - 48px) 100%; }
+    .reiter-unten::before { animation: blende linear both; animation-timeline: scroll(root); animation-range: calc(100% - 48px) 100%; }
   }
   @keyframes blende { from { opacity: 1; } to { opacity: 0; } }
 
   @media (min-width: 840px) {
     .reiter-unten { display: none; }
-    .ausblenden { bottom: 0; }
     .inhalt { padding-bottom: var(--a7); }
     h1 { display: none; }
     .reiter-oben { display: flex; gap: var(--a1); margin-left: var(--a3); }

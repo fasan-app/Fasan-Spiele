@@ -7,6 +7,7 @@
   import { lesen, schreiben } from '../kern/speicher';
   import Vorfuehrung from '../ui/Vorfuehrung.svelte';
   import Vorschalt from '../ui/Vorschalt.svelte';
+  import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { rahmenSetzen } from '../ui/vorschalt';
   import { t } from '../texte';
   let schritt = $state(0), anleitungOffen = $state(false);
@@ -23,20 +24,6 @@
     document.documentElement.classList.add('im-spiel');
     return () => document.documentElement.classList.remove('im-spiel');
   });
-  // Vollbild gibt es auf Android, PC und iPad; auf dem iPhone nicht (dort hilft „Zum Home-Bildschirm“).
-  const vollbildMoeglich = typeof document !== 'undefined' && document.fullscreenEnabled === true;
-  let vollbild = $state(typeof document !== 'undefined' && !!document.fullscreenElement);
-  $effect(() => {
-    const f = () => (vollbild = !!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', f);
-    return () => document.removeEventListener('fullscreenchange', f);
-  });
-  async function vollbildUmschalten() {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    } catch { /* abgelehnt: nichts tun */ }
-  }
   const iphone = typeof navigator !== 'undefined' && /iPhone|iPod/.test(navigator.userAgent);
   const eigenstaendig = typeof matchMedia !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
 
@@ -55,13 +42,7 @@
   <header>
     <a class="zurueck" href="#/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7" /></svg>{t('nav.spiele')}</a>
     <h1 class:still={zustand.vorschalt}>{spiel.name}</h1>
-    {#if vollbildMoeglich}
-      <button class="knopf leise klein symbol" onclick={vollbildUmschalten} aria-label={t(vollbild ? 'app.vollbildAus' : 'app.vollbild')} title={t(vollbild ? 'app.vollbildAus' : 'app.vollbild')}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          {#if vollbild}<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />{:else}<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />{/if}
-        </svg>
-      </button>
-    {/if}
+    <VollbildKnopf />
     <button class="knopf leise klein symbol" onclick={() => dialog?.showModal()} aria-label={t('app.soGehts')} title={t('app.soGehts')}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 17h.01" /></svg></button>
   </header>
   <svelte:boundary>

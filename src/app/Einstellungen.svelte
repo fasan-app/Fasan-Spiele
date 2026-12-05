@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Einstellungen: Stil, Hell/Dunkel, Akzent, Ton, Vibration, Bewegung. Wirkt sofort. -->
 <script lang="ts">
+  import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { einst, aendern, type Stil } from './einstellungen.svelte';
   import { melde } from '../ui/rueckmeldung';
   import { t } from '../texte';
@@ -13,6 +14,7 @@
   <header>
     <a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a>
     <h1>{t('einst.titel')}</h1>
+    <VollbildKnopf />
   </header>
 
   <section class="karte">
@@ -52,6 +54,7 @@
 
 <style>
   main { max-width: 720px; margin: 0 auto; padding: var(--a2) var(--a4) var(--a6); }
+  header :global(h1) { flex: 1; }
   header { display: flex; align-items: center; gap: var(--a3); margin-bottom: var(--a3); }
   h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 15px; margin: var(--a4) 0 var(--a2); color: var(--leise); }

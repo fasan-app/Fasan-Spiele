@@ -2,6 +2,7 @@
 <!-- Fasan Spiele – Deine Statistik: Trainings (Vortest, zuletzt, bestes, Veränderung auf diesem Gerät), Rätsel-Rekorde, Brettspiele.
      Alles liegt nur auf diesem Gerät. -->
 <script lang="ts">
+  import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { finde } from '../spiele/katalog';
   import { lesen, schluessel } from '../kern/speicher';
   import { bilanz, geraetKennung, type Bilanz, type Ergebnis } from '../kern/messung';
@@ -37,7 +38,7 @@
 </script>
 
 <main>
-  <header><a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a><h1>{t('statistik.titel')}</h1></header>
+  <header><a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a><h1>{t('statistik.titel')}</h1><VollbildKnopf /></header>
   {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !Object.keys(vier).length && !atem}
     <p class="karte">{t('statistik.leer')}</p>
   {/if}
@@ -76,6 +77,7 @@
 
 <style>
   main { max-width: 820px; margin: 0 auto; padding: var(--a2) var(--a4) var(--a6); display: flex; flex-direction: column; gap: var(--a4); }
+  header :global(h1) { flex: 1; }
   header { display: flex; align-items: center; gap: var(--a3); }
   h1 { font-size: 20px; margin: 0; } h2 { font-size: 16px; margin: 0 0 var(--a3); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
