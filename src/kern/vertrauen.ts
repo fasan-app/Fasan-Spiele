@@ -47,7 +47,7 @@ export function berechne(ich: Schluessel, daten: Daten = leereDaten(), jetzt: nu
   const bezug = eigeneKanten.length ? eigeneKanten[Math.floor(eigeneKanten.length / 2)]! : Infinity;
   const grund = new Map<Schluessel, number>();
   for (const [k, v] of rang) grund.set(k, k === ich ? 1 : Math.min(1, v / bezug));
-  const g = sammle(daten.meldungen, daten.einsprueche, daten.entlastungen, jetzt, p);
+  const g = sammle(daten.meldungen, daten.einsprueche, daten.entlastungen, jetzt, p, daten.eingang);
   const nachbarn = verbundenheit(netz, p);
   const einstieg = einstiege(ich, netz);
   const schwank = schwankungen(ich, p);

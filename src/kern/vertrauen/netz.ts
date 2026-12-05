@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Fasan Spiele – Vertrauen (A30): Vertrauensnetz aus Zeugnissen und Bürgschaften, Datenschutz-Ausschnitt, Personalized PageRank. MPL-2.0
-import { pruefeBuergschaft, pruefeZeugnis, type GepruftBuergschaft, type GepruftesZeugnis } from './ereignisse';
+import { pruefeBuergschaft, pruefeZeugnis, wirksam, type GepruftBuergschaft, type GepruftesZeugnis } from './ereignisse';
 import { TAG, type Daten, type Parameter, type Schluessel, type Zeugnis } from './typen';
 import type { Ereignis } from '../../netz/nostr';
 
@@ -26,18 +26,19 @@ function addKante(adj: Netz['adj'], u: Schluessel, v: Schluessel, w: number): vo
 
 /// Baut das Netz zum Zeitpunkt `jetzt`. Zeugnisse aus der Zukunft oder zu alt zählen nicht; doppelte (gleiche Partie) zählen einmal;
 /// pro Paar und pro Person ist das Wachstum je Tag gedeckelt; der Wert jeder Partie verfällt mit der Zeit.
-export function baueNetz(daten: Pick<Daten, 'zeugnisse' | 'buergschaften'>, jetzt: number, p: Parameter): Netz {
+export function baueNetz(daten: Pick<Daten, 'zeugnisse' | 'buergschaften' | 'eingang'>, jetzt: number, p: Parameter): Netz {
   const netz: Netz = { adj: new Map(), partien: new Map(), buergschaften: [], buergGewicht: new Map(), erstGesehen: new Map() };
   if (!Number.isFinite(jetzt)) return netz;
   const gesehen = new Set<string>();
-  const ok: GepruftesZeugnis[] = [];
+  const alle: GepruftesZeugnis[] = [];
   for (const z of daten.zeugnisse) {
-    const g = pruefeZeugnis(z);
-    if (!g || g.zeit > jetzt || jetzt - g.zeit > p.maxAlter || gesehen.has(g.schluessel)) continue;
-    gesehen.add(g.schluessel);
-    ok.push(g);
+    const g0 = pruefeZeugnis(z);
+    const g = g0 && { ...g0, zeit: wirksam(g0.zeit, g0.ids, daten.eingang) };
+    if (g && g.zeit <= jetzt && jetzt - g.zeit <= p.maxAlter) alle.push(g);
   }
-  ok.sort((a, b) => a.zeit - b.zeit || (a.schluessel < b.schluessel ? -1 : 1));
+  // Erst sortieren, dann Doppelte (gleiche Partie) entfernen: die früheste zählt, unabhängig von der Eingabereihenfolge.
+  alle.sort((a, b) => a.zeit - b.zeit || (a.schluessel < b.schluessel ? -1 : a.schluessel > b.schluessel ? 1 : 0));
+  const ok = alle.filter((g) => !gesehen.has(g.schluessel) && !!gesehen.add(g.schluessel));
   const paarTag = new Map<string, number>(), personTag = new Map<string, number>();
   const summe = new Map<string, number>();
   const sehen = (k: Schluessel, t: number): void => { const alt = netz.erstGesehen.get(k); if (alt === undefined || t < alt) netz.erstGesehen.set(k, t); };
@@ -62,17 +63,18 @@ export function baueNetz(daten: Pick<Daten, 'zeugnisse' | 'buergschaften'>, jetz
   // Bürgschaften: je Bürge die neuesten buergenMax, je Paar eine.
   const bs = new Map<Schluessel, GepruftBuergschaft[]>();
   const paare = new Set<string>();
-  const alle: GepruftBuergschaft[] = [];
+  const alleB: GepruftBuergschaft[] = [];
   for (const e of daten.buergschaften) {
-    const b = pruefeBuergschaft(e);
+    const b0 = pruefeBuergschaft(e);
+    const b = b0 && { ...b0, zeit: wirksam(b0.zeit, [b0.id], daten.eingang) };
     if (!b || b.zeit > jetzt || jetzt - b.zeit > p.maxAlter) continue;
-    const k = `${b.buerge}>${b.ziel}`;
-    if (paare.has(k)) continue;
-    paare.add(k);
-    alle.push(b);
+    alleB.push(b);
   }
-  alle.sort((a, b) => b.zeit - a.zeit || (a.ziel < b.ziel ? -1 : 1));
-  for (const b of alle) {
+  alleB.sort((a, b) => b.zeit - a.zeit || (a.ziel < b.ziel ? -1 : a.ziel > b.ziel ? 1 : a.buerge < b.buerge ? -1 : a.buerge > b.buerge ? 1 : 0));
+  for (const b of alleB) {
+    const k = `${b.buerge}>${b.ziel}`;
+    if (paare.has(k)) continue; // je Paar zählt die neueste
+    paare.add(k);
     const l = bs.get(b.buerge) ?? [];
     if (l.length >= p.buergenMax) continue;
     l.push(b);
@@ -125,8 +127,8 @@ export function ppr(ich: Schluessel, adj: Netz['adj'], p: Parameter): Map<Schlue
 /// Fremde Kanten gebe ich nie weiter. So sieht ein Betrachter höchstens zwei Schritte: seine eigenen Kanten und die seiner Partner.
 export function teilen(ich: Schluessel, daten: Pick<Daten, 'zeugnisse' | 'buergschaften'>): { zeugnisse: Zeugnis[]; buergschaften: Ereignis[] } {
   return {
-    zeugnisse: daten.zeugnisse.filter((z) => z.a.pubkey === ich || z.b.pubkey === ich),
-    buergschaften: daten.buergschaften.filter((e) => e.pubkey === ich || e.tags.some((t) => t[0] === 'p' && t[1] === ich)),
+    zeugnisse: daten.zeugnisse.filter((z) => z?.a?.pubkey === ich || z?.b?.pubkey === ich),
+    buergschaften: daten.buergschaften.filter((e) => e?.pubkey === ich || (Array.isArray(e?.tags) && e.tags.some((t) => t?.[0] === 'p' && t[1] === ich))),
   };
 }
 
@@ -151,7 +153,7 @@ export function ausschnitt<D extends Pick<Daten, 'zeugnisse' | 'buergschaften'>>
   const nah = (u: Schluessel, v: Schluessel): boolean => abstand.has(u) || abstand.has(v);
   return {
     ...daten,
-    zeugnisse: daten.zeugnisse.filter((z) => nah(z.a.pubkey, z.b.pubkey)),
+    zeugnisse: daten.zeugnisse.filter((z) => { const g = pruefeZeugnis(z); return !!g && nah(g.x, g.y); }),
     buergschaften: daten.buergschaften.filter((e) => { const b = pruefeBuergschaft(e); return !!b && nah(b.buerge, b.ziel); }),
   };
 }

@@ -3,7 +3,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { ART, type Parameter, type Schluessel, type Stufe } from './typen';
-import { pruefeEinspruchOderEntlastung, pruefeMeldung, type GepruftMeldung, type GepruftZiel } from './ereignisse';
+import { pruefeEinspruchOderEntlastung, pruefeMeldung, wirksam, type GepruftMeldung, type GepruftZiel } from './ereignisse';
 import { paarSchluessel, type Netz } from './netz';
 import type { Ereignis } from '../../netz/nostr';
 
@@ -35,21 +35,23 @@ export interface Meldelage {
   schwank: [number, number, number];
 }
 
-export function sammle(meldungen: readonly Ereignis[], einsprueche: readonly Ereignis[], entlastungen: readonly Ereignis[], jetzt: number, p: Parameter) {
+export function sammle(meldungen: readonly Ereignis[], einsprueche: readonly Ereignis[], entlastungen: readonly Ereignis[], jetzt: number, p: Parameter, eingang?: ReadonlyMap<string, number>) {
   const ms = new Map<Schluessel, GepruftMeldung[]>();
   const gesehen = new Set<string>();
   for (const e of meldungen) {
-    const m = pruefeMeldung(e);
+    const m0 = pruefeMeldung(e);
+    const m = m0 && { ...m0, zeit: wirksam(m0.zeit, [m0.id], eingang) };
     if (!m || m.zeit > jetzt || jetzt - m.zeit > p.meldeMaxAlter || gesehen.has(m.id)) continue;
     gesehen.add(m.id);
     (ms.get(m.ziel) ?? ms.set(m.ziel, []).get(m.ziel)!).push(m);
   }
   for (const l of ms.values()) l.sort((a, b) => a.zeit - b.zeit || (a.id < b.id ? -1 : 1));
   const es: GepruftZiel[] = [];
-  for (const e of einsprueche) { const g = pruefeEinspruchOderEntlastung(e, ART.einspruch); if (g && g.zeit <= jetzt) es.push(g); }
+  for (const e of einsprueche) { const g0 = pruefeEinspruchOderEntlastung(e, ART.einspruch); const g = g0 && { ...g0, zeit: wirksam(g0.zeit, [g0.id], eingang) }; if (g && g.zeit <= jetzt) es.push(g); }
   const en = new Map<Schluessel, GepruftZiel[]>();
   for (const e of entlastungen) {
-    const g = pruefeEinspruchOderEntlastung(e, ART.entlastung);
+    const g0 = pruefeEinspruchOderEntlastung(e, ART.entlastung);
+    const g = g0 && { ...g0, zeit: wirksam(g0.zeit, [g0.id], eingang) };
     if (!g || !g.ziel || g.zeit > jetzt || jetzt - g.zeit > p.meldeMaxAlter) continue;
     (en.get(g.ziel) ?? en.set(g.ziel, []).get(g.ziel)!).push(g);
   }

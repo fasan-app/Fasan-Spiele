@@ -20,6 +20,9 @@ export interface Daten {
   meldungen: readonly Ereignis[];
   einsprueche: readonly Ereignis[];
   entlastungen: readonly Ereignis[];
+  /// Optional: wann DIESES Gerät ein Ereignis zuerst gesehen hat (id → Sekunden). Wirksame Zeit = später von created_at und Eingang,
+  /// damit Rückdatieren (um Tagesdeckel und Verfall zu umgehen) nichts bringt. Fehlt ein Eintrag, gilt created_at.
+  eingang?: ReadonlyMap<string, number>;
 }
 
 export const leereDaten = (): Daten => ({ zeugnisse: [], buergschaften: [], meldungen: [], einsprueche: [], entlastungen: [] });

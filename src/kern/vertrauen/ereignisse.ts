@@ -26,7 +26,7 @@ export const entlastung = (priv: string, fuer: Schluessel, zeit: number): Ereign
 
 const HEX64 = /^[0-9a-f]{64}$/;
 
-export interface GepruftesZeugnis { x: Schluessel; y: Schluessel; partie: string; zeit: number; schluessel: string }
+export interface GepruftesZeugnis { x: Schluessel; y: Schluessel; partie: string; zeit: number; schluessel: string; ids: [string, string] }
 
 /// Beide Signaturen, gleiche Partie, verschiedene Personen, gegenseitig genannt, Zeiten nah beieinander (höchstens ein Tag).
 export function pruefeZeugnis(z: Zeugnis): GepruftesZeugnis | null {
@@ -39,20 +39,20 @@ export function pruefeZeugnis(z: Zeugnis): GepruftesZeugnis | null {
     if (tagWert(a, 'p') !== b.pubkey || tagWert(b, 'p') !== a.pubkey) return null;
     if (Math.abs(a.created_at - b.created_at) > TAG) return null;
     const [x, y] = a.pubkey < b.pubkey ? [a.pubkey, b.pubkey] : [b.pubkey, a.pubkey];
-    return { x, y, partie: d, zeit: Math.max(a.created_at, b.created_at), schluessel: `${x}|${y}|${d}` };
+    return { x, y, partie: d, zeit: Math.max(a.created_at, b.created_at), schluessel: `${x}|${y}|${d}`, ids: [a.id, b.id] };
   } catch {
     return null;
   }
 }
 
-export interface GepruftBuergschaft { buerge: Schluessel; ziel: Schluessel; zeit: number }
+export interface GepruftBuergschaft { buerge: Schluessel; ziel: Schluessel; zeit: number; id: string }
 
 export function pruefeBuergschaft(e: Ereignis): GepruftBuergschaft | null {
   try {
     if (!gueltig(e) || e.kind !== ART.buergschaft) return null;
     const ziel = tagWert(e, 'p');
     if (!ziel || !HEX64.test(ziel) || ziel === e.pubkey) return null;
-    return { buerge: e.pubkey, ziel, zeit: e.created_at };
+    return { buerge: e.pubkey, ziel, zeit: e.created_at, id: e.id };
   } catch {
     return null;
   }
@@ -90,3 +90,11 @@ export function pruefeEinspruchOderEntlastung(e: Ereignis, art: number): Gepruft
     return null;
   }
 }
+
+/// Wirksame Zeit: nie früher, als dieses Gerät das Ereignis gesehen hat.
+export const wirksam = (zeit: number, ids: readonly string[], eingang?: ReadonlyMap<string, number>): number => {
+  if (!eingang) return zeit;
+  let t = zeit;
+  for (const id of ids) { const e = eingang.get(id); if (e !== undefined && Number.isFinite(e) && e > t) t = e; }
+  return t;
+};
