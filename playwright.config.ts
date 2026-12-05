@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: 'http://127.0.0.1:4173/Fasan-Spiele/' },
+  use: { baseURL: 'http://127.0.0.1:4173/Fasan-Spiele/', locale: 'de-DE' },
   webServer: { command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort', url: 'http://127.0.0.1:4173/Fasan-Spiele/', reuseExistingServer: true },
   projects: [
     { name: 'handy', use: { ...devices['Pixel 7'] } },
