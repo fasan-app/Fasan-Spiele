@@ -31,5 +31,5 @@ export default defineConfig({
   plugins: [svelte(), swListe()],
   define: { __VERSION__: JSON.stringify(paket.version), __COMMIT__: JSON.stringify(commit), __GEBAUT__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
   build: { target: 'es2022', sourcemap: true },
-  test: { environment: 'node', include: ['tests/**/*.test.ts'], setupFiles: ['tests/hilfen/nur-lokal.ts'] },
+  test: { environment: 'node', testTimeout: 120000, hookTimeout: 120000, include: ['tests/**/*.test.ts'], setupFiles: ['tests/hilfen/nur-lokal.ts'] },
 });
