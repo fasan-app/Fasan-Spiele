@@ -51,14 +51,17 @@
   <Einstellungen />
 {:else}
   <!-- Ein Rahmen für alle Hauptbereiche: Kopf und Reiter bleiben stehen, nur der Inhalt wechselt (nichts flackert neu auf). -->
-  <Hauptrahmen bereich={weg === '/freunde' ? 'freunde' : weg === '/ranglisten' ? 'ranglisten' : 'spiele'}
-    titel={sammlung ? titelVon(sammlung) : weg === '/suche' ? t('nav.suchen') : weg === '/freunde' ? t('bald.freunde.titel') : weg === '/ranglisten' ? t('bald.ranglisten.titel') : t('start.titel')}>
+  <Hauptrahmen bereich={weg === '/freunde' ? 'freunde' : weg.startsWith('/ranglisten') ? 'ranglisten' : 'spiele'}
+    titel={sammlung ? titelVon(sammlung) : weg === '/suche' ? t('nav.suchen') : weg === '/freunde' ? t('bald.freunde.titel') : weg.startsWith('/ranglisten') ? t('rang.titel') : t('start.titel')}>
     {#if sammlung}
       {#key sammlung}<Sammlung name={sammlung} />{/key}
     {:else if weg === '/suche'}
       <Suche />
-    {:else if weg === '/freunde' || weg === '/ranglisten'}
-      {#key weg}<Bald bereich={weg === '/freunde' ? 'freunde' : 'ranglisten'} />{/key}
+    {:else if weg.startsWith('/ranglisten')}
+      <!-- Ranglisten laden ihren Code erst bei Gebrauch (Konto, Relays); Spiel und Regelsatz kommen aus dem Weg -->
+      {#await import('./Rangliste.svelte') then m}{#key weg}<m.default eingebettet spiel={weg.split('/')[2]} klasse={weg.split('/')[3] ?? ''} />{/key}{/await}
+    {:else if weg === '/freunde'}
+      {#key weg}<Bald bereich="freunde" />{/key}
     {:else}
       <Start />
     {/if}
