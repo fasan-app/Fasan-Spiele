@@ -192,11 +192,13 @@ describe('Online-Partie', () => {
     const start = await g[0]!.p.neuePartie({ raetsel: [{ kategorie: 'Test', text: 'Kölner Dom' }], regelsatz: { bonus: 'aus' } }, g.map((x) => x.p.ich.pub));
     expect(start.ok).toBe(true);
     await bis(einig(ps, 0), 3000, 'Start');
-    let drehungen = 0;
+    let drehungen = 0, extradreh = 0;
     for (let schritt = 0; schritt < 300 && !g[0]!.p.aktuell.ende; schritt++) {
       const st = g[0]!.p.aktuell, s = st.zustand as RadS;
       const wer = g.find((x) => x.p.ich.pub === st.amZug)!;
-      const z: RadZ = s.phase === 'rundenende' ? { t: 'weiter' } : s.phase === 'buchstabe' ? { t: 'konsonant', b: konsonantenOffen(s)[0]! }
+      // Extradreh-Jeton (Standard seit A28): kommt nur, wenn das gemeinsame Rad den Jeton traf; abwechselnd einsetzen und verzichten
+      const z: RadZ = s.phase === 'extradreh' ? { t: extradreh++ % 2 ? 'extradreh-nein' : 'extradreh-ja' }
+        : s.phase === 'rundenende' ? { t: 'weiter' } : s.phase === 'buchstabe' ? { t: 'konsonant', b: konsonantenOffen(s)[0]! }
         : konsonantenOffen(s).length ? { t: 'drehen', feld: 7 } : { t: 'loesen', text: 'Kölner Dom' };
       if (z.t === 'drehen') drehungen++;
       expect(await wer.p.zug(z)).toEqual({ ok: true });
