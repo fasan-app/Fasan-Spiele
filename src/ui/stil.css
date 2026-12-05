@@ -78,5 +78,17 @@ a { color: var(--akzent); }
 .karte { background: var(--flaeche); border-radius: var(--r3); padding: var(--a4); }
 :root[data-stil='bauhaus'] .karte { border: 2px solid var(--linie); }
 .leise { color: var(--leise); }
+/* Optik der Spiele (Einstellung): flach nimmt Tiefe weg, foto verstärkt Glanz und Schatten. Plastisch ist der Standard oben. */
+:root[data-optik='flach'] .knopf:not(.leise) { box-shadow: none; }
+:root[data-optik='flach'] .knopf:active { transform: scale(0.98); }
+:root[data-optik='foto'] .knopf:not(.leise) { background-image: linear-gradient(rgb(255 255 255 / .22), rgb(255 255 255 / 0) 55%, rgb(0 0 0 / .14)); box-shadow: 0 1px 0 rgb(255 255 255 / .45) inset, 0 -2px 4px rgb(0 0 0 / .2) inset, 0 3px 0 color-mix(in srgb, var(--akzent) 65%, black), 0 8px 16px rgb(0 0 0 / .28); }
+:root[data-optik='flach'] .karte { box-shadow: none; }
+:root[data-optik='foto'] .karte { box-shadow: 0 1px 0 rgb(255 255 255 / .35) inset, 0 6px 16px rgb(0 0 0 / .14); }
+/* Glanzebene für Spielsteine, Kugeln, Würfel: siehe ui/MaterialDefs.svelte und ui/Glanz.svelte */
+.glanz { pointer-events: none; fill: url(#m-glanz); }
+:root[data-optik='flach'] .glanz, :root[data-optik='flach'] .kontakt { display: none; }
+:root[data-optik='foto'] .glanz { fill: url(#m-glanz-foto); }
+.kontakt { pointer-events: none; fill: url(#m-kontakt); }
+
 .zahl { font-variant-numeric: tabular-nums; }
 .nur-leser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

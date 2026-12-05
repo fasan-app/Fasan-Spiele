@@ -9,6 +9,7 @@
   import Suche from './Suche.svelte';
   import Bald from './Bald.svelte';
   import Hauptrahmen from './Hauptrahmen.svelte';
+  import MaterialDefs from '../ui/MaterialDefs.svelte';
   import { REGALE, titelVon, type Sammlung as SammlungName } from './sammlungen';
   import { t } from '../texte';
   import { finde } from '../spiele/katalog';
@@ -32,6 +33,8 @@
   const spiel = $derived(spielId ? finde(spielId) : undefined);
   const sammlung = $derived.by(() => { const n = weg.startsWith('/sammlung/') ? weg.slice(10) : ''; return n === 'alle' || (REGALE as string[]).includes(n) ? (n as SammlungName) : null; });
 </script>
+
+<MaterialDefs />
 
 {#if spiel}
   {#key spiel.id}<SpielRahmen {spiel} />{/key}

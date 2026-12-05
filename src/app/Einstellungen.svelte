@@ -2,10 +2,11 @@
 <!-- Fasan Spiele – Einstellungen: Stil, Hell/Dunkel, Akzent, Ton, Vibration, Bewegung. Wirkt sofort. -->
 <script lang="ts">
   import VollbildKnopf from '../ui/VollbildKnopf.svelte';
-  import { einst, aendern, type Stil } from './einstellungen.svelte';
+  import { einst, aendern, type Stil, type Optik } from './einstellungen.svelte';
   import { melde } from '../ui/rueckmeldung';
   import { t } from '../texte';
   const STILE: Stil[] = ['ruhe', 'spieltisch', 'bauhaus'];
+  const OPTIKEN: Optik[] = ['flach', 'plastisch', 'foto'];
   const AKZENTE = [null, '#C2410C', '#0072B2', '#009E73', '#8E44AD', '#B3261E', '#E9B23C'];
   const vibrationMoeglich = typeof navigator.vibrate === 'function' || /iP(hone|ad)/.test(navigator.userAgent);
 </script>
@@ -26,6 +27,15 @@
         </button>
       {/each}
     </div>
+    <h2>{t('einst.optik')}</h2>
+    <div class="wahl" role="radiogroup" aria-label={t('einst.optik')}>
+      {#each OPTIKEN as id (id)}
+        <button role="radio" aria-checked={einst.optik === id} class="option" onclick={() => aendern({ optik: id })}>
+          <strong>{t(`einst.optik.${id}`)}</strong><span class="leise">{t(`einst.optik.${id}.text`)}</span>
+        </button>
+      {/each}
+    </div>
+    <label class="schalter"><input type="checkbox" checked={einst.retro} onchange={(e) => aendern({ retro: e.currentTarget.checked })} /> {t('einst.retro')}</label>
     <h2>{t('einst.hell')}</h2>
     <div class="reihe" role="radiogroup" aria-label={t('einst.hell')}>
       {#each [['system', t('einst.hell.system')], ['hell', t('einst.hell.hell')], ['dunkel', t('einst.hell.dunkel')]] as [id, name] (id)}

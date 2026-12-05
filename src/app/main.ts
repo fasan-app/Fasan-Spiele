@@ -12,11 +12,13 @@ import App from './App.svelte';
 import { laden } from './einstellungen.svelte';
 import { dauerhaftBitten } from '../kern/speicher';
 import { anmelden } from './version.svelte';
+import { knopfklangStarten } from '../ui/knopfklang';
 
 const ziel = document.getElementById('app')!;
 await laden();
 ziel.textContent = '';
 mount(App, { target: ziel });
 (window as unknown as { fasanBereit: number }).fasanBereit = performance.now();
+knopfklangStarten();
 void dauerhaftBitten();
 void anmelden();

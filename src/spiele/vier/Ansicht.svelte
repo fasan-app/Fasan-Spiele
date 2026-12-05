@@ -13,6 +13,7 @@
   import { Zugkette, type Kopf } from '../../kern/zugkette';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde } from '../../ui/rueckmeldung';
+  import Glanz from '../../ui/Glanz.svelte';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { zeichneVier, farben as stilFarben } from './bild';
   import { tipp, type Tipp } from './tipps';
@@ -259,9 +260,11 @@
       onpointercancel={() => { haelt = false; schweben = null; }}
       onpointerup={(e) => { if (!haelt) return; haelt = false; const c = spalteAus(e); zeiger = c; if (e.pointerType !== 'mouse') schweben = null; ziehen(c); }}>
       <!-- schwebender Stein: bleibt als Element bestehen, damit er gleitet statt zu springen -->
-      <circle class="gleiten" cx="50" cy="0" r="34" fill={farbe(zustand.amZug)}
+      <g class="gleiten"
         style:transform="translateX({(denkt ? (computerSpalte ?? 3) : (schweben ?? zeiger)) * 100}px)"
-        style:opacity={wieder === null && ((denkt && computerSpalte !== null) || (!denkt && !ende && schweben !== null)) ? 1 : 0} />
+        style:opacity={wieder === null && ((denkt && computerSpalte !== null) || (!denkt && !ende && schweben !== null)) ? 1 : 0}>
+        <circle cx="50" cy="0" r="34" fill={farbe(zustand.amZug)} /><Glanz cx={50} cy={0} r={34} schatten={false} />
+      </g>
       <g transform="translate(0 40)">
         <defs>
           <mask id="loecher">
@@ -274,7 +277,7 @@
           <g class:wackeln={wackeln === c}>
             {#each spalte as p, r (r)}
               {#if p >= 0}
-                <circle in:fall={{ reihe: r }} cx={c * 100 + 50} cy={(REIHEN - 1 - r) * 100 + 50} r="40" fill={farbe(p)} />
+                <g in:fall={{ reihe: r }}><circle cx={c * 100 + 50} cy={(REIHEN - 1 - r) * 100 + 50} r="40" fill={farbe(p)} /><Glanz cx={c * 100 + 50} cy={(REIHEN - 1 - r) * 100 + 50} r={40} schatten={false} /></g>
                 {#if linie.has(`${c},${r}`)}<circle cx={c * 100 + 50} cy={(REIHEN - 1 - r) * 100 + 50} r="22" fill="none" stroke="var(--grund)" stroke-width="8" />{/if}
               {/if}
             {/each}

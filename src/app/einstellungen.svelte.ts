@@ -4,8 +4,12 @@ import { lesen, schreiben } from '../kern/speicher';
 import { sprache, SPRACHEN } from '../texte';
 
 export type Stil = 'ruhe' | 'spieltisch' | 'bauhaus';
+/** Optik der Spielgrafik: flach (2D), plastisch (Licht, Glanz, Schatten aus Verläufen), foto (Maserung, Spiegelung, Randlicht). */
+export type Optik = 'flach' | 'plastisch' | 'foto';
 export interface Einstellungen {
   stil: Stil;
+  optik: Optik;
+  retro: boolean; // Arcade-Spiele im Retro-Look (grobe Pixel, wenige Farben, feste Zeilenstreifen)
   hell: 'system' | 'hell' | 'dunkel';
   akzent: string | null;
   ton: boolean;
@@ -13,7 +17,7 @@ export interface Einstellungen {
   weniger: boolean; // weniger Bewegung (zusätzlich zur Systemeinstellung)
   sprache: string; // 'system' oder ein Sprachcode aus src/texte
 }
-const STANDARD: Einstellungen = { stil: 'ruhe', hell: 'system', akzent: null, ton: true, vibration: true, weniger: false, sprache: 'system' };
+const STANDARD: Einstellungen = { stil: 'ruhe', optik: 'plastisch', retro: true, hell: 'system', akzent: null, ton: true, vibration: true, weniger: false, sprache: 'system' };
 
 export const einst: Einstellungen = $state({ ...STANDARD });
 
@@ -32,6 +36,8 @@ export function anwenden(): void {
   sprache.code = spracheWaehlen();
   r.lang = sprache.code === 'qps' ? 'de' : sprache.code;
   r.dataset.stil = einst.stil;
+  r.dataset.optik = einst.optik;
+  r.dataset.retro = einst.retro ? 'an' : 'aus';
   r.dataset.hell = einst.hell === 'system' ? (systemDunkel?.matches ? 'dunkel' : 'hell') : einst.hell;
   if (einst.akzent) { r.dataset.akzent = ''; r.style.setProperty('--eigener-akzent', einst.akzent); }
   else { delete r.dataset.akzent; r.style.removeProperty('--eigener-akzent'); }
