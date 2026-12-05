@@ -3,7 +3,7 @@
 // kurzes Rütteln bei Wucht, schwebende Punkte, Lichtblitz. Alles aus bei „weniger Bewegung“ (System oder Einstellung). MPL-2.0
 import { einst } from '../app/einstellungen.svelte';
 
-const still = () => einst.weniger || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+export const still = () => einst.weniger || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 let leinwand: HTMLCanvasElement | null = null;
 type Teil = { x: number; y: number; vx: number; vy: number; w: number; d: number; f: string; t: number; form: number };
