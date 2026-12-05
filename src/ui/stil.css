@@ -91,6 +91,15 @@ a { color: var(--akzent); }
 :root[data-optik='flach'] .glanz, :root[data-optik='flach'] .kontakt { display: none; }
 :root[data-optik='foto'] .glanz { fill: url(#m-glanz-foto); }
 .kontakt { pointer-events: none; fill: url(#m-kontakt); }
+/* Foto-3D: Kantenlicht und tieferer Kontaktschatten, nur Verläufe; sonst ausgeblendet */
+.kante { display: none; pointer-events: none; stroke: url(#m-kante); }
+:root[data-optik='foto'] .kante { display: inline; }
+:root[data-optik='foto'] .kontakt { fill: url(#m-kontakt-foto); }
+/* Würfel (SVG): Fläche mit Verlauf, Augen vertieft in Foto-3D; Flach ohne alles */
+.wglanz { pointer-events: none; fill: url(#m-wuerfel); }
+:root[data-optik='flach'] .wglanz { display: none; }
+:root[data-optik='foto'] .wglanz { fill: url(#m-wuerfel-foto); }
+:root[data-optik='foto'] .auge { fill: url(#m-auge); }
 
 .zahl { font-variant-numeric: tabular-nums; }
 .nur-leser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

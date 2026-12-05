@@ -128,7 +128,7 @@
 </script>
 
 {#snippet figur(p: number, x: number, y: number, r: number)}
-  <circle cx={x} cy={y + r * 0.12} r={r * 1.04} fill="#000" fill-opacity="0.22" />
+  <Glanz cx={x} cy={y} {r} licht={false} />
   <circle cx={x} cy={y} {r} style:fill="var(--sp{p})" />
   <Glanz cx={x} cy={y} {r} schatten={false} />
   {#if MARKEN[p] === 'ring'}<circle cx={x} cy={y} r={r * 0.5} fill="none" stroke="var(--grund)" stroke-opacity="0.9" stroke-width={r * 0.16} />
@@ -217,7 +217,8 @@
         <button class="knopf wurf" disabled={!(kann && z!.phase === 'wurf')} onclick={() => partie.wuerfeln()} aria-label={z!.augen ? `${t('sperr.wuerfeln')}. ${t('sperr.augen', z!.augen)}` : t('sperr.wuerfeln')}>
           <svg bind:this={wuerfelEl} viewBox="0 0 48 48" class="wuerfel" aria-hidden="true">
             <rect x="3" y="3" width="42" height="42" rx="10" fill="#fff" stroke="#1B1B1A" stroke-opacity="0.8" stroke-width="3" />
-            {#each PUNKTE[z!.augen] ?? [] as [dx, dy], i (i)}<circle cx={24 + dx * 11} cy={24 + dy * 11} r="4.2" fill="#1B1B1A" />{/each}
+            <rect class="wglanz" x="4.5" y="4.5" width="39" height="39" rx="8.5" />
+            {#each PUNKTE[z!.augen] ?? [] as [dx, dy], i (i)}<circle class="auge" cx={24 + dx * 11} cy={24 + dy * 11} r="4.2" fill="#1B1B1A" />{/each}
           </svg>
           <span>{t('sperr.wuerfeln')}</span>
         </button>
