@@ -22,7 +22,7 @@ Freie Spielesammlung der Fasan-Familie im Browser (TypeScript, Svelte 5, Vite; M
   3. **Flüssiges Scrollen:** keine Scroll-Listener mit Layout-Lesen, keine `mask-image`/`backdrop-filter` auf Scrollbereichen; Effekte am Scrollstand nur per `animation-timeline: scroll()` (Compositor).
   4. **Dichte und Spaltmaße:** 8 px innen, 16 px zwischen Gruppen, Texte 14–17 px, Bilder so klein wie lesbar; Bildschirm effizient nutzen. Vorher/Nachher-Foto auf Handygröße selbst ansehen.
   5. **Vollbild:** Knopf auf jeder Seite (`ui/VollbildKnopf.svelte`).
-- **Vor jedem Push `npm run e2e` (Lehre 04.12.):** Die CI veröffentlicht nur bei grüner Bedien-Prüfung. Drei Pushes am 04.12. liefen nicht live (Sprachzustand als Svelte-Rune brach den Import in Playwright; Knöpfe unter 40 px). Danach Live-Stand prüfen: `curl -s https://fasan-app.github.io/Fasan-Spiele/ | grep -o 'index-[^.]*\.js'`, im Skript steht `0.4.0 · <commit>`.
+- **Vor jedem Push `npm run e2e` (Lehre 04.12.):** Die CI veröffentlicht nur bei grüner Bedien-Prüfung. Drei Pushes am 04.12. liefen nicht live (Sprachzustand als Svelte-Rune brach den Import in Playwright; Knöpfe unter 40 px). Danach Live-Stand prüfen: `curl -s https://fasan-app.github.io/Fasan-Spiele/ | grep -o 'index-[^.]*\.js'`, im Skript steht `<Version> · <commit> (Version steht in package.json, bei jedem Push hochzählen)`.
 - Commits als `Fasan <fasan-app@users.noreply.github.com>`.
 - Nur erfundene Daten in Tests und auf Bildschirmfotos.
 - Jede Änderung im Browser ansehen (Bildschirmfotos selbst prüfen). Leistung auf Android und iOS messen; ohne iPhone gilt iOS als ungeprüft (Beschluss 03.12.).
