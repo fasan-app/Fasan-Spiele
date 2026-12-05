@@ -27,6 +27,10 @@ export interface PartieGriff<S, Z> {
   bereit(b: boolean): Promise<boolean>;
   /// neue Partie mit den Optionen des Raums (raumErstellen); Spieler: alle Bereiten oder angegeben
   neuePartie(spieler?: string[]): Promise<{ ok: true; partie: string } | { ok: false; grund: StartGrund }>;
+  /// Relays sofort neu verbinden (App kam in den Vordergrund, Netz ist wieder da)
+  wecken(): void;
+  verbindung(): { offen: number; gesamt: number };
+  verbindungBeobachten(f: () => void): () => void;
   schliessen(): Promise<void>;
 }
 
@@ -36,10 +40,15 @@ export interface DienstOptionen {
   ablage?: Ablage;
   /// Relays für neue Räume und das Konto-Ereignis (Standard wie Split)
   relays?: readonly string[];
+  /// Anfang der Einladungslinks (Standard: EINLADUNG_BASIS). Die Oberfläche gibt die Adresse der laufenden Seite an.
+  basis?: string;
   relayOptionen?: RelayOptionen;
   /// Anwesenheitstakt der Partien (ms)
   takt?: number;
   app?: number;
+  /// true: Raum erstellen/beitreten wartet nicht auf das Konto-Ereignis (Oberfläche: ohne Netz soll nichts hängen). Ein
+  /// fehlgeschlagenes Veröffentlichen bleibt dann unbemerkt (offen: erneut versuchen).
+  imHintergrund?: boolean;
   /// wie lange kontoAbgleichen höchstens auf die Relays wartet (ms)
   abgleichFrist?: number;
 }
@@ -52,7 +61,7 @@ export class NetzDienst {
   private readonly kontoTresor: Tresor;
   private readonly liste: Raumliste;
   private readonly ablage: Ablage;
-  private readonly relays: readonly string[];
+  private relays: readonly string[];
   private konto: (Konto & { geraet: string }) | null | undefined;
   private offen = new Map<string, OnlinePartie<unknown, unknown>>();
 
@@ -106,6 +115,9 @@ export class NetzDienst {
     return { ok: true, raeume: await this.kontoAbgleichen() };
   }
 
+  /// Relays für neue Räume (bestehende Räume behalten ihre eigene Liste, sie steht im Einladungslink).
+  relaysSetzen(relays: readonly string[]): void { this.relays = [...relays]; }
+
   async profilSetzen(name: string, farbe: number): Promise<void> {
     const k = await this.pflicht();
     const neu = mitFarbe(mitName(k, name), farbe);
@@ -113,6 +125,11 @@ export class NetzDienst {
     this.konto = { ...neu, geraet: k.geraet };
     for (const p of this.offen.values()) await p.profilGeaendert(neu.name, neu.farbe);
     await this.kontoVeroeffentlichen(true);
+  }
+
+  private async veroeffentlichen(): Promise<void> {
+    if (this.o.imHintergrund) { void this.kontoVeroeffentlichen().catch(() => undefined); return; }
+    await this.kontoVeroeffentlichen();
   }
 
   /// Eigenes Konto-Ereignis (verschlüsselt an sich selbst) an die Relays.
@@ -163,15 +180,15 @@ export class NetzDienst {
     await this.pflicht();
     const raum = neuerRaum(spielId, this.relays);
     const e = await this.liste.hinzufuegen(raum, optionen);
-    await this.kontoVeroeffentlichen();
-    return { link: einladungsLink(raum), tag: e.tag };
+    await this.veroeffentlichen();
+    return { link: einladungsLink(raum, this.o.basis), tag: e.tag };
   }
 
   async beitreten(link: string): Promise<{ ok: true; tag: string; spiel: string } | { ok: false; grund: EinladungsProblem }> {
     await this.pflicht();
     const r = await this.liste.beitreten(link);
     if (!('eintrag' in r)) return { ok: false, grund: r.problem };
-    await this.kontoVeroeffentlichen();
+    await this.veroeffentlichen();
     return { ok: true, tag: r.eintrag.tag, spiel: r.eintrag.spiel };
   }
 
@@ -183,7 +200,7 @@ export class NetzDienst {
   async link(tag: string): Promise<string> {
     const e = await this.liste.finden(tag);
     if (!e) throw new NetzAusnahme('unbekannter-raum');
-    return einladungsLink(Raumliste.raum(e));
+    return einladungsLink(Raumliste.raum(e), this.o.basis);
   }
 
   /// Raum verlassen: verschwindet auf allen Geräten des Kontos. Die anderen spielen weiter; der Schlüssel bleibt ihnen.
@@ -222,6 +239,9 @@ export class NetzDienst {
       anwesende: () => q.aktuell.mitglieder.filter((m) => m.anwesend),
       bereit: (b) => q.bereitSetzen(b),
       neuePartie: (spieler) => q.neuePartie(e.optionen, spieler),
+      wecken: () => q.wecken(),
+      verbindung: () => q.verbindung(),
+      verbindungBeobachten: (f) => q.verbindungBeobachten(f),
       schliessen: async () => { await q.schliessen(); this.offen.delete(tag); },
     };
   }

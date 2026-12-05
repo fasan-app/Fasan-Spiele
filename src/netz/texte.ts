@@ -5,6 +5,7 @@ import type { KontoFehler } from '../konto/konto';
 import type { StartGrund, ZugGrund } from './partie';
 import type { EinladungsProblem } from './raum';
 import type { NetzAusnahme } from './dienst';
+import type { Sperre } from './sicht';
 
 export function netzText(code: ZugGrund | StartGrund | EinladungsProblem | KontoFehler | NetzAusnahme['code'] | 'vorhanden'): string {
   switch (code) {
@@ -26,5 +27,16 @@ export function netzText(code: ZugGrund | StartGrund | EinladungsProblem | Konto
     case 'kein-konto': return t('netz.konto.fehlt');
     case 'unbekannter-raum': return t('netz.raum.unbekannt');
     case 'falsches-spiel': return t('netz.raum.falschesSpiel');
+  }
+}
+
+/// Text zu dem, was eine Online-Ansicht als Grund meldet (Sperre der Sicht oder Grund der Zugkette).
+export function sperreText(g: Exclude<Sperre, null> | ZugGrund): string {
+  switch (g) {
+    case 'laedt': return t('netz.grund.nichtAbgeglichen');
+    case 'zuschauer': return t('online.zuschauer');
+    case 'vorbei': return t('netz.grund.beendet');
+    case 'offline': return t('online.sperreOffline');
+    default: return netzText(g);
   }
 }

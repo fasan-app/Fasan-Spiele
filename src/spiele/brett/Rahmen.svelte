@@ -11,6 +11,14 @@
   import { Strom } from '../../kern/zufall';
   import type { Partie } from './partie.svelte';
   import type { Ende } from '../../kern/regeln';
+  import { onMount } from 'svelte';
+  import Lobby from '../../app/netz/Lobby.svelte';
+  import OnlineWahl from '../../app/netz/OnlineWahl.svelte';
+  import Verbindung from '../../app/netz/Verbindung.svelte';
+  import { onlineRaum } from '../../app/netz/kontext';
+  import { raumInfo, raumOeffnen, raumVerlassen } from '../../app/netz/netz.svelte';
+  import { sperreText } from '../../netz/texte';
+  import type { Lage } from '../../netz/sicht';
 
   let { partie, brett, hinweis = '', grund }: {
     partie: Partie<S, Z>; brett: Snippet;
@@ -21,35 +29,82 @@
   } = $props();
 
   const stufeName = (s: number) => t(`ki.stufe${s}` as Schluessel);
-  let gegen = $state<'computer' | 'zuzweit'>('computer');
+  let gegen = $state<'computer' | 'zuzweit' | 'online'>('computer');
+  let onlineKnopf = $state(''), onlineArbeitet = $state(false);
+  let onlineWahl: OnlineWahl | undefined = $state();
   let beginn = $state<'ich' | 'computer' | 'zufall'>('ich');
   let gewaehlt = $state(2);
   $effect(() => { if (partie.geladen) gewaehlt = partie.stufe; });
   const strom = Strom.frisch();
 
   function los() {
+    if (gegen === 'online') { void onlineWahl?.weiter(); return; }
     partie.neu(gegen === 'zuzweit' ? { art: 'zuzweit' } : { art: 'computer', stufe: gewaehlt, du: beginn === 'ich' ? 0 : beginn === 'computer' ? 1 : strom.zahl(2) });
+  }
+
+  // ---- Online: Raum aus dem Weg (#/online/<Raum>) ----
+  const raumTag = onlineRaum();
+  let raumFehlt = $state(false), link = $state(''), lobbyZeigen = $state(false), sicherVerlassen = $state(false);
+  let sicherVerlassenUhr: ReturnType<typeof setTimeout> | undefined;
+  const lage = $derived(partie.online as Lage<unknown, unknown> | null);
+  onMount(() => {
+    if (!raumTag) return;
+    void (async () => {
+      if (!(await raumInfo(raumTag))) { raumFehlt = true; return; }
+      const o = await raumOeffnen(raumTag, partie.regeln, { min: 2, max: 2 });
+      link = o.link;
+      partie.onlineAn(o.sicht);
+    })();
+    // App kommt in den Vordergrund oder Netz ist wieder da: sofort neu verbinden (eingefrorene Verbindungen sehen offen aus)
+    const wecken = () => { if (document.visibilityState !== 'hidden') partie.onlineWecken(); };
+    document.addEventListener('visibilitychange', wecken);
+    addEventListener('online', wecken);
+    return () => { document.removeEventListener('visibilitychange', wecken); removeEventListener('online', wecken); clearTimeout(sicherVerlassenUhr); };
+  });
+  $effect(() => { if (lage?.phase === 'laeuft') lobbyZeigen = false; });
+  function onlineVerlassen() {
+    if (!sicherVerlassen) { sicherVerlassen = true; clearTimeout(sicherVerlassenUhr); sicherVerlassenUhr = setTimeout(() => (sicherVerlassen = false), 3000); return; }
+    clearTimeout(sicherVerlassenUhr); sicherVerlassen = false;
+    partie.zerstoeren();
+    void raumVerlassen(raumTag!).then(() => { location.hash = `#/spiel/${partie.id}`; });
   }
 
   const ende = $derived.by(() => { void partie.laenge; return partie.ende; });
   /** Spielernummer → Wort */
-  const name = (p: number) => {
-    const k = partie.kette?.kopf.spieler[p];
-    return k === 'du' ? t('brett.du') : k === 'computer' ? t('vorschalt.computer') : t('brett.spieler', p + 1);
-  };
+  const name = (p: number) => partie.platzName(p, t('brett.du'), t('vorschalt.computer'), (n) => t('brett.spieler', n));
   const zeile1 = $derived.by(() => {
     void partie.laenge;
-    if (!partie.kette || !partie.zustand) return '';
+    if (!partie.zustand || (!partie.kette && !partie.online)) return '';
+    if (partie.online) {
+      if (ende) {
+        if (!ende.sieger.length) return t('brett.remis');
+        return ende.sieger[0] === lage?.meinPlatz ? t('brett.duGewinnst') : t('online.gewonnen', name(ende.sieger[0]!));
+      }
+      return partie.wer === 'du' ? t('brett.duDran') : t('brett.spielerDran', name(lage?.amZugPlatz ?? 0));
+    }
     if (ende) {
       if (!ende.sieger.length) return t('brett.remis');
-      const w = partie.kette.kopf.spieler[ende.sieger[0]!];
+      const w = partie.kette!.kopf.spieler[ende.sieger[0]!];
       return w === 'du' ? t('brett.duGewinnst') : w === 'computer' ? t('brett.computerGewinnt') : t('brett.spielerGewinnt', ende.sieger[0]! + 1);
     }
     if (partie.denkt) return t('brett.ueberlegt');
-    return partie.wer === 'du' ? t('brett.duDran') : t('brett.spielerDran', name(partie.kette.kopf.spieler.indexOf(partie.wer!)));
+    return partie.wer === 'du' ? t('brett.duDran') : t('brett.spielerDran', name(partie.kette!.kopf.spieler.indexOf(partie.wer!)));
   });
-  const amZug = $derived.by(() => { void partie.laenge; const w = partie.wer; return w && partie.kette ? partie.kette.kopf.spieler.indexOf(w) : -1; });
-  const zeile2 = $derived(ende ? grund(ende) : partie.denkt ? ' ' : hinweis || ' ');
+  const amZug = $derived.by(() => {
+    void partie.laenge;
+    if (partie.online) return partie.online.amZugPlatz ?? -1;
+    const w = partie.wer; return w && partie.kette ? partie.kette.kopf.spieler.indexOf(w) : -1;
+  });
+  const zeile2 = $derived.by(() => {
+    if (ende) return grund(ende);
+    if (partie.online) {
+      if (partie.zugFehler) return t('online.zugFehler', sperreText(partie.zugFehler as never));
+      if (partie.menschDran) return hinweis || ' ';
+      const sp = partie.online.sperre;
+      return sp && sp !== 'nicht-am-zug' ? sperreText(sp) : ' ';
+    }
+    return partie.denkt ? ' ' : hinweis || ' ';
+  });
 
   // Aufgeben braucht einen zweiten Tipp (kein versehentlicher Verlust); der Knopf behält Platz und Breite.
   let sicher = $state(false), sicherUhr: ReturnType<typeof setTimeout> | undefined;
@@ -60,13 +115,49 @@
   $effect(() => () => clearTimeout(sicherUhr));
 </script>
 
-{#if !partie.modus || !partie.kette || !partie.zustand}
+{#if raumTag}
+  {#if raumFehlt}
+    <div class="karte mitte"><p>{t('online.fehlt')}</p><a class="knopf" href={`#/spiel/${partie.id}`}>{t('online.zuRaeumen')}</a></div>
+  {:else if !lage}
+    <p class="leise mitte">{t('online.laedt')}</p>
+  {:else if lage.phase === 'laedt' || lage.phase === 'lobby' || lobbyZeigen}
+    <Lobby {lage} {link} nochmal={lage.phase === 'vorbei'} zumSpiel={lage.phase === 'laeuft' || lage.phase === 'vorbei' ? () => (lobbyZeigen = false) : undefined}
+      bereit={(b) => void partie.onlineBereit(b)} starten={() => void partie.onlineStarten()} verlassen={onlineVerlassen} erneut={() => partie.onlineWecken()} />
+  {:else}
+    <div class="spiel">
+      <Verbindung netz={lage.netz} abgeglichen={lage.stand.abgeglichen} erneut={() => partie.onlineWecken()} />
+      <div class="status" aria-live="polite">
+        <p class="z1">
+          <svg class="punkt" viewBox="0 0 20 20" aria-hidden="true" style:opacity={amZug >= 0 ? 1 : 0}>
+            <circle cx="10" cy="10" r="9" fill={amZug === 1 ? 'var(--stein2)' : 'var(--stein1)'} />
+            {#if amZug === 1}<circle cx="10" cy="10" r="5" fill="none" stroke="var(--grund)" stroke-width="1.6" />{/if}
+          </svg>
+          <span>{zeile1}</span>
+        </p>
+        <p class="z2 leise">{zeile2}</p>
+      </div>
+      <div class="flaeche">{@render brett()}</div>
+      <div class="leiste">
+        <button class="knopf leise" onclick={() => (lobbyZeigen = true)}>{t('lobby.titel')}</button>
+        {#if ende}
+          <button class="knopf" disabled={!lage.kannStarten} onclick={() => void partie.onlineStarten()}>{t('lobby.nochmal')}</button>
+        {:else}
+          <button class="knopf leise" onclick={onlineVerlassen}>{sicherVerlassen ? t('lobby.verlassenSicher') : t('lobby.verlassen')}</button>
+        {/if}
+        <span class="stufe leise">{t('vorschalt.online')}</span>
+      </div>
+    </div>
+  {/if}
+{:else if !partie.modus || !partie.kette || !partie.zustand}
   {#if partie.geladen}
-    <Vorschalt spielen={los}>
+    <Vorschalt spielen={los} spielenText={gegen === 'online' ? onlineKnopf || undefined : undefined}>
       {#snippet optionen()}
-        <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zuzweit' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as unknown as 'computer', text: t('vorschalt.online'), aus: t('allg.kommtSpaeter') }]} bind:wert={gegen} merke={`wahl/${partie.id}-gegen`} />
+        <Wahl titel={t('vorschalt.mitspielen')} werte={[{ wert: 'computer' as const, text: t('vorschalt.computer') }, { wert: 'zuzweit' as const, text: t('vorschalt.einGeraet') }, { wert: 'online' as const, text: t('vorschalt.online') }]} bind:wert={gegen} merke={`wahl/${partie.id}-gegen`} />
+        {#if gegen === 'online'}
+          <OnlineWahl bind:this={onlineWahl} spielId={partie.id} bind:knopfText={onlineKnopf} bind:arbeitet={onlineArbeitet} />
+        {/if}
         <!-- Stärke und „Wer beginnt“ gelten nur gegen den Computer; beim Umschalten bleibt ihr Platz (nichts springt). -->
-        <div class="optionen" class:aus={gegen !== 'computer'} inert={gegen !== 'computer'}>
+        <div class="optionen" class:aus={gegen !== 'computer'} class:weg={gegen === 'online'} inert={gegen !== 'computer'}>
           <Wahl titel={t('vorschalt.staerke')} werte={[1, 2, 3, 4, 5].map((k) => ({ wert: k, text: stufeName(k) }))} bind:wert={gewaehlt} />
           <Wahl titel={t('brett.werBeginnt')} werte={([['ich', 'brett.beginnIch'], ['computer', 'brett.beginnComputer'], ['zufall', 'brett.beginnZufall']] as const).map(([b, k]) => ({ wert: b, text: t(k) }))} bind:wert={beginn} merke={`wahl/${partie.id}-beginn`} />
           <p class="leise klein">{t('brett.computerSiehtNur')}</p>
@@ -108,6 +199,8 @@
 <style>
   .optionen { display: grid; gap: var(--a4); transition: opacity var(--dauer); }
   .optionen.aus { opacity: .35; }
+  .optionen.weg { display: none; }
+  .mitte { text-align: center; margin-top: var(--a6); display: grid; gap: var(--a3); justify-items: center; }
   .klein { font-size: 14px; margin: var(--a2) 0 0; }
   .spiel { display: flex; flex-direction: column; align-items: stretch; gap: var(--a2); flex: 1; min-height: 0; }
   /* Zwei Zeilen fester Höhe: wechselnde Texte verschieben nie das Brett. */

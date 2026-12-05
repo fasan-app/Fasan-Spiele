@@ -133,7 +133,12 @@ export interface RelayOptionen {
 type Sock = InstanceType<SocketArt>;
 
 export class Relay {
-  zustand: RelayZustand = 'zu';
+  private z: RelayZustand = 'zu';
+  private hoerer = new Set<() => void>();
+  get zustand(): RelayZustand { return this.z; }
+  /// Jeder Wechsel (zu, verbinde, offen) wird gemeldet; die Oberfläche zeigt daraus den Verbindungsstatus.
+  set zustand(neu: RelayZustand) { if (neu === this.z) return; this.z = neu; for (const h of [...this.hoerer]) h(); }
+  zustandBeobachten(f: () => void): () => void { this.hoerer.add(f); return () => this.hoerer.delete(f); }
   /// Verbindungen seit dem Start (Diagnose und Tests)
   verbindungen = 0;
   private ws: Sock | null = null;
@@ -316,4 +321,14 @@ export class RelayPool {
 
   wecken(): void { this.relays.forEach((r) => r.wecken()); }
   schliessen(): void { this.relays.forEach((r) => r.schliessen()); }
+
+  /// Wie viele Relays gerade offen sind (für den Verbindungsstatus).
+  zaehlen(): { offen: number; gesamt: number } {
+    return { offen: this.relays.filter((r) => r.zustand === 'offen').length, gesamt: this.relays.length };
+  }
+  /// Meldet jeden Wechsel eines Relays; liefert die Abmeldung.
+  zustandBeobachten(f: () => void): () => void {
+    const ab = this.relays.map((r) => r.zustandBeobachten(f));
+    return () => ab.forEach((a) => a());
+  }
 }

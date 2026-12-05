@@ -173,3 +173,10 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - **Wartet auf Freigabe:** Entwürfe Startseite S1/S2/S3 und Vorschaltseite V1/V2 (https://claude.ai/artifact/PGPkqDHyCPg8T1fzeLZvj2); ältere Entwürfe Freunde/Einstellungen.
 - **Offen (Reihenfolge):** 1. Freigegebene Entwürfe bauen (Kopfleiste, Reiter unten, Vorschaltseite, ruhige Anleitung, Ausblend-Maske). 2. Sprungprüfung für alle Spiele (A4). 3. Mehr Quizfragen mit gelesenen Quellen, Lexikon-Quellen ersetzen, Koalitionstracker-Original. 4. Englisch übersetzen; Inhalte je Sprache. 5. Schriften latin-ext. 6. Rest aus den Abschnitten oben.
 - Fehler von mir: Spielrahmen-Knöpfe zu reinen Symbolen gemacht (verstößt gegen Split 1.6); wird mit der Vorschaltseite zurückgenommen.
+
+## 05.12. Netz-Oberfläche (Branch agent-netzui, nicht gepusht)
+
+- Neu: `src/app/netz/` (Profil, ProfilForm, Woerter, Lobby, Verbindung, OnlineWahl, Beitreten, OnlineSeite, netz.svelte.ts), `netz/sicht.ts` (Raum-Sicht ohne Svelte), `netz/relays.ts`, Online-Zweig in `spiele/brett/partie.svelte.ts` und `Rahmen.svelte` (Mühle und Dame teilen ihn). Wege `#/profil`, `#/raum/<Code>`, `#/online/<Raum>`; Profil im Kontomenü. Code der Online-Wege lädt erst bei Gebrauch (Start-Bundle kleiner, nicht größer).
+- Kleine Kernänderungen: Relay meldet Zustandswechsel, Partie meldet Verbindung und `letzterZug`, Dienst: `basis`, `imHintergrund`, `relaysSetzen`; Anwesenheit: neue Person bekommt einen Gruß zurück (vorher „nicht da“ bis 15 s).
+- Geprüft: `npm run check` 0 Fehler, alle Vitest-Tests, Browser (`proben/netz.py`) in Chromium und Firefox hell/dunkel: Profil, 12 Wörter, Einladung, Lobby, 6 Züge abwechselnd, Relay stoppen (Status, Zugsperre) und wieder starten, Neuladen mitten in der Partie. Verbindungen nur zu 127.0.0.1 (im Skript geprüft).
+- Nicht geprüft: `npm run e2e` (laut Auftrag nicht ausgeführt), echte Handys, iOS, echte Relays, Sprung- und Scrollproben (`sprung.py`, `vsprung.py`) für die neuen Seiten, Pseudosprache für die neuen Texte, Leistung.

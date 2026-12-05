@@ -20,7 +20,7 @@
   $effect(() => {
     // Innerhalb der Hauptbereiche (Kopf und Reiter bleiben) wechselt der Inhalt sofort: jede Überblendung zeigte hier kurz
     // den neuen Titel über altem Inhalt (falsches Zwischenbild). Zu und von Spielen blendet die ganze Seite nacheinander aus und ein.
-    const haupt = (w: string) => !w.startsWith('/spiel/') && w !== '/statistik' && w !== '/einstellungen';
+    const haupt = (w: string) => !w.startsWith('/spiel/') && !w.startsWith('/online/') && !w.startsWith('/raum/') && w !== '/statistik' && w !== '/einstellungen' && w !== '/profil';
     const neu = () => {
       const ziel = location.hash.slice(1) || '/';
       const setzen = () => { flushSync(() => { weg = ziel; }); window.scrollTo(0, 0); };
@@ -38,6 +38,13 @@
 
 {#if spiel}
   {#key spiel.id}<SpielRahmen {spiel} />{/key}
+{:else if weg.startsWith('/online/')}
+  <!-- Online-Wege laden ihren Code erst bei Gebrauch (Konto, Schlüssel, Relays): der Start der Sammlung bleibt klein -->
+  {#await import('./netz/OnlineSeite.svelte') then m}{#key weg}<m.default tag={weg.slice(8)} />{/key}{/await}
+{:else if weg.startsWith('/raum/')}
+  {#await import('./netz/Beitreten.svelte') then m}{#key weg}<m.default code={weg.slice(6)} />{/key}{/await}
+{:else if weg === '/profil'}
+  {#await import('./netz/Profil.svelte') then m}<m.default />{/await}
 {:else if weg === '/statistik'}
   <Statistik />
 {:else if weg === '/einstellungen'}
