@@ -70,6 +70,7 @@ export const SPIELE: SpielEintrag[] = [
   spiel({ id: 'zufallsrad', spieler: '1–8', kategorie: 'ruhe', farben: ['#E5484D', '#3B82F6'], form: 'kreis', laden: () => import('./zufallsrad/Ansicht.svelte') }),
   spiel({ id: 'buehne', vorschalt: 'eigen', spieler: '1', kategorie: 'musik', farben: ['#3B82F6', '#E9B23C'], form: 'balken', laden: () => import('./buehne/Ansicht.svelte') }),
   spiel({ id: 'vier', vorschalt: 'eigen', spieler: '2', kategorie: 'brett', farben: ['#C2410C', '#1D4E89'], form: 'kreis', laden: () => import('./vier/Ansicht.svelte') }),
+  spiel({ id: 'muehle', vorschalt: 'eigen', spieler: '2', kategorie: 'brett', farben: ['#8A5A2B', '#E9B23C'], form: 'kreis', laden: () => import('./muehle/Ansicht.svelte') }),
 ];
 
 
