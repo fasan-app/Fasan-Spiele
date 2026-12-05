@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Fasan Spiele – Flattern und Wüstenlauf: zwei Ein-Knopf-Spiele. Flattern: Tippen gibt Auftrieb, durch die Lücken fliegen.
 // Wüstenlauf: Tippen springt (länger halten = höher), über Hindernisse laufen, das Tempo steigt. Eigene Figuren. MPL-2.0
+import { t } from '../../texte';
 import { zufall, type Arcade, type Eingabe, type Klangart } from './motor';
 
 export class Flattern implements Arcade {
@@ -50,7 +51,7 @@ export class Flattern implements Arcade {
     c.fillStyle = '#111'; c.beginPath(); c.arc(7.5, -4, 2, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#E5484D'; c.beginPath(); c.moveTo(12, 0); c.lineTo(21, 3); c.lineTo(12, 6); c.fill();
     c.restore();
-    if (!this.laeuft) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.font = '700 16px system-ui'; c.textAlign = 'center'; c.fillText('Tippen zum Flattern', 180, 380); }
+    if (!this.laeuft) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.font = '700 16px system-ui'; c.textAlign = 'center'; c.fillText(t('arcade.flattern.tippen'), 180, 380); }
     c.fillStyle = '#fff'; c.font = '800 44px system-ui'; c.textAlign = 'center'; c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 4;
     c.strokeText(String(this.punkte), 180, 130); c.fillText(String(this.punkte), 180, 130);
   }

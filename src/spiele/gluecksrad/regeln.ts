@@ -361,7 +361,7 @@ export const regeln: Regeln<S, Z> = {
   ende(s): Ende {
     if (s.phase !== 'ende') return null;
     const max = Math.max(...s.spieler.map((p) => p.gesamt));
-    return { sieger: s.spieler.flatMap((p, i) => (p.gesamt === max ? [i] : [])), grund: 'Alle Rätsel gelöst' };
+    return { sieger: s.spieler.flatMap((p, i) => (p.gesamt === max ? [i] : [])), grund: 'alle-raetsel' };
   },
   zuege(s) {
     switch (s.phase) {

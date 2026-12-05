@@ -2,6 +2,7 @@
 // Fasan Spiele – Mauerbrecher: Schläger unten, Ball prallt ab, Steine oben abräumen. Wo der Ball den Schläger trifft, bestimmt den
 // Winkel (Mitte steil, Rand flach). Kapseln aus Steinen: breiter Schläger, drei Bälle, langsamer Ball. Eigene Umsetzung der
 // bekannten Spielidee, ohne fremde Namen oder Grafiken. MPL-2.0
+import { t } from '../../texte';
 import { klemme, kreisRechteck, zufall, type Arcade, type Eingabe, type Klangart } from './motor';
 
 interface Ball { x: number; y: number; vx: number; vy: number; klebt: boolean }
@@ -140,7 +141,7 @@ export class Mauerbrecher implements Arcade {
       c.fillStyle = '#FFD166'; c.beginPath(); c.arc(b.x, b.y, 6, 0, Math.PI * 2); c.fill();
     }
     if (this.baelle.some((b) => b.klebt) && Math.sin(zeit * 6) > -0.3) {
-      c.fillStyle = 'rgba(255,255,255,0.8)'; c.font = '600 15px system-ui'; c.textAlign = 'center'; c.fillText('Tippen zum Abschießen', this.W / 2, 520);
+      c.fillStyle = 'rgba(255,255,255,0.8)'; c.font = '600 15px system-ui'; c.textAlign = 'center'; c.fillText(t('arcade.mauer.tippen'), this.W / 2, 520);
     }
   }
 }

@@ -33,7 +33,7 @@ export interface Frage {
 // Kurzschreibweisen für die Datendateien
 export const GEPRUEFT = '2026-12-04';
 export const S = (titel: string, art: QuellenArt, url?: string) => ({ titel, art, url });
-export const R = (rechnung: string, titel = 'Eigene Rechnung') => ({ titel, art: 'rechnung' as const, rechnung });
+export const R = (rechnung: string, titel = '') => ({ titel, art: 'rechnung' as const, rechnung });
 export const WP = (t: string) => ({ titel: `Wikipedia: ${t.replace(/_/g, ' ')}`, url: `https://de.wikipedia.org/wiki/${t}`, art: 'lexikon' as const });
 /** Frage bauen. „fest“: Antworten in der angegebenen Reihenfolge lassen. */
 export function Q(id: string, kategorie: QuizKategorie, frage: string, antworten: [string, string, string, string], richtig: 0 | 1 | 2 | 3, erklaerung: string, quelle: Frage['quelle'], fest = false, geprueft = GEPRUEFT): Frage {

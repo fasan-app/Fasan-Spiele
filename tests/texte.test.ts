@@ -68,4 +68,57 @@ describe('Texte', () => {
     lauf('src');
     expect(funde).toEqual([]);
   });
+  it('kein deutscher Text in Stringliteralen von TS- und Svelte-Dateien (Skript, nicht nur Markup)', () => {
+    // Inhalte, die absichtlich deutsch bleiben (Auftrag #27): Quizfragen, Glücksrad-Rätsel und -Zusatzfragen, Liedtexte als Rückfall.
+    const INHALT = [/\/quiz\/daten\//, /\/gluecksrad\/raetsel\.ts$/, /\/gluecksrad\/zusatz\.ts$/, /\/buehne\/lieder\.ts$/];
+    // Begründete Ausnahmen je Muster (Treffer ist das Literal ohne ${…}):
+    const AUSNAHMEN: [RegExp, string][] = [
+      [/^(Enter|Escape|Backspace|Tab|Space|Delete|Arrow\w+|Shift|Control|Alt|Meta|Home|End|Page\w+)$/, 'Tastennamen des Browsers (KeyboardEvent.key)'],
+      [/^[A-ZÄÖÜ]+$/, 'Alphabete und Kürzel (Buchstabenmengen der deutschen Spielinhalte, Hex, Einheiten)'],
+      [/^[a-zäöüß#]+$/, 'Tastenbelegung der Bühne (eine Tastenreihe) und ähnliche Zeichenfolgen ohne Leerzeichen'],
+      [/^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+/, 'Textschlüssel (gr.du, quiz.keine …) und Schlüsselteile'],
+      [/^[a-z0-9]+(-[a-z0-9]+)+$/, 'Protokoll- und Fehlercodes (nicht-am-zug, kein-konto …), kein Anzeigetext'],
+      [/^Wikipedia:/, 'Eigenname der Quelle'],
+    ];
+    const fehlerStelle = /(new\s+\w*Error|throw|assert\w*|console\.\w+|ungueltig\()\s*\(?[^;\n]*$/; // Entwicklermeldungen: nie angezeigt (siehe unten)
+    const funde: string[] = [];
+    const lauf = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (!p.endsWith('/texte')) lauf(p); } else if (/\.(ts|svelte)$/.test(f) && !INHALT.some((r) => r.test(p))) pruefe(p); } };
+    const pruefe = (p: string) => {
+      let s = readFileSync(p, 'utf8');
+      if (p.endsWith('.svelte') && s.includes('<style')) s = s.slice(0, s.indexOf('<style'));
+      s = s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+      s.split('\n').forEach((zeile, n) => {
+        if (/^\s*(import|export\s.*\sfrom)\b/.test(zeile)) return;
+        const l = zeile.replace(/(^|[^:'"`\\])\/\/.*$/, '$1');
+        for (const m of l.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\\n]|\\.)*)`/g)) {
+          const x = (m[1] ?? m[2] ?? m[3] ?? '').replace(/\$\{[^}]*\}/g, '');
+          if (!/[A-Za-zäöüÄÖÜß]{3,}/.test(x) || AUSNAHMEN.some(([r]) => r.test(x))) continue;
+          if (fehlerStelle.test(l.slice(0, m.index! + m[0].length))) continue;
+          const deutsch = /[äöüÄÖÜß]/.test(x) || (/\s/.test(x) && /[A-Z]/.test(x) && /(^|\s)(der|die|das|dem|den|und|nicht|ist|wird|zum|zur|mit|für|von|kein|keine|noch|oder|auf|bei|wer|du|dein|deine|eine|einen|zu)(\s|$|[.,!?:])/i.test(x))
+            || /^[A-ZÄÖÜ][a-zäöüß]{3,}(\s+\S+)*$/.test(x);
+          if (deutsch) funde.push(`${p}:${n + 1}: ${x.slice(0, 70)}`);
+        }
+      });
+    };
+    lauf('src');
+    expect(funde).toEqual([]);
+  });
+  it('Fehlermeldungen im Code sind für Entwickler und werden nie angezeigt (sonst gehören sie nach texte/)', () => {
+    const angezeigt: string[] = [];
+    const lauf = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) lauf(p); else if (f.endsWith('.svelte') && /\.message\b|String\(\s*e(rr)?\s*\)/.test(readFileSync(p, 'utf8'))) angezeigt.push(p); } };
+    lauf('src');
+    expect(angezeigt).toEqual([]);
+  });
+  it('Zahlen- und Datumsformate folgen der Sprache (kein festes Gebietsschema, kein toFixed in Anzeigen)', () => {
+    const funde: string[] = [];
+    const lauf = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (!p.endsWith('/texte')) lauf(p); } else if (/\.(ts|svelte)$/.test(f)) pruefe(p); } };
+    const pruefe = (p: string) => {
+      const s = readFileSync(p, 'utf8');
+      // Anzeige in Svelte-Markup und Text: toFixed liefert immer einen Punkt; Dezimaltrenner gehört in zahl()/format()
+      if (p.endsWith('.svelte')) for (const m of s.matchAll(/[`{][^`\n]*\.toFixed\(\d\)[^`\n]*[`}]/g)) if (!/style|viewBox|points|transform|d=/.test(m[0])) funde.push(`${p}: ${m[0].slice(0, 80)}`);
+      for (const m of s.matchAll(/toLocale\w*String\(\s*['"][a-z]{2}(-[A-Z]{2})?['"]|toLocale(Upper|Lower)Case\(\s*\)|Intl\.\w+\(\s*['"][a-z]{2}/g)) if (!/gluecksrad\/regeln\.ts$/.test(p)) funde.push(`${p}: ${m[0]}`);
+    };
+    lauf('src');
+    expect(funde).toEqual([]);
+  });
 });

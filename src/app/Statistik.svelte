@@ -10,7 +10,7 @@
   import { klassenName, vorsatz } from '../ui/regelwahl';
   import type { Rekord } from '../kern/rekorde';
   import { zeitText } from '../kern/rekorde';
-  import { t, tn, format, einheit } from '../texte';
+  import { t, tn, zahl, prozent, einheit } from '../texte';
 
   interface Zeile { name: string; b: Bilanz; einheit: string; nachkomma: number }
   let trainings: Zeile[] = $state([]), raetsel: { name: string; r: Rekord }[] = $state([]), punkte: { name: string; wert: number }[] = $state([]);
@@ -46,7 +46,7 @@
     atem = ((await lesen<{ min: number }[]>('atem/sitzungen')) ?? []).reduce((a, x) => a + x.min, 0);
     geladen = true;
   })();
-  const f = (v: number | null, z: Zeile) => (v === null ? '–' : `${format(Number(v.toFixed(z.nachkomma)))} ${einheit(z.einheit)}`);
+  const f = (v: number | null, z: Zeile) => (v === null ? '–' : `${zahl(v, z.nachkomma)} ${einheit(z.einheit)}`);
 </script>
 
 <main>
@@ -62,7 +62,7 @@
         <tbody>
           {#each trainings as z (z.name)}
             <tr><td>{z.name}</td><td class="zahl">{f(z.b.vorher, z)}</td><td class="zahl">{f(z.b.nachher, z)}</td><td class="zahl">{f(z.b.bestes, z)}</td>
-              <td class="zahl" class:gut={z.b.besser === true} class:schlecht={z.b.besser === false}>{z.b.aenderung === null ? '–' : `${z.b.aenderung > 0 ? '+' : ''}${z.b.aenderung.toFixed(0)} %`}</td></tr>
+              <td class="zahl" class:gut={z.b.besser === true} class:schlecht={z.b.besser === false}>{z.b.aenderung === null ? '–' : prozent(z.b.aenderung)}</td></tr>
           {/each}
         </tbody>
       </table>

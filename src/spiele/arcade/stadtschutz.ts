@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Fasan Spiele – Stadtschutz: Von oben fallen Geschosse auf sechs Städte. Tippe dorthin, wo eine Abwehrwolke entstehen soll: die
 // Rakete fliegt hin und explodiert, alles in der Wolke wird zerstört. Munition ist begrenzt, darum vorausschauend tippen. MPL-2.0
+import { t } from '../../texte';
 import { zufall, type Arcade, type Eingabe, type Klangart } from './motor';
 
 interface Geschoss { x0: number; y0: number; x: number; y: number; zx: number; zy: number; v: number; eigen: boolean; geteilt?: boolean }
@@ -91,6 +92,6 @@ export class Stadtschutz implements Arcade {
       c.fillStyle = rg; c.beginPath(); c.arc(w.x, w.y, rad, 0, Math.PI * 2); c.fill();
     }
     c.fillStyle = 'rgba(255,255,255,0.85)'; c.font = '600 13px system-ui'; c.textAlign = 'center';
-    c.fillText(`Munition ${this.munition}`, 180, 630);
+    c.fillText(t('arcade.stadt.munition', this.munition), 180, 630);
   }
 }

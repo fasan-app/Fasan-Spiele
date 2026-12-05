@@ -223,7 +223,7 @@
       <div class="text-bereich">
         {#if !b.ok}<p class="loesung">{t('quiz.richtigWar')} <b>{b.frage.antworten[b.frage.richtig]}</b></p>{/if}
         <p>{b.frage.erklaerung}</p>
-        <p class="quelle">{t('quiz.quelle')} {#if b.frage.quelle.url}<a href={b.frage.quelle.url} target="_blank" rel="noopener noreferrer">{b.frage.quelle.titel} ({host(b.frage.quelle.url)})</a>{:else}{b.frage.quelle.titel}: {b.frage.quelle.rechnung}{/if} · {b.frage.quelle.art ? QUELLEN_ART[b.frage.quelle.art] + ' · ' : ''}{t('quiz.geprueft', datum(b.frage.geprueft))}</p>
+        <p class="quelle">{t('quiz.quelle')} {#if b.frage.quelle.url}<a href={b.frage.quelle.url} target="_blank" rel="noopener noreferrer">{b.frage.quelle.titel} ({host(b.frage.quelle.url)})</a>{:else}{b.frage.quelle.titel || t('quiz.quelle.eigeneRechnung')}: {b.frage.quelle.rechnung}{/if} · {b.frage.quelle.art ? QUELLEN_ART[b.frage.quelle.art] + ' · ' : ''}{t('quiz.geprueft', datum(b.frage.geprueft))}</p>
       </div>
     {/if}
   </div>
@@ -255,7 +255,7 @@
           <details><summary>{p.frage.frage}</summary>
             <p class="loesung">{t('quiz.richtigWar')} <b>{p.frage.antworten[p.frage.richtig]}</b></p>
             <p>{p.frage.erklaerung}</p>
-            <p class="quelle">{t('quiz.quelle')} {#if p.frage.quelle.url}<a href={p.frage.quelle.url} target="_blank" rel="noopener noreferrer">{p.frage.quelle.titel} ({host(p.frage.quelle.url)})</a>{:else}{p.frage.quelle.titel}: {p.frage.quelle.rechnung}{/if}</p>
+            <p class="quelle">{t('quiz.quelle')} {#if p.frage.quelle.url}<a href={p.frage.quelle.url} target="_blank" rel="noopener noreferrer">{p.frage.quelle.titel} ({host(p.frage.quelle.url)})</a>{:else}{p.frage.quelle.titel || t('quiz.quelle.eigeneRechnung')}: {p.frage.quelle.rechnung}{/if}</p>
           </details>
         {/each}
       </section>

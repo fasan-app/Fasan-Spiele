@@ -4,9 +4,11 @@
   import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { einst, aendern, type Stil, type Optik } from './einstellungen.svelte';
   import { melde } from '../ui/rueckmeldung';
-  import { t } from '../texte';
+  import { t, SPRACHEN } from '../texte';
   const STILE: Stil[] = ['ruhe', 'spieltisch', 'bauhaus'];
   const OPTIKEN: Optik[] = ['flach', 'plastisch', 'foto'];
+  // Auswahl: nur fertig übersetzte Sprachen, jede in ihrem eigenen Namen. Die Pseudosprache steht nie darin.
+  const SPRACHWAHL = [['system', t('einst.sprache.system')], ...SPRACHEN.filter((x) => x.fertig).map((x) => [x.code, x.name])] as [string, string][];
   const AKZENTE = [null, '#C2410C', '#0072B2', '#009E73', '#8E44AD', '#B3261E', '#E9B23C'];
   const vibrationMoeglich = typeof navigator.vibrate === 'function' || /iP(hone|ad)/.test(navigator.userAgent);
 </script>
@@ -43,6 +45,14 @@
           onclick={() => aendern({ hell: id as 'system' | 'hell' | 'dunkel' })}>{name}</button>
       {/each}
     </div>
+    <h2>{t('einst.sprache')}</h2>
+    <div class="reihe" role="radiogroup" aria-label={t('einst.sprache')}>
+      {#each SPRACHWAHL as [id, name] (id)}
+        <button role="radio" aria-checked={einst.sprache === id} class="option klein" lang={id === 'system' ? undefined : id}
+          onclick={() => aendern({ sprache: id })}>{name}</button>
+      {/each}
+    </div>
+    <p class="leise">{t('einst.sprache.inhalt')}</p>
     <h2>{t('einst.akzent')}</h2>
     <div class="reihe" role="radiogroup" aria-label={t('einst.akzent')}>
       {#each AKZENTE as a (a)}

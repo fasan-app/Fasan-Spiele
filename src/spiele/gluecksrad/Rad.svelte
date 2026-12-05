@@ -4,7 +4,7 @@
 <script lang="ts">
   import type { Feld } from './regeln';
   import { melde, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
-  import { t } from '../../texte';
+  import { t, gross } from '../../texte';
   import { still } from '../../ui/effekte';
   import { bahnAsync, TAKT, ZAPFEN } from './physik';
   // Die Zunge ist ein biegsames Blatt wie beim echten Rad (weißer Kunststoff, ca. 3 : 1): Der Stift greift in der Mitte an, der Fuß
@@ -90,7 +90,7 @@
   };
   const farbe = (f: Feld, i: number) => (f.t === 'bankrott' ? '#111111' : f.t === 'aussetzen' ? '#F4F2EE' : f.t === 'joker' ? '#E9B23C' : FARBEN[i % FARBEN.length]!);
   const schrift = (f: Feld, i: number) => (f.t === 'aussetzen' || f.t === 'joker' || (f.t === 'geld' && FARBEN[i % FARBEN.length] === '#E9B23C') ? '#1B1B1A' : '#FFFFFF');
-  const text = (f: Feld) => (f.t === 'geld' ? String(f.betrag) : t(`gr.feld.${f.t}`).toLocaleUpperCase());
+  const text = (f: Feld) => (f.t === 'geld' ? String(f.betrag) : gross(t(`gr.feld.${f.t}`)));
 </script>
 
 <div class="rad spielflaeche" class:wartet role="button" tabindex={wartet ? 0 : -1} aria-label={t('gr.drehen')} aria-disabled={!wartet}

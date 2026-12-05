@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Fasan Spiele – Einstellungen (Stil, Hell/Dunkel, Akzent, Ton, Vibration), sofort wirksam und sofort gespeichert. MPL-2.0
 import { lesen, schreiben } from '../kern/speicher';
-import { sprache, SPRACHEN } from '../texte';
+import { sprache, waehleSprache, SPRACHE_MERKEN, t } from '../texte';
 
 export type Stil = 'ruhe' | 'spieltisch' | 'bauhaus';
 /** Optik der Spielgrafik: flach (2D), plastisch (Licht, Glanz, Schatten aus Verläufen), foto (Maserung, Spiegelung, Randlicht). */
@@ -23,18 +23,12 @@ export const einst: Einstellungen = $state({ ...STANDARD });
 
 const systemDunkel = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
-/** Sprache: gewählt, sonst die des Geräts, wenn sie fertig übersetzt ist, sonst Deutsch. Die Pseudosprache gibt es nur im Test. */
-function spracheWaehlen(): string {
-  const fertig = SPRACHEN.filter((x) => x.fertig).map((x) => x.code);
-  if (einst.sprache !== 'system' && (fertig.includes(einst.sprache) || einst.sprache === 'qps')) return einst.sprache;
-  const geraet = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2));
-  return geraet.find((l) => fertig.includes(l)) ?? 'de';
-}
-
 export function anwenden(): void {
   const r = document.documentElement;
-  sprache.code = spracheWaehlen();
+  sprache.code = waehleSprache(einst.sprache);
   r.lang = sprache.code === 'qps' ? 'de' : sprache.code;
+  try { if (einst.sprache !== 'qps') localStorage.setItem(SPRACHE_MERKEN, einst.sprache); } catch { /* Speicher gesperrt */ }
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t('app.beschreibung'));
   r.dataset.stil = einst.stil;
   r.dataset.optik = einst.optik;
   r.dataset.retro = einst.retro ? 'an' : 'aus';
@@ -56,7 +50,10 @@ export async function laden(): Promise<void> {
 }
 
 export async function aendern(teil: Partial<Einstellungen>): Promise<void> {
+  const alt = sprache.code;
   Object.assign(einst, teil);
   anwenden();
   await schreiben('einstellungen', $state.snapshot(einst));
+  // Texte werden beim Aufbau der Ansichten gelesen: nach einem Sprachwechsel neu laden (gleiche Adresse, keine Zwischenbilder durch halb umgestellte Texte)
+  if (sprache.code !== alt) location.reload();
 }

@@ -2,7 +2,7 @@
 <!-- Fasan Spiele – Farbwort-Test (Stroop): Ein Farbwort steht in einer Farbe. Getippt wird die FARBE der Schrift, nicht das Wort.
      Farben nach Okabe-Ito; die Knöpfe zeigen Farbe und Namen. Braucht Farbsehen, das sagt die Anleitung. -->
 <script lang="ts">
-  import { t } from '../../texte';
+  import { t, gross } from '../../texte';
   import { Strom } from '../../kern/zufall';
   let { fertig }: { fertig: (w: number | null | undefined) => void } = $props();
   const FARBEN = [['farbe.rot', '#D55E00'], ['farbe.blau', '#0072B2'], ['farbe.gruen', '#009E73'], ['farbe.gelb', '#E9B23C']] as const;
@@ -21,7 +21,7 @@
 
 <svelte:window onkeydown={(e) => { const i = '1234'.indexOf(e.key); if (i >= 0) wahl(i, e.timeStamp); }} />
 <div class="feld">
-  <p class="wort" style:color={FARBEN[tinte]![1]} aria-live="assertive">{falsch ? t('farbwort.daneben') : t(FARBEN[wort]![0]).toLocaleUpperCase()}</p>
+  <p class="wort" style:color={FARBEN[tinte]![1]} aria-live="assertive">{falsch ? t('farbwort.daneben') : gross(t(FARBEN[wort]![0]))}</p>
   <div class="knoepfe">
     {#each FARBEN as [name, farbe], i (name)}
       <button class="wahl" onpointerdown={(e) => wahl(i, e.timeStamp)}><span style:background={farbe}></span>{t(name)}</button>

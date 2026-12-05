@@ -6,7 +6,7 @@
   import type { Snippet } from 'svelte';
   import { bilanz, ergebnisse, geraetKennung, median, speichern, type Art, type Ergebnis, type Massstab } from '../kern/messung';
   import { melde, tonBereit } from './rueckmeldung';
-  import { einheit, format, t } from '../texte';
+  import { einheit, zahl, prozent, t } from '../texte';
   import Vorschalt from './Vorschalt.svelte';
   import Werte from './Werte.svelte';
 
@@ -33,7 +33,7 @@
 
   const b = $derived(bilanz(liste, geraet, massstab));
   const hatVortest = $derived(liste.some((e) => e.geraet === geraet && e.art === 'vortest'));
-  const fmt = (v: number | null) => (v === null ? '–' : `${format(Number(v.toFixed(massstab.nachkomma ?? 0)))} ${einheit(massstab.einheit)}`);
+  const fmt = (v: number | null) => (v === null ? '–' : `${zahl(v, massstab.nachkomma ?? 0)} ${einheit(massstab.einheit)}`);
 
   function starten(a: Art) { tonBereit(); art = a; werte = []; fehler = 0; versuch = 0; phase = 'laeuft'; }
   /// wert: Zahl = Messwert, null = daneben, undefined = richtig ohne Messwert (z. B. bei Rot nicht getippt)
@@ -74,7 +74,7 @@
       {/if}
       <Werte werte={[
         { wert: fmt(b.vorher), text: t('mess.vortest') }, { wert: fmt(b.nachher), text: t('mess.zuletzt') }, { wert: fmt(b.bestes), text: t('mess.bestes') },
-        { wert: b.aenderung === null ? '–' : `${b.aenderung > 0 ? '+' : ''}${b.aenderung.toFixed(0)} %`, text: t('mess.veraenderung'), ton: b.besser === true ? 'gut' : b.besser === false ? 'schlecht' : undefined },
+        { wert: b.aenderung === null ? '–' : prozent(b.aenderung), text: t('mess.veraenderung'), ton: b.besser === true ? 'gut' : b.besser === false ? 'schlecht' : undefined },
       ]} />
       <p class="leise klein">{hatVortest ? t('mess.transfer') : t('mess.erklaerung')}</p>
     {/snippet}

@@ -3,6 +3,7 @@
 // Abschnitte: app, allg, zeit, start, version, einst, statistik, mess, kategorie, spiel.<id>, geste, dann je Spiel. MPL-2.0
 export const de = {
   'app.zurueck': 'Zurück',
+  'app.beschreibung': 'Fasan Spiele – freie Spielesammlung für Freunde und Familie. Ohne Werbung, ohne Käufe.',
   'app.vollbild': 'Vollbild',
   'app.vollbildAus': 'Vollbild beenden',
   'app.soGehts': 'So geht’s',
@@ -129,6 +130,9 @@ export const de = {
   'einst.keineVibration': 'Dieser Browser kann nicht vibrieren. Alles wird zusätzlich angezeigt.',
   'einst.weniger': 'Weniger Bewegung',
   'einst.stumm': 'Töne folgen dem Stummschalter deines Handys.',
+  'einst.sprache': 'Sprache',
+  'einst.sprache.system': 'Wie das Gerät',
+  'einst.sprache.inhalt': 'Quizfragen und Glücksrad-Rätsel gibt es nur auf Deutsch.',
   'statistik.titel': 'Deine Statistik',
   'statistik.leer': 'Noch nichts gespielt. Deine Ergebnisse erscheinen hier, sobald du loslegst.',
   'statistik.spiel': 'Spiel',
@@ -406,6 +410,7 @@ export const de = {
   'quiz.quelle.faktencheck': 'Faktencheck',
   'quiz.quelle.presse': 'Presse',
   'quiz.quelle.lexikon': 'Lexikon (wird ersetzt)',
+  'quiz.quelle.eigeneRechnung': 'Eigene Rechnung',
   'quiz.quelle.rechnung': 'Rechnung',
   // ── Glücksrad und Computerstufen ──
   'ki.stufe1': 'Anfänger',
@@ -614,6 +619,9 @@ export const de = {
   'arcade.pause': 'Pause',
   'arcade.vorbei': 'Vorbei',
   'arcade.nochmal': 'Nochmal',
+  'arcade.flattern.tippen': 'Tippen zum Flattern',
+  'arcade.mauer.tippen': 'Tippen zum Abschießen',
+  'arcade.stadt.munition': 'Munition {0}',
   'arcade.wiederholungAnsehen': 'Wiederholung ansehen',
   'arcade.wiederholungSteuern': 'Wiederholung steuern',
   'arcade.stelleInDerPartie': 'Stelle in der Partie',

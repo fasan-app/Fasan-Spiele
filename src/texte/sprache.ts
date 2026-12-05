@@ -25,8 +25,29 @@ export const SPRACHEN: Sprache[] = [
   // Pseudosprache nur für Tests: Texte 40 % länger mit Akzenten, zeigt, wo das Layout zerfallen würde.
   { code: 'qps', name: 'Pseudo', texte: pseudo, eins: einsBeiEins, fertig: false },
 ];
-/** Aktive Sprache. Wird einmal beim Start gesetzt (Einstellungen); ein Wechsel lädt die App neu, darum ohne Svelte-Zustand. So laufen die Texte auch in Node (Tests, Ende-zu-Ende-Prüfung). */
-export const sprache = { code: 'de' };
+/**
+ * Sprache bestimmen: gewählt, sonst die des Geräts (erste fertig übersetzte), sonst Deutsch. „qps“ (Pseudosprache) nur auf ausdrücklichen Wunsch,
+ * sie ist nie in der Auswahl. Ohne Browser (Tests in Node) immer Deutsch, damit die Prüfungen nicht von der Umgebung abhängen.
+ */
+export function waehleSprache(wahl: string | null | undefined, geraet: readonly string[] = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []): string {
+  const fertig = SPRACHEN.filter((x) => x.fertig).map((x) => x.code);
+  if (wahl && wahl !== 'system' && (fertig.includes(wahl) || wahl === 'qps')) return wahl;
+  return geraet.map((l) => l.slice(0, 2).toLowerCase()).find((l) => fertig.includes(l)) ?? 'de';
+}
+/** Schlüssel, unter dem die gewählte Sprache zusätzlich synchron im Browser liegt (die Einstellungen selbst kommen erst nach einem asynchronen Lesen). */
+export const SPRACHE_MERKEN = 'fasan.sprache';
+function anfang(): string {
+  if (typeof window === 'undefined') return 'de';
+  let wahl: string | null = null;
+  try { wahl = localStorage.getItem(SPRACHE_MERKEN); } catch { /* Speicher gesperrt: Gerätesprache */ }
+  return waehleSprache(wahl);
+}
+/**
+ * Aktive Sprache. Schon beim Laden dieses Moduls aus Merkzettel und Gerätesprache gesetzt (vor dem ersten Bild, auch für Texte, die beim
+ * Import entstehen); die Einstellungen bestätigen sie beim Start. Ein Wechsel lädt die App neu, darum ohne Svelte-Zustand. So laufen die
+ * Texte auch in Node (Tests, Ende-zu-Ende-Prüfung).
+ */
+export const sprache = { code: anfang() };
 const finde = (code: string) => SPRACHEN.find((s) => s.code === code) ?? SPRACHEN[0]!;
 
 export function t(k: Schluessel, ...a: (string | number)[]): string {
@@ -38,8 +59,16 @@ type Basis<K> = K extends `${infer B}.eins` ? B : never;
 export function tn(basis: Basis<Schluessel>, n: number, ...a: (string | number)[]): string {
   return t(`${basis}.${finde(sprache.code).eins(n) ? 'eins' : 'mehr'}` as Schluessel, ...(a.length ? a : [n]));
 }
+/** Sprachcode für Intl (die Pseudosprache rechnet wie Deutsch). */
+const ort = () => (sprache.code === 'qps' ? 'de' : sprache.code);
 /** Zahl in der Schreibweise der Sprache (1.250 / 1,250) */
-export const format = (x: string | number) => (typeof x === 'number' ? x.toLocaleString(sprache.code === 'qps' ? 'de' : sprache.code) : x);
+export const format = (x: string | number) => (typeof x === 'number' ? x.toLocaleString(ort()) : x);
+/** Zahl mit fester Zahl an Nachkommastellen in der Schreibweise der Sprache (1,50 / 1.50) */
+export const zahl = (x: number, nachkomma: number) => x.toLocaleString(ort(), { minimumFractionDigits: nachkomma, maximumFractionDigits: nachkomma });
+/** Prozent mit Vorzeichen, ganzzahlig, in der Schreibweise der Sprache (+12 % / +12%); Eingabe in Prozent (12 = 12 %) */
+export const prozent = (x: number) => new Intl.NumberFormat(ort(), { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(x / 100);
+/** Großbuchstaben nach den Regeln der Sprache (nicht des Browsers: im Türkischen würde i zu İ) */
+export const gross = (s: string) => s.toLocaleUpperCase(ort());
 /** Datum ISO (2026-12-04) in der Schreibweise der Sprache */
 export const datum = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(sprache.code === 'qps' ? 'de' : sprache.code);
 
