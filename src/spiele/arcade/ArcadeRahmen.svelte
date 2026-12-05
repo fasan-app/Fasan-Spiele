@@ -7,6 +7,7 @@
   import { leereEingabe, type Arcade, type Eingabe, type Klangart } from './motor';
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde, spieleTon, tonBereit } from '../../ui/rueckmeldung';
+  import { einst } from '../../app/einstellungen.svelte';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { Rekorder, Abspieler, type Aufnahme } from './aufnahme';
   import { standbild, VideoAufnahme } from '../../ui/medien';
@@ -99,7 +100,8 @@
 
   onMount(() => {
     groesse = () => {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      // Retro: grobes Pixelraster (etwa 3 Bildschirmpunkte je Pixel), mit harten Kanten hochskaliert; sonst volle Schärfe
+      dpr = einst.retro ? 1 / 3 : Math.min(2, devicePixelRatio || 1);
       const r = leinwand.getBoundingClientRect();
       leinwand.width = Math.round(r.width * dpr); leinwand.height = Math.round(r.height * dpr);
       const W = spiel?.W ?? 360, H = spiel?.H ?? 640;
@@ -149,6 +151,7 @@
     document.addEventListener('visibilitychange', verdeckt); addEventListener('keydown', ka); addEventListener('keyup', kb);
     return () => { cancelAnimationFrame(rahmen); ro.disconnect(); document.removeEventListener('visibilitychange', verdeckt); removeEventListener('keydown', ka); removeEventListener('keyup', kb); };
   });
+  $effect(() => { void einst.retro; groesse(); });
   $effect(() => { if (phase === 'start') { const o = option; spiel = neu(o, 7); groesse(); } });
 
   function ansehen(a: Aufnahme) {
@@ -180,7 +183,7 @@
     {/snippet}
   </Vorschalt>
 {/if}
-<div class="arcade spielflaeche" class:verborgen={phase === 'start'} bind:this={huelle}>
+<div class="arcade spielflaeche" class:verborgen={phase === 'start'} class:retro={einst.retro} bind:this={huelle}>
   <canvas bind:this={leinwand} onpointerdown={runter} onpointermove={bewegen} onpointerup={hoch} onpointercancel={hoch}
     aria-label={t('arcade.flaeche', titel)}></canvas>
   {#if phase === 'laeuft' || phase === 'pause'}
@@ -231,6 +234,10 @@
   .steuerhinweis { margin: 0; color: var(--leise); font-size: 16px; line-height: 1.45; }
   .ansehen { justify-self: start; align-self: flex-start; }
   .arcade { position: relative; flex: 1; min-height: 440px; border-radius: var(--r3); overflow: hidden; background: #07080C; color: #fff; }
+  /* Retro: harte Pixel, feste Zeilenstreifen (statische Ebene, kostet pro Bild nichts), Monospace-Anzeige */
+  .retro canvas { image-rendering: pixelated; }
+  .retro::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / .22) 2px 3px); }
+  .retro .hud { font-family: ui-monospace, 'Courier New', monospace; text-transform: uppercase; letter-spacing: .08em; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   .hud { position: absolute; top: 8px; left: 12px; right: 8px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
   .punkte { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
