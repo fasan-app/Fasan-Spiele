@@ -7,7 +7,8 @@
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
   import { tick } from 'svelte';
-  import { regeln, rad, tafel, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
+  import { regeln, rad, tafel, wand, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
+  import { PREISE, BONUS_SEKUNDEN, superSekunden } from './zusatz';
   import { kiZug, STUFEN } from './ki';
   import { RAETSEL, type Raetsel } from './raetsel';
   import Rad from './Rad.svelte';
@@ -60,7 +61,7 @@
   }
 
   const ich = $derived(s ? arten[s.aktiv] === 'mensch' : false);
-  const zellen = $derived(s ? tafel(s.raetsel[s.nr]!.text) ?? [] : []);
+  const zellen = $derived(s ? tafel(wand(s).raetsel.text) ?? [] : []);
   const felder = $derived(rad(s?.nr ?? 0, s?.regelsatz));
   const preis = $derived(s ? vokalPreis(s) : VOKAL_PREIS);
   const kannDrehen = $derived(!!s && ich && !beschaeftigt && regeln.erlaubt(s, { t: 'drehen', feld: 0 }));
@@ -93,7 +94,7 @@
       },
     };
   }
-  const sichtbar = (z: string) => !!s && s.gerufen.includes(z);
+  const sichtbar = (z: string) => !!s && wand(s).gerufen.includes(z);
 
   function aufforderung(): string {
     if (!s) return '';
@@ -101,6 +102,17 @@
     const n = namen[s.aktiv]!;
     if (!ich) return t('gr.istDran', n);
     const wer = modus === 'computer' ? t('gr.duBistDran') : t('gr.nameDuBistDran', n);
+    switch (s.phase) {
+      case 'vokalfrei': return t('gr.auf.vokalfrei', wer);
+      case 'risiko-betrag': return t('gr.auf.risikoBetrag', wer);
+      case 'risiko-antwort': return t('gr.auf.risikoAntwort', wer);
+      case 'risiko-verdeckt': return t('gr.auf.risikoVerdeckt', wer);
+      case 'zusatz-start': return t('gr.auf.zusatzStart', wer);
+      case 'bonus-wahl': return t('gr.auf.bonusWahl', wer);
+      case 'bonus-raten': return t('gr.auf.bonusRaten', wer, BONUS_SEKUNDEN);
+      case 'super': return t('gr.auf.super', wer, superSekunden(s.n));
+      default: break;
+    }
     if (s.phase === 'buchstabe') return t('gr.aufKonsonant', wer, geld(s.betrag));
     if (!konsonantenOffen(s).length) return t('gr.aufVokaleFrei', wer);
     return t('gr.aufDrehen', wer, geld(preis));
@@ -121,6 +133,22 @@
       case 'geloest': return m('gr.e.geloest', w, geld(l.gewinn));
       case 'falsch': return `${t('gr.e.falsch', l.text)} ${t('gr.dran', weiter)}`;
       case 'neue-runde': return t('gr.e.neueRunde', weiter);
+      case 'vokalfeld': return m(l.frei ? 'gr.e.vokalfeld' : 'gr.e.vokalfeldLeer', w);
+      case 'ueberraschung': return m('gr.e.ueberraschung', w, t(PREISE[l.preis]!.text), geld(l.wert));
+      case 'risiko-feld': return m('gr.e.risikoFeld', w);
+      case 'risiko-leer': return m('gr.e.risikoLeer', w);
+      case 'risiko-frage': return m('gr.e.risikoFrage', w, geld(l.betrag));
+      case 'risiko-antwort': return l.richtig ? m('gr.e.risikoRichtig', w, geld(l.betrag)) : `${m('gr.e.risikoFalsch', w, geld(l.betrag))} ${t('gr.dran', weiter)}`;
+      case 'risiko-verdeckt': return m('gr.e.risikoVerdeckt', w);
+      case 'risiko-abgelehnt': return m('gr.e.risikoAbgelehnt', w);
+      case 'risiko-aufgedeckt': return l.was === 'verlust' ? `${m('gr.e.risikoVerlust', w)} ${t('gr.dran', weiter)}` : m(l.was === 'verdoppeln' ? 'gr.e.risikoVerdoppeln' : 'gr.e.risikoGewinn', w, geld(l.delta));
+      case 'zusatz-start': return l.was === 'bonus' ? m('gr.e.zusatzBonus', w) : t('gr.e.zusatzSuper');
+      case 'bonus-gewaehlt': return t('gr.e.bonusGewaehlt');
+      case 'bonus-ergebnis': return l.gewinn ? m('gr.e.bonusRichtig', w, l.text, geld(l.gewinn)) : t('gr.e.bonusFalsch', l.text);
+      case 'super-richtig': return t('gr.e.superRichtig', l.geloest);
+      case 'super-falsch': return t('gr.e.superFalsch', l.text);
+      case 'super-zeit': return t('gr.e.superZeit', namen[l.slot]!);
+      case 'super-ende': return l.gewonnen ? t('gr.e.superGewonnen', geld(l.jeder)) : t('gr.e.superVerloren');
       default: return '';
     }
   }
@@ -193,7 +221,8 @@
       const zug = kiZug(zustand, a, kiStrom);
       if (zug.t === 'drehen') { await radAuf(false); return; }
       beschaeftigt = true;
-      meldung = zug.t === 'loesen' ? t('gr.kiLoest', namen[zustand.aktiv]!, zug.text) : zug.t === 'weiter' ? '' : t(zug.t === 'vokal' ? 'gr.kiKauft' : 'gr.kiNennt', namen[zustand.aktiv]!, zug.b);
+      // Sonderzüge (Risiko, Zusatzrunden) tragen keinen Buchstaben: keine Ankündigung, die Ergebnismeldung folgt dem Zug
+      meldung = zug.t === 'loesen' ? t('gr.kiLoest', namen[zustand.aktiv]!, zug.text) : zug.t === 'vokal' || zug.t === 'konsonant' ? t(zug.t === 'vokal' ? 'gr.kiKauft' : 'gr.kiNennt', namen[zustand.aktiv]!, zug.b) : '';
       await warte(zug.t === 'loesen' ? 1400 : 800);
       beschaeftigt = false;
       await ausfuehren(zug);
@@ -237,7 +266,7 @@
         {/each}
       {/each}
     </div>
-    <p class="kategorie"><span>{s.raetsel[s.nr]!.kategorie}</span><span class="leise zahl">{t('gr.raetselVon', s.nr + 1, s.raetsel.length)}</span></p>
+    <p class="kategorie"><span>{wand(s).raetsel.kategorie}</span><span class="leise zahl">{t('gr.raetselVon', s.nr + 1, s.raetsel.length)}</span></p>
     <p class="nur-leser" aria-live="polite">{meldung}</p>
     <div class="status"><p class="m1">{meldung}</p><p class="m2 leise">{aufforderung()}</p></div>
 
