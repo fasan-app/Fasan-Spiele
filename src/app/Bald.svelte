@@ -2,12 +2,11 @@
 <!-- Fasan Spiele – Platzhalter für Freunde und Ranglisten: zeigt, was kommt, deaktiviert mit Grund statt weggelassen
      (Regelwerk 1.1 „Kommt später“, Prüfliste G1). Keine Funktion wird vorgetäuscht. -->
 <script lang="ts">
-  import Hauptrahmen from './Hauptrahmen.svelte';
   import { t } from '../texte';
   let { bereich }: { bereich: 'freunde' | 'ranglisten' } = $props();
 </script>
 
-<Hauptrahmen {bereich} titel={t(`bald.${bereich}.titel`)}>
+
   <section class="karte bald">
     <p class="text">{t(`bald.${bereich}.text`)}</p>
     {#if bereich === 'freunde'}
@@ -20,7 +19,7 @@
       <a class="knopf" href="#/statistik">{t('bald.zurStatistik')}</a>
     {/if}
   </section>
-</Hauptrahmen>
+
 
 <style>
   .bald { margin-top: var(--a3); display: grid; gap: var(--a4); }

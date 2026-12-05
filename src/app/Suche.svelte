@@ -3,11 +3,11 @@
      Das Feld steht fest oben; die Trefferliste wächst darunter, das Feld selbst verschiebt sich nie. -->
 <script lang="ts">
   import { SPIELE, KATEGORIEN } from '../spiele/katalog';
-  import Hauptrahmen from './Hauptrahmen.svelte';
   import SpielListe from './SpielListe.svelte';
-  import { nutzerdaten, type Nutzerdaten } from './sammlungen';
+  import { nutzerdaten, zwischenstand, type Nutzerdaten } from './sammlungen';
   import { t, tn } from '../texte';
-  let d = $state<Nutzerdaten | null>(null);
+  import { uebergangFertig } from '../ui/effekte';
+  let d = $state<Nutzerdaten | null>(zwischenstand());
   void nutzerdaten().then((n) => (d = n));
   let frage = $state('');
   const ohne = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -18,10 +18,11 @@
     return SPIELE.map((s) => [s, punkte(s)] as const).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name)).map(([s]) => s);
   });
   let feld: HTMLInputElement | undefined = $state();
-  $effect(() => { feld?.focus(); });
+  // erst nach dem Seitenübergang fokussieren (Tastatur verschiebt sonst die Ansicht mitten im Überblenden)
+  $effect(() => { const f = feld; void uebergangFertig().then(() => f?.focus({ preventScroll: true })); });
 </script>
 
-<Hauptrahmen bereich="spiele" titel={t('nav.suchen')}>
+
   <a class="zurueck" href="#/"><span class="pfeil" aria-hidden="true">‹</span>{t('nav.spiele')}</a>
   <label class="feld">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>
@@ -29,7 +30,7 @@
   </label>
   <p class="hinweis" aria-live="polite">{!frage.trim() ? t('suche.leer') : treffer.length ? tn('start.spiele', treffer.length) : t('suche.keinTreffer', frage.trim())}</p>
   {#if d && treffer.length}<SpielListe spiele={treffer} daten={d} />{/if}
-</Hauptrahmen>
+
 
 <style>
   .pfeil { font-size: 22px; line-height: 1; margin-right: 6px; }

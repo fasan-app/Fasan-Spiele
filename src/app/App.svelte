@@ -8,14 +8,23 @@
   import Sammlung from './Sammlung.svelte';
   import Suche from './Suche.svelte';
   import Bald from './Bald.svelte';
-  import { REGALE, type Sammlung as SammlungName } from './sammlungen';
+  import Hauptrahmen from './Hauptrahmen.svelte';
+  import { REGALE, titelVon, type Sammlung as SammlungName } from './sammlungen';
+  import { t } from '../texte';
   import { finde } from '../spiele/katalog';
   import { flushSync } from 'svelte';
   import { wechsel } from '../ui/effekte';
 
   let weg = $state(location.hash.slice(1) || '/');
   $effect(() => {
-    const neu = () => wechsel(() => { flushSync(() => { weg = location.hash.slice(1) || '/'; }); window.scrollTo(0, 0); });
+    // Innerhalb der Hauptbereiche (Kopf und Reiter bleiben) wechselt der Inhalt sofort: jede Überblendung zeigte hier kurz
+    // den neuen Titel über altem Inhalt (falsches Zwischenbild). Zu und von Spielen blendet die ganze Seite nacheinander aus und ein.
+    const haupt = (w: string) => !w.startsWith('/spiel/') && w !== '/statistik' && w !== '/einstellungen';
+    const neu = () => {
+      const ziel = location.hash.slice(1) || '/';
+      const setzen = () => { flushSync(() => { weg = ziel; }); window.scrollTo(0, 0); };
+      if (haupt(weg) && haupt(ziel)) setzen(); else wechsel(setzen);
+    };
     addEventListener('hashchange', neu);
     return () => removeEventListener('hashchange', neu);
   });
@@ -28,14 +37,20 @@
   {#key spiel.id}<SpielRahmen {spiel} />{/key}
 {:else if weg === '/statistik'}
   <Statistik />
-{:else if sammlung}
-  {#key sammlung}<Sammlung name={sammlung} />{/key}
-{:else if weg === '/suche'}
-  <Suche />
-{:else if weg === '/freunde' || weg === '/ranglisten'}
-  {#key weg}<Bald bereich={weg === '/freunde' ? 'freunde' : 'ranglisten'} />{/key}
 {:else if weg === '/einstellungen'}
   <Einstellungen />
 {:else}
-  <Start />
+  <!-- Ein Rahmen für alle Hauptbereiche: Kopf und Reiter bleiben stehen, nur der Inhalt wechselt (nichts flackert neu auf). -->
+  <Hauptrahmen bereich={weg === '/freunde' ? 'freunde' : weg === '/ranglisten' ? 'ranglisten' : 'spiele'}
+    titel={sammlung ? titelVon(sammlung) : weg === '/suche' ? t('nav.suchen') : weg === '/freunde' ? t('bald.freunde.titel') : weg === '/ranglisten' ? t('bald.ranglisten.titel') : t('start.titel')}>
+    {#if sammlung}
+      {#key sammlung}<Sammlung name={sammlung} />{/key}
+    {:else if weg === '/suche'}
+      <Suche />
+    {:else if weg === '/freunde' || weg === '/ranglisten'}
+      {#key weg}<Bald bereich={weg === '/freunde' ? 'freunde' : 'ranglisten'} />{/key}
+    {:else}
+      <Start />
+    {/if}
+  </Hauptrahmen>
 {/if}

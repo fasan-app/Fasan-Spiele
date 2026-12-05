@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Regal: Überschrift mit „Alle ›“ und eine waagerecht wischbare Reihe von Spielen (Entwurf S1).
-     Der rechte Rand blendet aus, solange noch Spiele folgen (Maske statt Unschärfe, billig auch auf alten Geräten).
+     Die Ränder blenden aus, solange noch Spiele folgen: zwei Verläufe über der Reihe, an deren Scrollstand gebunden
+     (scroll-driven animation im Compositor). Keine Maske (zwang auf Android jede Reihe in eine eigene Maskenebene → Ruckeln),
+     kein Skript beim Wischen. Ohne Unterstützung fehlt nur die Blende.
      Wischen hat einen sichtbaren Zwilling: „Alle ›“ öffnet die ganze Sammlung als Liste (Regelwerk 1.7). -->
 <script lang="ts">
   import type { SpielEintrag } from '../spiele/katalog';
@@ -8,19 +10,6 @@
   import { t, tn } from '../texte';
   let { titel, ziel, spiele, unter }: { titel: string; ziel: string; spiele: SpielEintrag[]; unter: (s: SpielEintrag) => string } = $props();
 
-  let reihe: HTMLElement | undefined = $state();
-  let mehrRechts = $state(false), mehrLinks = $state(false);
-  function lage() {
-    if (!reihe) return;
-    mehrLinks = reihe.scrollLeft > 4;
-    mehrRechts = reihe.scrollLeft + reihe.clientWidth < reihe.scrollWidth - 4;
-  }
-  $effect(() => {
-    if (!reihe) return;
-    lage();
-    const ro = new ResizeObserver(lage); ro.observe(reihe);
-    return () => ro.disconnect();
-  });
 </script>
 
 <section class="regal">
@@ -28,7 +17,8 @@
     <h2>{titel}</h2>
     <a class="alle" href={ziel} aria-label={t('start.alleIn', titel)}>{t('start.alle')} <span class="zahl">{spiele.length}</span><span aria-hidden="true"> ›</span></a>
   </div>
-  <ul class="reihe" class:rechts={mehrRechts} class:links={mehrLinks} bind:this={reihe} onscroll={lage} aria-label={tn('start.spiele', spiele.length)}>
+  <div class="band">
+  <ul class="reihe" aria-label={tn('start.spiele', spiele.length)}>
     {#each spiele as s (s.id)}
       <li><a class="karte-spiel" href="#/spiel/{s.id}">
         <Miniatur spiel={s} groesse={96} />
@@ -37,6 +27,8 @@
       </a></li>
     {/each}
   </ul>
+  <span class="rand links" aria-hidden="true"></span><span class="rand rechts" aria-hidden="true"></span>
+  </div>
 </section>
 
 <style>
@@ -46,13 +38,20 @@
   .alle { flex: none; display: inline-flex; align-items: center; min-height: var(--ziel); padding: 0 var(--a2); margin-right: calc(-1 * var(--a2));
     color: var(--akzent); font-weight: 600; text-decoration: none; white-space: nowrap; }
   .zahl { color: var(--leise); font-weight: 400; margin-left: var(--a1); }
+  .band { position: relative; timeline-scope: --reihe; }
   .reihe { list-style: none; display: flex; gap: var(--a3); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
     margin: 0 calc(-1 * var(--a4)); padding: var(--a1) var(--a4) var(--a2); scroll-padding-inline: var(--a4); scrollbar-width: none;
-    --l: 0px; --r: 0px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--l), #000 calc(100% - var(--r)), transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 var(--l), #000 calc(100% - var(--r)), transparent 100%); }
+    scroll-timeline: --reihe x; }
   .reihe::-webkit-scrollbar { display: none; }
-  .reihe.rechts { --r: 48px; }
-  .reihe.links { --l: 24px; }
+  .rand { position: absolute; top: 0; bottom: 0; width: 40px; pointer-events: none; opacity: 0; }
+  .rand.links { left: calc(-1 * var(--a4)); background: linear-gradient(90deg, var(--grund), transparent); }
+  .rand.rechts { right: calc(-1 * var(--a4)); background: linear-gradient(270deg, var(--grund), transparent); }
+  @supports (animation-timeline: scroll()) {
+    .rand.links { animation: an linear both; animation-timeline: --reihe; animation-range: 0 24px; }
+    .rand.rechts { animation: aus linear both; animation-timeline: --reihe; animation-range: calc(100% - 48px) 100%; }
+  }
+  @keyframes an { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes aus { from { opacity: 1; } to { opacity: 0; } }
   li { flex: none; width: 104px; scroll-snap-align: start; }
   .karte-spiel { display: grid; gap: var(--a1); text-decoration: none; color: var(--text); border-radius: var(--r2); }
   .karte-spiel :global(.mini) { border-radius: var(--r3); transition: transform 120ms ease-out; }

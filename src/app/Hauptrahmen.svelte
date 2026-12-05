@@ -13,18 +13,7 @@
   let { bereich, titel, children }: { bereich: Bereich; titel: string; children: Snippet } = $props();
 
   const REITER: [Bereich, string][] = [['spiele', '#/'], ['freunde', '#/freunde'], ['ranglisten', '#/ranglisten']];
-  let oben = $state(true), unten = $state(false), menue = $state(false);
-  function lage() {
-    const s = document.scrollingElement!;
-    oben = s.scrollTop < 4;
-    unten = s.scrollTop + innerHeight >= s.scrollHeight - 4;
-  }
-  $effect(() => {
-    lage();
-    const ro = new ResizeObserver(lage); ro.observe(document.body);
-    addEventListener('scroll', lage, { passive: true }); addEventListener('resize', lage);
-    return () => { ro.disconnect(); removeEventListener('scroll', lage); removeEventListener('resize', lage); };
-  });
+  let menue = $state(false);
   // Menü schließt bei Tipp daneben und mit Escape
   $effect(() => {
     if (!menue) return;
@@ -50,7 +39,7 @@
   </nav>
 {/snippet}
 
-<header class="kopf" class:schatten={!oben}>
+<header class="kopf">
   <div class="innen">
     <a class="marke" href="#/" aria-label={t('nav.spiele')}><Logo hoehe={22} /></a>
     <h1>{titel}</h1>
@@ -76,13 +65,18 @@
 
 <main class="inhalt">{@render children()}</main>
 
-<div class="ausblenden" class:weg={unten} aria-hidden="true"></div>
+<div class="ausblenden" aria-hidden="true"></div>
 {@render reiter('reiter-unten')}
 
 <style>
   .kopf { position: sticky; top: 0; z-index: 30; padding-top: env(safe-area-inset-top);
-    background: var(--grund); /* deckend: keine Schrift auf durchscheinender Fläche (Prüfliste C2) */ transition: box-shadow var(--dauer); }
-  .kopf.schatten { box-shadow: 0 1px 0 var(--linie), 0 6px 16px rgb(0 0 0 / .08); }
+    background: var(--grund); /* deckend: keine Schrift auf durchscheinender Fläche (Prüfliste C2) */ }
+  /* Schatten erscheint, sobald Inhalt unter den Kopf rutscht: an den Scrollstand gebunden (Compositor, kein Skript, kein Zwischenzustand).
+     Ohne Unterstützung (ältere Browser) bleibt der Kopf schattenlos. */
+  @supports (animation-timeline: scroll()) {
+    .kopf { animation: schatten linear both; animation-timeline: scroll(root); animation-range: 0 24px; }
+  }
+  @keyframes schatten { from { box-shadow: 0 1px 0 transparent; } to { box-shadow: 0 1px 0 var(--linie), 0 6px 16px rgb(0 0 0 / .08); } }
   .innen { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: var(--a1); min-height: 56px; padding: 0 var(--a2) 0 var(--a3); }
   .marke { color: var(--akzent); display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: var(--ziel); }
   h1 { font-size: 22px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
@@ -113,9 +107,14 @@
   .reiter-unten a.an { color: var(--akzent); }
   .reiter-unten a:active { background: var(--flaeche2); }
   .reiter-oben { display: none; }
+  /* Unten blendet der Inhalt aus, solange noch etwas folgt; in den letzten 48 px vor dem Ende verschwindet die Blende.
+     Kann man nicht scrollen, gilt der Grundzustand: unsichtbar. */
   .ausblenden { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); height: 40px; z-index: 29; pointer-events: none;
-    background: linear-gradient(transparent, var(--grund)); transition: opacity var(--dauer); }
-  .ausblenden.weg { opacity: 0; }
+    background: linear-gradient(transparent, var(--grund)); opacity: 0; }
+  @supports (animation-timeline: scroll()) {
+    .ausblenden { animation: blende linear both; animation-timeline: scroll(root); animation-range: calc(100% - 48px) 100%; }
+  }
+  @keyframes blende { from { opacity: 1; } to { opacity: 0; } }
 
   @media (min-width: 840px) {
     .reiter-unten { display: none; }

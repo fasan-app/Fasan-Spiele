@@ -40,8 +40,7 @@
 </div>
 
 <style>
-  .vorschalt { flex: 1; margin-bottom: calc(-1 * var(--a6)); display: flex; flex-direction: column; gap: var(--a4); animation: auf calc(var(--dauer) * 1.2) ease-out both; }
-  @keyframes auf { from { opacity: 0; } }
+  .vorschalt { flex: 1; margin-bottom: calc(-1 * var(--a6)); display: flex; flex-direction: column; gap: var(--a4); }
   h2 { font-size: 30px; line-height: 1.1; margin: var(--a2) 0 0; letter-spacing: -0.015em; overflow-wrap: anywhere; hyphens: auto; }
   .kurz { margin: calc(-1 * var(--a2)) 0 0; font-size: 17px; color: var(--leise); line-height: 1.45; }
   .sogehts { justify-self: start; align-self: flex-start; margin: calc(-1 * var(--a4)) 0 calc(-1 * var(--a2)); background: none; border: 0; padding: 0; min-height: var(--ziel); color: var(--akzent); font: inherit; font-weight: 600; cursor: pointer;

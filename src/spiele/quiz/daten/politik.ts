@@ -43,6 +43,11 @@ export const POLITIK: Frage[] = [
     'Außenminister Joschka Fischer begründete es mit „Nie wieder Auschwitz“; er wurde mit einem Farbbeutel getroffen. Manche Mitglieder traten aus. Kritiker sahen Verrat, Befürworter Verantwortung – beides gehört zur Geschichte.',
     S('Deutsches Historisches Institut: Der Kosovo-Krieg und die Grünen', 'forschung', 'https://germanhistorydocs.org/de/ein-neues-deutschland-1990-2023/ghdi:video-5132')),
   // ── Skandale und was daraus wurde ──
+  Q('fraktionsgeld', 'politik', 'Vor der Bundestagswahl 2013 warben mehrere Bundestagsfraktionen mit Fraktionsgeld für ihre Partei, etwa in Fraktionszeitungen. Der Bundestagspräsident wertete das als unzulässige Spende. Welche Partei musste am meisten zahlen?',
+    ['Die Linke', 'SPD', 'Grüne', 'CDU'], 0,
+    'Fraktionen werden aus Steuergeld bezahlt und dürfen ihre Partei nicht im Wahlkampf unterstützen. Die Strafe war das Dreifache des Betrags: Die Linke zahlte 90.168 €, die SPD 44.234 €, die Grünen etwas über 17.000 €, die CDU rund 94 €.',
+    S('Deutscher Bundestag, Drucksache 19/30520: Bericht über die Rechenschaftsberichte 2015 bis 2019 der Parteien (S. 39)', 'amtlich', 'https://dserver.bundestag.de/btd/19/305/1930520.pdf')),
+
   Q('flick', 'politik', 'In der Flick-Affäre der 1980er Jahre hatten CDU/CSU, FDP und SPD verdeckte Spenden erhalten. Wofür wurde Wirtschaftsminister Otto Graf Lambsdorff (FDP) 1987 verurteilt?',
     ['Bestechlichkeit', 'Steuerhinterziehung', 'Untreue im Amt', 'Gar nicht, er wurde freigesprochen'], 1,
     'Bestechung ließ sich nicht nachweisen. Lambsdorff war 1984 zurückgetreten. Der Versuch, die Beteiligten nachträglich zu amnestieren, scheiterte am öffentlichen Protest. Die Affäre gilt als erster großer Politskandal der Bundesrepublik.',

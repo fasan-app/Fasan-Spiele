@@ -65,7 +65,13 @@ a { color: var(--akzent); }
 .knopf:not(.leise) { box-shadow: 0 1px 0 rgb(255 255 255 / .25) inset, 0 2px 0 color-mix(in srgb, var(--akzent) 70%, black), 0 6px 14px color-mix(in srgb, var(--akzent) 30%, transparent); }
 .knopf:active { transform: translateY(2px) scale(0.98); box-shadow: 0 0 0 color-mix(in srgb, var(--akzent) 70%, black); }
 @media (hover: hover) { .knopf:hover { filter: brightness(1.06); } }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+/* Seitenwechsel ohne falsche Zwischenbilder: erst blendet die alte Seite aus, dann die neue ein („fade through“), nie beide
+   übereinander. Zwischen den Hauptbereichen gibt es keinen Übergang (App.svelte): Kopf und Reiter bleiben, der Inhalt tauscht sofort. */
+::view-transition-old(root) { animation: 90ms ease-in both seite-raus; }
+::view-transition-new(root) { animation: 120ms ease-out 90ms both seite-rein; }
+@keyframes seite-raus { to { opacity: 0; } }
+@keyframes seite-rein { from { opacity: 0; } }
+
 .knopf[disabled] { opacity: 0.45; cursor: default; }
 .knopf.leise { background: transparent; color: var(--akzent); }
 .knopf.klein { min-height: 40px; padding: 0 var(--a4); }

@@ -9,6 +9,9 @@ export type Sammlung = 'favoriten' | 'zuletzt' | 'gemeinsam' | 'kurz' | 'alle' |
 export interface Nutzerdaten { favoriten: string[]; zuletzt: Record<string, number>; offen: { id: string; text: string }[] }
 
 /** Alles, was die Startseite vom Gerät braucht, in einem Schritt laden: so erscheint sie einmal fertig und springt nicht nach. */
+let letzte: Nutzerdaten | null = null;
+/** Zuletzt geladener Stand, sofort verfügbar: beim Zurückkehren erscheint die Seite gleich fertig (kein leeres Zwischenbild). */
+export const zwischenstand = (): Nutzerdaten | null => (letzte ? { ...letzte, favoriten: [...letzte.favoriten], zuletzt: { ...letzte.zuletzt }, offen: [...letzte.offen] } : null);
 export async function nutzerdaten(): Promise<Nutzerdaten> {
   const [favoriten, zuletzt, vier, z2048] = await Promise.all([
     lesen<string[]>('favoriten'), lesen<Record<string, number>>('zuletzt'),
@@ -19,11 +22,13 @@ export async function nutzerdaten(): Promise<Nutzerdaten> {
   if (z2048 && !z2048.vorbei && z2048.punkte > 0) offen.push({ id: 'z2048', text: tn('allg.punkte', z2048.punkte) });
   const z = zuletzt ?? {};
   offen.sort((a, b) => (z[b.id] ?? 0) - (z[a.id] ?? 0));
-  return { favoriten: (favoriten ?? []).filter((id) => SPIELE.some((s) => s.id === id)), zuletzt: z, offen };
+  letzte = { favoriten: (favoriten ?? []).filter((id) => SPIELE.some((s) => s.id === id)), zuletzt: z, offen };
+  return zwischenstand()!;
 }
 
 export const favoritSetzen = async (d: Nutzerdaten, id: string) => {
   d.favoriten = d.favoriten.includes(id) ? d.favoriten.filter((f) => f !== id) : [...d.favoriten, id];
+  if (letzte) letzte.favoriten = [...d.favoriten];
   await schreiben('favoriten', d.favoriten);
 };
 

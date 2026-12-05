@@ -4,22 +4,21 @@
      Alles vom Gerät wird vor dem ersten Zeichnen geladen, damit nichts nachrutscht. -->
 <script lang="ts">
   import { finde } from '../spiele/katalog';
-  import Hauptrahmen from './Hauptrahmen.svelte';
   import Regal from './Regal.svelte';
   import Miniatur from '../ui/Miniatur.svelte';
   import { nurFluechtig } from '../kern/speicher';
   import { version, jetztWechseln, aufUpdatesPruefen, VERSION_TEXT } from './version.svelte';
-  import { nutzerdaten, spieleIn, titelVon, REGALE, type Nutzerdaten } from './sammlungen';
+  import { nutzerdaten, zwischenstand, spieleIn, titelVon, REGALE, type Nutzerdaten } from './sammlungen';
   import { KATEGORIEN } from '../spiele/katalog';
   import { t } from '../texte';
 
-  let d = $state<Nutzerdaten | null>(null);
+  let d = $state<Nutzerdaten | null>(zwischenstand());
   void nutzerdaten().then((n) => (d = n));
   const weiter = $derived(d?.offen[0]);
   const weiterSpiel = $derived(weiter ? finde(weiter.id) : undefined);
 </script>
 
-<Hauptrahmen bereich="spiele" titel={t('start.titel')}>
+
   {#if version.neu}
     <p class="karte hinweis neu">{t('version.neu')} <button class="knopf klein" onclick={jetztWechseln}>{t('version.neuLaden')}</button></p>
   {/if}
@@ -52,11 +51,9 @@
       <button class="leiste" onclick={aufUpdatesPruefen} disabled={version.pruefung === 'laeuft'}>{t('version.pruefen')}</button></p>
     <p role="status" class="status">{version.pruefung === 'laeuft' ? t('version.prueft') : version.pruefung === 'aktuell' ? t('version.aktuell') : version.pruefung === 'fehler' ? t('version.fehler') : ''}</p>
   </footer>
-</Hauptrahmen>
+
 
 <style>
-  .seite { animation: auf calc(var(--dauer) * 1.2) ease-out both; }
-  @keyframes auf { from { opacity: 0; } }
   .hinweis { margin: var(--a2) 0; }
   .neu { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); flex-wrap: wrap; }
   .weiter { display: flex; align-items: center; gap: var(--a3); background: var(--flaeche); border-radius: var(--r3); padding: var(--a3);
