@@ -13,7 +13,7 @@
   interface Zeile { name: string; b: Bilanz; einheit: string; nachkomma: number }
   let trainings: Zeile[] = $state([]), raetsel: { name: string; r: Rekord }[] = $state([]), punkte: { name: string; wert: number }[] = $state([]);
   /** Brettspiele gegen den Computer: Bilanz je Stufe */
-  const BRETT = ['vier', 'muehle', 'dame'] as const;
+  const BRETT = ['vier', 'muehle', 'dame', 'sperrsteine'] as const;
   let brett: { id: (typeof BRETT)[number]; b: Record<string, [number, number, number]> }[] = $state([]), atem = $state(0), geladen = $state(false);
 
   void (async () => {

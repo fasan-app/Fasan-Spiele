@@ -13,15 +13,15 @@ let letzte: Nutzerdaten | null = null;
 /** Zuletzt geladener Stand, sofort verfügbar: beim Zurückkehren erscheint die Seite gleich fertig (kein leeres Zwischenbild). */
 export const zwischenstand = (): Nutzerdaten | null => (letzte ? { ...letzte, favoriten: [...letzte.favoriten], zuletzt: { ...letzte.zuletzt }, offen: [...letzte.offen] } : null);
 export async function nutzerdaten(): Promise<Nutzerdaten> {
-  const BRETT = ['vier', 'muehle', 'dame'];
+  const BRETT = ['vier', 'muehle', 'dame', 'sperrsteine'];
   const [favoriten, zuletzt, z2048, ...brett] = await Promise.all([
     lesen<string[]>('favoriten'), lesen<Record<string, number>>('zuletzt'), lesen<{ vorbei: boolean; punkte: number }>('partie/2048'),
-    ...BRETT.map((id) => lesen<{ modus: { art: string; stufe?: number } } | null>(`partie/${id}/lokal`)),
+    ...BRETT.map((id) => lesen<{ modus: { art?: string; stufe?: number; plaetze?: number[] } } | null>(`partie/${id}/lokal`)),
   ]);
   const offen: Nutzerdaten['offen'] = [];
   BRETT.forEach((id, i) => {
-    const p = brett[i] as { modus: { art: string; stufe?: number } } | null | undefined;
-    if (p) offen.push({ id, text: p.modus.art === 'computer' ? t('start.offen.computer', p.modus.stufe ?? 1) : t('start.offen.zuzweit') });
+    const p = brett[i] as { modus: { art?: string; stufe?: number; plaetze?: number[] } } | null | undefined;
+    if (p) offen.push({ id, text: p.modus.plaetze ? t('start.offen.mehrere', p.modus.plaetze.length) : p.modus.art === 'computer' ? t('start.offen.computer', p.modus.stufe ?? 1) : t('start.offen.zuzweit') });
   });
   if (z2048 && !z2048.vorbei && z2048.punkte > 0) offen.push({ id: 'z2048', text: tn('allg.punkte', z2048.punkte) });
   const z = zuletzt ?? {};

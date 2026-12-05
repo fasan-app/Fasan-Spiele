@@ -29,6 +29,7 @@ const FOLGEN: Record<string, Geste[]> = {
   wortraten: [t(14, 44, 0, 'geste.buchstabeRaten'), t(34, 44, 0)],
   atem: [h(24, 24, 1, 'geste.einatmen'), h(24, 24, 1, 'geste.ausatmen')],
   vier: [t(24, 6, 0, 'geste.spalteTippen'), t(32, 6, 1)],
+  sperrsteine: [t(24, 44, 0, 'geste.wuerfeln', 700), t(14, 38, 4, 'geste.figurTippen'), t(24, 28, 4, 'geste.zielTippen')],
   muehle: [t(13, 13, 0, 'geste.muehleSetzen'), t(35, 24, 1, 'geste.zugSetzen', 900), t(24, 42, 1), t(35, 35, 2, 'geste.muehleSchlagen')],
   tauziehen: [t(24, 36, 1, 'geste.schnellTippen', 500), t(24, 36, 2, undefined, 500)],
   kartoffel: [t(24, 28, 1, 'geste.zeichenTippen'), t(24, 28, 2, 'geste.weitergeben')],
