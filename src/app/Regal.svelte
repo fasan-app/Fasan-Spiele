@@ -53,7 +53,7 @@
   @keyframes an { from { opacity: 0; } to { opacity: 1; } }
   @keyframes aus { from { opacity: 1; } to { opacity: 0; } }
   li { flex: none; width: 76px; scroll-snap-align: start; }
-  .karte-spiel { display: grid; gap: var(--a1); text-decoration: none; color: var(--text); border-radius: var(--r2); }
+  .karte-spiel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a1); text-decoration: none; color: var(--text); border-radius: var(--r2); }
   .karte-spiel :global(.mini) { border-radius: 18px; transition: transform 120ms ease-out; }
   .karte-spiel:active :global(.mini) { transform: scale(.96); }
   /* Trennen nur lange Wörter (ab 10 Zeichen, je Teil mindestens 4): „Reaktions-zeit“ ja, „ei-ner“ nie. */

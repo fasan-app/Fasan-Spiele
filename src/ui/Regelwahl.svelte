@@ -65,7 +65,7 @@
   .regelwahl.wartet { visibility: hidden; }
   .klasse { margin: 0; font-size: 14px; line-height: 20px; min-height: 20px; color: var(--leise); }
   .klasse.frei { color: var(--text); }
-  .auf { justify-self: start; min-height: var(--ziel); margin: calc(-1 * var(--a2)) 0 0; padding: 0; background: none; border: 0; color: var(--akzent); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .auf { justify-self: start; min-height: var(--ziel); margin: calc(-1 * var(--a2)) 0 0; padding: 0 var(--a2) 0 0; background: none; border: 0; color: var(--akzent); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .pfeil { display: inline-block; margin-left: 4px; transform: rotate(90deg); }
   .pfeil.offen { transform: rotate(-90deg); }
   .felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a4) var(--a2); }
