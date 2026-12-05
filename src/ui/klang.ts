@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: MPL-2.0
+// Fasan Spiele – zentrale Klangerzeugung (Web Audio, alles selbst erzeugt, keine Dateien, keine fremden Server).
+// Statt nackter Sinus- und Rechtecktöne: Rauschen durch Filter (Klick, Holz, Würfel), modale Resonanzen (Holz, Marimba),
+// FM-Glocken (Erfolg), weiche Hüllkurven ohne Knacken, ein erzeugter kurzer Raumhall und ein Begrenzer am Ausgang.
+// Jeder Aufruf variiert Tonhöhe und Lautstärke leicht, damit Wiederholungen nicht maschinell klingen.
+// Alle Spiele nutzen nur diese Rezepte: Ein besserer Klang wirkt so überall auf einmal.
+
+export type Rezept = 'klick' | 'stift' | 'holz' | 'aufprall' | 'wuerfel' | 'karte' | 'erfolg' | 'fanfare' | 'fehler' | 'dran' | 'knopf';
+
+interface Kette { ctx: AudioContext; ein: GainNode; hall: GainNode; rauschen: AudioBuffer }
+let kette: Kette | null = null;
+
+/** Baut die Ausgangskette einmal: Eingang → (trocken + Hall) → Begrenzer → Lautsprecher. */
+export function klangKette(ctx: AudioContext): Kette {
+  if (kette && kette.ctx === ctx) return kette;
+  const ein = ctx.createGain(); ein.gain.value = 0.9;
+  const begrenzer = ctx.createDynamicsCompressor();
+  begrenzer.threshold.value = -14; begrenzer.knee.value = 8; begrenzer.ratio.value = 6; begrenzer.attack.value = 0.003; begrenzer.release.value = 0.12;
+  const hallEin = ctx.createGain(); hallEin.gain.value = 0.14;
+  const faltung = ctx.createConvolver(); faltung.buffer = impuls(ctx, 0.9, 3.2);
+  ein.connect(begrenzer); ein.connect(hallEin).connect(faltung).connect(begrenzer);
+  begrenzer.connect(ctx.destination);
+  const n = Math.floor(ctx.sampleRate * 1), rauschen = ctx.createBuffer(1, n, ctx.sampleRate), d = rauschen.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  kette = { ctx, ein, hall: hallEin, rauschen };
+  return kette;
+}
+
+/** Erzeugte Raum-Impulsantwort (Stereo-Rauschen mit exponentiellem Abklingen): kleiner, warmer Raum. */
+function impuls(ctx: AudioContext, dauer: number, abfall: number): AudioBuffer {
+  const n = Math.floor(ctx.sampleRate * dauer), b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let k = 0; k < 2; k++) {
+    const d = b.getChannelData(k);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** abfall;
+  }
+  return b;
+}
+
+const streu = (x: number, anteil = 0.04) => x * (1 + (Math.random() * 2 - 1) * anteil);
+
+/** Hüllkurve ohne Knacken: kurzer Anstieg, exponentielles Abklingen. */
+function huelle(ctx: AudioContext, ziel: AudioNode, t: number, laut: number, an: number, ab: number): GainNode {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, laut), t + an);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + an + ab);
+  g.connect(ziel);
+  return g;
+}
+
+function rauschStoss(k: Kette, t: number, typ: BiquadFilterType, f: number, q: number, laut: number, ab: number, panorama = 0): void {
+  const { ctx } = k, q1 = ctx.createBufferSource(); q1.buffer = k.rauschen;
+  q1.playbackRate.value = streu(1, 0.1);
+  const filter = ctx.createBiquadFilter(); filter.type = typ; filter.frequency.value = streu(f); filter.Q.value = q;
+  const pan = ctx.createStereoPanner(); pan.pan.value = panorama;
+  q1.connect(filter).connect(pan);
+  pan.connect(huelle(ctx, k.ein, t, streu(laut, 0.12), 0.0015, ab));
+  q1.start(t, Math.random() * 0.5); q1.stop(t + ab + 0.05);
+}
+
+/** Gedämpfte Eigenschwingung (modale Synthese): Grundlage für Holz, Marimba, Stifte. */
+function mode(k: Kette, t: number, f: number, laut: number, ab: number, panorama = 0): void {
+  const { ctx } = k, o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+  const pan = ctx.createStereoPanner(); pan.pan.value = panorama;
+  o.connect(pan); pan.connect(huelle(ctx, k.ein, t, laut, 0.002, ab));
+  o.start(t); o.stop(t + ab + 0.05);
+}
+
+/** FM-Glocke: Träger mit nicht-harmonischem Modulator, Modulationstiefe klingt ab → heller Anschlag, warmes Ausklingen. */
+function glocke(k: Kette, t: number, f: number, laut: number, ab: number): void {
+  const { ctx } = k, traeger = ctx.createOscillator(), mod = ctx.createOscillator(), tiefe = ctx.createGain();
+  traeger.frequency.value = f; mod.frequency.value = f * 3.5;
+  tiefe.gain.setValueAtTime(f * 2.2, t); tiefe.gain.exponentialRampToValueAtTime(f * 0.05, t + ab * 0.6);
+  mod.connect(tiefe).connect(traeger.frequency);
+  traeger.connect(huelle(ctx, k.ein, t, laut, 0.003, ab));
+  traeger.start(t); mod.start(t); traeger.stop(t + ab + 0.05); mod.stop(t + ab + 0.05);
+}
+
+/** Marimba-artiger Ton: Grundton plus vierfacher Teilton, der schneller verklingt. */
+export function marimba(ctx: AudioContext, f: number, dauer = 0.4, laut = 0.22, t = ctx.currentTime + 0.005): void {
+  const k = klangKette(ctx);
+  mode(k, t, f, laut, Math.max(0.03, dauer));
+  mode(k, t, f * 3.93, laut * 0.18, Math.max(0.02, dauer * 0.25));
+  mode(k, t, f * 2, laut * 0.08, Math.max(0.02, dauer * 0.4));
+}
+
+/** Spielt ein Rezept. stärke 0…1 skaliert Lautstärke (z. B. Fallhöhe). */
+export function spiele(ctx: AudioContext, rezept: Rezept, staerke = 1, hoehe = 1): void {
+  const k = klangKette(ctx), t = ctx.currentTime + 0.005, s = Math.max(0.15, Math.min(1, staerke));
+  switch (rezept) {
+    case 'klick': rauschStoss(k, t, 'highpass', 3800, 0.7, 0.10 * s, 0.012); break;
+    case 'knopf': rauschStoss(k, t, 'bandpass', 2600, 1.2, 0.07 * s, 0.018); mode(k, t, streu(1900), 0.025 * s, 0.03); break;
+    case 'stift': // Klapper am Rad: harter Anschlag plus kurzer heller Nachklang
+      rauschStoss(k, t, 'bandpass', 3000 * hoehe, 2.5, 0.2 * s, 0.012 + 0.012 * s);
+      mode(k, t, streu(1700 * hoehe, 0.06), 0.07 * s, 0.02 + 0.03 * s);
+      break;
+    case 'holz': // Spielstein auf Holzbrett
+      rauschStoss(k, t, 'bandpass', 900, 2.2, 0.32 * s, 0.05);
+      mode(k, t, streu(185), 0.30 * s, 0.09); mode(k, t, streu(540), 0.11 * s, 0.06); mode(k, t, streu(1230), 0.05 * s, 0.035);
+      break;
+    case 'aufprall': { // tiefer, mit kurzem Nachfedern
+      rauschStoss(k, t, 'lowpass', 1400, 0.8, 0.30 * s, 0.07);
+      const o = ctx.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.12);
+      o.connect(huelle(ctx, k.ein, t, 0.35 * s, 0.002, 0.14)); o.start(t); o.stop(t + 0.2);
+      rauschStoss(k, t + 0.085, 'bandpass', 900, 2, 0.08 * s, 0.03);
+      break;
+    }
+    case 'wuerfel': { // mehrere Anschläge, immer dichter und leiser, leicht im Raum verteilt
+      let z = 0;
+      for (let i = 0; i < 7; i++) {
+        z += 0.03 + Math.random() * 0.06 * (1 - i / 9);
+        const pan = Math.random() * 0.6 - 0.3, l = (1 - i / 8) * s;
+        rauschStoss(k, t + z, 'bandpass', 1600 + Math.random() * 1600, 2.5, 0.16 * l, 0.025, pan);
+        mode(k, t + z, 700 + Math.random() * 700, 0.05 * l, 0.03, pan);
+      }
+      break;
+    }
+    case 'karte': { // Wischen: Rauschen mit wanderndem Filter
+      const { ctx: c } = k, q1 = c.createBufferSource(); q1.buffer = k.rauschen;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+      f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(3400, t + 0.11);
+      q1.connect(f).connect(huelle(c, k.ein, t, 0.12 * s, 0.02, 0.1)); q1.start(t); q1.stop(t + 0.16);
+      break;
+    }
+    case 'dran': marimba(ctx, streu(659, 0.01), 0.35, 0.16 * s, t); marimba(ctx, streu(988, 0.01), 0.45, 0.14 * s, t + 0.11); break;
+    case 'erfolg': glocke(k, t, 1046, 0.16 * s, 0.9); glocke(k, t + 0.07, 1568, 0.10 * s, 1.1); break;
+    case 'fehler': { // weiches, tiefes „Bonk“ statt Rechteck-Schnarren
+      const o = ctx.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.18);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+      o.connect(f).connect(huelle(ctx, k.ein, t, 0.22 * s, 0.006, 0.22)); o.start(t); o.stop(t + 0.3);
+      mode(k, t, 116, 0.12 * s, 0.18);
+      break;
+    }
+    case 'fanfare': { // Dur-Arpeggio mit Glocke und warmem Bett
+      const noten = [523.25, 659.25, 783.99, 1046.5];
+      noten.forEach((f, i) => { marimba(ctx, f, 0.5, 0.17 * s, t + i * 0.09); glocke(k, t + i * 0.09, f * 2, 0.04 * s, 0.8); });
+      for (const f of [261.63, 392, 523.25]) {
+        const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, t + 0.3); lp.frequency.exponentialRampToValueAtTime(2200, t + 0.7);
+        o.connect(lp).connect(huelle(ctx, k.ein, t + 0.3, 0.035 * s, 0.25, 1.1)); o.start(t + 0.3); o.stop(t + 1.8);
+      }
+      break;
+    }
+  }
+}

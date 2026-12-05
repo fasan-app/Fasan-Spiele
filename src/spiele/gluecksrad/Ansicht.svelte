@@ -138,8 +138,8 @@
   async function drehen(schwung: number) {
     if (!s || !radKomp) return;
     radWartet = false; beschaeftigt = true; radText = t('gr.radLaeuft');
-    const z = Strom.frisch(), ziel = z.zahl(FELDER), innen = z.bruch() - 0.5; // Ergebnis steht beim Anstoßen fest
-    await radKomp.drehen(ziel, schwung, innen);
+    const z = Strom.frisch(), ziel = z.zahl(FELDER); // Ergebnis steht beim Anstoßen fest
+    await radKomp.drehen(ziel, schwung);
     const f = felder[ziel]!;
     radText = f.t === 'geld' ? `${geld(f.betrag)}!` : t(`gr.feld.${f.t}`);
     if (f.t === 'bankrott' || f.t === 'aussetzen') { melde('falsch'); ruetteln(radFlaeche, 8); } else melde('gut');

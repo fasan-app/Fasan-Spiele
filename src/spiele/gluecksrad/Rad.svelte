@@ -3,9 +3,11 @@
      der Wischgeste ändert nur, wie viele Runden es dreht. Stifte klicken hörbar und fühlbar, das Rad rollt wie mit Reibung aus. -->
 <script lang="ts">
   import type { Feld } from './regeln';
-  import { melde, spieleTon } from '../../ui/rueckmeldung';
+  import { melde, spieleKlang } from '../../ui/rueckmeldung';
   import { t } from '../../texte';
-  import { bewege, wippe, KURVEN } from '../../ui/bewegung';
+  import { still } from '../../ui/effekte';
+  import { bahnZu, TAKT } from './physik';
+  const ZUNGE_GRAD = 0.72; // sichtbarer Zeigerausschlag je Rechen-Grad der Zunge
 
   let { felder, wartet = false, onschwung }: { felder: Feld[]; wartet?: boolean; onschwung?: (schwung: number) => void } = $props();
   const FARBEN = ['#E5484D', '#F28C28', '#E9B23C', '#2BB673', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899'];
@@ -17,28 +19,43 @@
   const seg = $derived(360 / felder.length);
   const R = 188;
 
-  /** Dreht so, dass der Zeiger oben auf Feld „ziel“ zeigt (nie genau auf eine Kante). */
-  export function drehen(ziel: number, schwung = 1, innen = 0): Promise<void> {
+  /**
+   * Dreht so, dass der Zeiger oben auf Feld „ziel“ zeigt. Die Bahn kommt aus der Physik (physik.ts): Reibung, Stifte, Zunge an der Feder.
+   * Sie ist vorab gerechnet und endet im Zielfeld; hier wird sie nur abgespielt (Scheibe und Zunge als Compositor-Animation),
+   * Klang und Haptik folgen der echten Radgeschwindigkeit beim jeweiligen Anschlag.
+   */
+  export function drehen(ziel: number, schwung = 1): Promise<void> {
     if (!scheibe) return Promise.resolve();
     dreht = true;
-    const runden = 3 + Math.round(Math.min(4, Math.max(0, schwung) * 2));
-    const versatz = Math.max(-0.38, Math.min(0.38, innen)) * seg;
-    const zielWinkel = 360 - (ziel * seg + seg / 2 + versatz);
-    const start = winkel, ende = start + runden * 360 + ((((zielWinkel - start) % 360) + 360) % 360);
-    const lauf = bewege(scheibe, { transform: `rotate(${start}deg)` }, { transform: `rotate(${ende}deg)` }, 3600 + runden * 280, KURVEN.ausrollen);
-    let stift = Math.floor(start / seg), aktiv = true;
+    const bahn = bahnZu(felder.length, ziel, winkel, 650 + Math.min(1, Math.max(0, schwung) / 2) * 800);
+    const n = bahn.winkel.length, dauerMs = (n - 1) / TAKT * 1000;
+    const kw: Keyframe[] = [], kz: Keyframe[] = [];
+    for (let i = 0; i < n; i++) {
+      const offset = i / (n - 1);
+      kw.push({ offset, transform: `rotate(${bahn.winkel[i]}deg)` });
+      kz.push({ offset, transform: `rotate(${-bahn.zunge[i]! * ZUNGE_GRAD}deg)` });
+    }
+    const opt = { duration: still() ? Math.min(dauerMs, 1200) : dauerMs, easing: 'linear', fill: 'forwards' as const };
+    const aw = scheibe.animate(kw, opt), az = zeiger?.animate(kz, opt), t0 = performance.now();
+    let k = 0, aktiv = true;
     const horch = () => {
       if (!aktiv) return;
-      const w = start + (ende - start) * lauf.stand(), k = Math.floor(w / seg);
-      if (k !== stift) {
-        stift = k; spieleTon(1500, 0.015);
-        if (zeiger) wippe(zeiger, 'rotate(-16deg)', 220);
-        if (lauf.stand() > 0.55) melde('tick');
+      const t = (performance.now() - t0) / 1000;
+      while (k < bahn.anschlaege.length && bahn.anschlaege[k]!.t <= t) {
+        const v = Math.abs(bahn.anschlaege[k]!.v);
+        // schnell: leise, hell, dicht; langsam: laut, dumpf, einzeln – wie ein echtes Rad. Haptik nur, wenn einzelne Schläge spürbar sind
+        spieleKlang('stift', Math.min(1, 0.35 + 480 / (v + 300)), Math.max(0.8, Math.min(1.5, 1.5 - v / 2200)));
+        if (v < 420) melde('tick');
+        k++;
       }
       requestAnimationFrame(horch);
     };
     requestAnimationFrame(horch);
-    return lauf.fertig.then(() => { aktiv = false; winkel = ende % 360; scheibe!.style.transform = `rotate(${winkel}deg)`; dreht = false; });
+    return aw.finished.then(() => {
+      aktiv = false; winkel = bahn.ende % 360;
+      try { aw.commitStyles(); aw.cancel(); az?.cancel(); } catch { /* Element weg */ }
+      scheibe!.style.transform = `rotate(${winkel}deg)`; dreht = false;
+    }, () => { aktiv = false; dreht = false; });
   }
 
   let wisch: { x: number; y: number; t: number } | null = null;
