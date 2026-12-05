@@ -6,13 +6,13 @@
   import Vorschalt from '../../ui/Vorschalt.svelte';
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { regeln, rad, tafel, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
   import { kiZug, STUFEN } from './ki';
   import { RAETSEL, type Raetsel } from './raetsel';
   import Rad from './Rad.svelte';
   import { Strom } from '../../kern/zufall';
-  import { melde, spieleTon, tonBereit } from '../../ui/rueckmeldung';
+  import { melde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { t, format, type Schluessel } from '../../texte';
@@ -79,6 +79,17 @@
     }));
     return m;
   });
+  // Jedes Täfelchen klackt in der Mitte seiner Drehung (Treffer), bei „Lösen“ leiser und dichter
+  let klackLetzte: unknown = null, klackUhren: number[] = [];
+  $effect(() => {
+    if (!s || s.letzte === klackLetzte) return;
+    klackLetzte = s.letzte;
+    const l = s.letzte, treffer = l.art === 'treffer' || l.art === 'vokal', loesen = l.art === 'geloest';
+    if (!treffer && !loesen) return;
+    untrack(() => { for (const u of klackUhren) clearTimeout(u); klackUhren = []; });
+    for (const ms of verzug.values()) klackUhren.push(window.setTimeout(() => spieleKlang('holz', loesen ? 0.25 : 0.45, 1.3), ms + 200));
+  });
+  $effect(() => () => { for (const u of klackUhren) clearTimeout(u); });
   const sichtbar = (z: string) => !!s && s.gerufen.includes(z);
 
   function aufforderung(): string {
@@ -210,7 +221,7 @@
     <div class="wand" aria-label={t('gr.wand')}>
       {#each zellen as zeile, y (y)}
         {#each zeile as c, x (`${s.nr}-${y}-${x}`)}
-          <span class="zelle {c.art}" class:offen={c.art === 'b' && sichtbar(c.z)} style:--v="{verzug.get(`${y}-${x}`) ?? 0}ms" aria-hidden="true">{c.art === 'z' || (c.art === 'b' && sichtbar(c.z)) ? c.z : ''}</span>
+          <span class="zelle {c.art}" class:offen={c.art === 'b' && sichtbar(c.z)} style:--v="{verzug.get(`${y}-${x}`) ?? 0}ms" aria-hidden="true">{#if c.art === 'b'}<i class="vorn"></i><i class="hinten">{sichtbar(c.z) ? c.z : ''}</i>{:else if c.art === 'z'}{c.z}{/if}</span>
         {/each}
       {/each}
     </div>
@@ -298,13 +309,15 @@
 
   /* Ratewand: 4 × 14 Felder, Fernsehgrün, weiße Täfelchen */
   .wand { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; padding: 8px; border-radius: var(--r2); background: #0B3B32; box-shadow: inset 0 0 0 3px #E9B23C, 0 8px 20px rgb(0 0 0 / .2); perspective: 600px; }
-  .zelle { aspect-ratio: 4 / 5; border-radius: 3px; display: grid; place-items: center; font-weight: 900; font-size: clamp(12px, 4.4vw, 26px); line-height: 1; color: #111; font-family: var(--schrift); }
+  .zelle { position: relative; aspect-ratio: 4 / 5; border-radius: 3px; display: grid; place-items: center; font-weight: 900; font-size: clamp(12px, 4.4vw, 26px); line-height: 1; color: #111; font-family: var(--schrift); }
   .zelle.aus { background: #15574A; }
-  .zelle.b, .zelle.z { background: #FAFAF6; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12); }
-  .zelle.b:not(.offen) { background: #FAFAF6; }
-  .zelle.offen { animation: wende 460ms both; animation-delay: var(--v); }
-  @keyframes wende { 0% { transform: rotateY(0); background: #FAFAF6; color: transparent; } 45% { transform: rotateY(90deg); background: #7DD3FC; color: transparent; } 55% { transform: rotateY(90deg); color: #111; } 100% { transform: rotateY(0); background: #FAFAF6; color: #111; } }
-  @media (prefers-reduced-motion: reduce) { .zelle.offen { animation: none; } }
+  .zelle.z { background: #FAFAF6; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12); }
+  /* Drehtäfelchen wie im Studio: zwei Seiten (leer / Buchstabe) um die Hochachse, die Rückseite zeigt nach dem Wenden den Buchstaben */
+  .zelle.b { transform-style: preserve-3d; transition: transform 520ms cubic-bezier(.3, 1.35, .5, 1) var(--v); will-change: transform; }
+  .zelle.b.offen { transform: rotateY(180deg); }
+  .zelle i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; border-radius: 3px; background: #FAFAF6; backface-visibility: hidden; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12); }
+  .zelle .hinten { transform: rotateY(180deg); }
+  @media (prefers-reduced-motion: reduce) { .zelle.b { transition: none; } }
   .kategorie { display: flex; justify-content: space-between; align-items: center; margin: 0; min-height: 28px; font-weight: 800; letter-spacing: .02em; }
   .kategorie span:first-child { background: #0B3B32; color: #FFF6D8; padding: 3px 12px; border-radius: 999px; font-size: 14px; }
   .kategorie .zahl { font-weight: 400; font-size: 13px; }
