@@ -24,7 +24,7 @@
   <p class="wort" style:color={FARBEN[tinte]![1]} aria-live="assertive">{falsch ? t('farbwort.daneben') : t(FARBEN[wort]![0]).toLocaleUpperCase()}</p>
   <div class="knoepfe">
     {#each FARBEN as [name, farbe], i (name)}
-      <button class="wahl" onpointerdown={(e) => wahl(i, e.timeStamp)}><span style:background={farbe}></span>{name}</button>
+      <button class="wahl" onpointerdown={(e) => wahl(i, e.timeStamp)}><span style:background={farbe}></span>{t(name)}</button>
     {/each}
   </div>
 </div>

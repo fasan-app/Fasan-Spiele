@@ -46,6 +46,7 @@
     <svg viewBox="0 0 120 120" class="ballon" aria-label={t('wortraten.noch', LEBEN - fehler)}>
       <line x1="60" y1={60 - (LEBEN - fehler) + 12 + (LEBEN - fehler) * 4.5} x2="60" y2="118" stroke="var(--leise)" stroke-width="2" />
       <ellipse cx="60" cy={60 - (LEBEN - fehler)} rx={10 + (LEBEN - fehler) * 4} ry={12 + (LEBEN - fehler) * 4.5} fill="var(--akzent)" opacity={verloren ? 0.3 : 1} style="transition: all var(--dauer)" />
+      <ellipse class="glanz" cx="60" cy={60 - (LEBEN - fehler)} rx={10 + (LEBEN - fehler) * 4} ry={12 + (LEBEN - fehler) * 4.5} opacity={verloren ? 0.3 : 1} style="transition: all var(--dauer)" />
     </svg>
     <p class="wort" aria-live="polite">{#each [...wort] as b, i (i)}<span class="b">{geraten.includes(b) || verloren ? b : ''}</span>{/each}</p>
     <p class="status">{gewonnen ? t('wortraten.richtig') : verloren ? t('wortraten.schade', wort) : t('wortraten.noch', LEBEN - fehler)}{serie > 1 ? ` · ${t('wortraten.folge', serie)}` : ''}</p>

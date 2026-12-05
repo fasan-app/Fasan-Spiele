@@ -24,11 +24,11 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="feld" onpointerdown={() => { fehl++; melde('falsch'); }}>
   <span class="stand leise">{n} / {ANZAHL}{fehl ? ` · ${t('ziele.daneben', fehl)}` : ''}</span>
-  <button class="ziel" aria-label={t('ziele.ziel')} style:left="{x}%" style:top="{y}%" style:width="{r * 2}px" style:height="{r * 2}px" onpointerdown={treffer}></button>
+  <button class="ziel kugel" aria-label={t('ziele.ziel')} style:left="{x}%" style:top="{y}%" style:width="{r * 2}px" style:height="{r * 2}px" onpointerdown={treffer}></button>
 </div>
 
 <style>
   .feld { position: relative; flex: 1; min-height: 55vh; border-radius: var(--r3); background: var(--flaeche2); touch-action: manipulation; overflow: hidden; }
   .stand { position: absolute; left: var(--a3); top: var(--a2); }
-  .ziel { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: none; background: var(--akzent); cursor: pointer; }
+  .ziel { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: none; background-color: var(--akzent); cursor: pointer; }
 </style>

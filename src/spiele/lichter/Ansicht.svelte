@@ -48,7 +48,7 @@
   <!-- svelte-ignore a11y_interactive_supports_focus -->
   <div class="gitter" role="grid" tabindex="-1" onkeydown={taste} style:grid-template-columns="repeat({N}, 1fr)">
     {#each s.an as an, i (i)}
-      <button id="l{i}" class="lampe" class:an aria-pressed={an} aria-label={t('lichter.lampe', Math.floor(i / N) + 1, i % N + 1)} tabindex={i === fokus ? 0 : -1} onclick={() => tippe(i)}></button>
+      <button id="l{i}" class="lampe material" class:an aria-pressed={an} aria-label={t('lichter.lampe', Math.floor(i / N) + 1, i % N + 1)} tabindex={i === fokus ? 0 : -1} onclick={() => tippe(i)}></button>
     {/each}
   </div>
   <div class="leiste">

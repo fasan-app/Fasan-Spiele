@@ -95,6 +95,11 @@ a { color: var(--akzent); }
 .kante { display: none; pointer-events: none; stroke: url(#m-kante); }
 :root[data-optik='foto'] .kante { display: inline; }
 :root[data-optik='foto'] .kontakt { fill: url(#m-kontakt-foto); }
+/* Kugeln aus DOM-Elementen (Ziele): Glanz als Hintergrundverlauf, dazu --material; Flach ohne beides */
+:root { --kugel: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .4), rgb(255 255 255 / .05) 45%, rgb(0 0 0 / .08) 75%, rgb(0 0 0 / .28)); }
+:root[data-optik='flach'] { --kugel: none; }
+:root[data-optik='foto'] { --kugel: radial-gradient(circle at 33% 28%, rgb(255 255 255 / .75), rgb(255 255 255 / .2) 18%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / .18) 80%, rgb(0 0 0 / .5)); }
+.kugel { background-image: var(--kugel); box-shadow: var(--material); }
 /* Würfel (SVG): Fläche mit Verlauf, Augen vertieft in Foto-3D; Flach ohne alles */
 .wglanz { pointer-events: none; fill: url(#m-wuerfel); }
 :root[data-optik='flach'] .wglanz { display: none; }
