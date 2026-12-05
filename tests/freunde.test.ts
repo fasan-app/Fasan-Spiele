@@ -469,3 +469,13 @@ describe('Melden (nur lokal) und Beweisformat', () => {
     expect(b.d.meldungen().length).toBe(GRENZEN.meldungenMax);
   });
 });
+
+describe('Texte der Freunde', () => {
+  it('jede Schnell-Reaktion, jeder Meldegrund und jeder Fehlergrund hat einen deutschen Text', async () => {
+    const { de } = await import('../src/texte/de');
+    const { REAKTIONEN, MELDE_GRUENDE } = await import('../src/freunde/typen');
+    for (const r of REAKTIONEN) expect(de, r).toHaveProperty(`freunde.reaktion.${r}`);
+    for (const g of MELDE_GRUENDE) expect(de, g).toHaveProperty(`freunde.melden.grund.${g}`);
+    for (const g of ['selbst', 'blockiert', 'schon-freund', 'schon-gesendet', 'zu-viele', 'zu-viele-offen', 'kein-freund', 'unbekannt', 'leer', 'zu-schnell', 'unbekannte-reaktion', 'kein-konto', 'abgeschnitten', 'ungueltig', 'einladung-ungueltig']) expect(de, g).toHaveProperty(`freunde.fehler.${g}`);
+  });
+});

@@ -18,6 +18,8 @@ export type StartHinweis = 'laedt' | 'offline' | 'zu-wenige' | 'laeuft-noch' | n
 
 export interface Teilnehmer {
   pub: string;
+  /// Konto-Schlüssel (in der Begrüßung vom Konto bestätigt); für Freundschaftsanfragen aus dem Raum
+  konto: string;
   name: string;
   farbe: number;
   anwesend: boolean;
@@ -100,7 +102,7 @@ export class RaumSicht<S, Z> {
     const meinPlatz = platzVon(ids, st.ich);
     const amZugPlatz = st.amZug ? platzVon(ids, st.amZug) : null;
     const teilnehmer: Teilnehmer[] = st.mitglieder.map((m: Mitspieler) => ({
-      pub: m.pub, name: m.name, farbe: m.farbe, anwesend: m.anwesend, bereit: m.bereit, ich: m.ich, dabei: ids.includes(m.pub),
+      pub: m.pub, konto: m.konto, name: m.name, farbe: m.farbe, anwesend: m.anwesend, bereit: m.bereit, ich: m.ich, dabei: ids.includes(m.pub),
     }));
     let sperre: Sperre;
     if (!st.abgeglichen) sperre = 'laedt';

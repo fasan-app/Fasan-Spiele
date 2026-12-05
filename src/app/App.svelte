@@ -15,12 +15,22 @@
   import { finde } from '../spiele/katalog';
   import { flushSync } from 'svelte';
   import { wechsel } from '../ui/effekte';
+  import { onMount } from 'svelte';
+  import { freundeAktiv } from './freunde/plakette.svelte';
+
+  // Gibt es schon Freunde, Anfragen oder Sperren, läuft der Dienst im Hintergrund (Reiter-Plakette); erst nach dem ersten Zeichnen.
+  onMount(() => {
+    if (!freundeAktiv()) return;
+    const los = () => void import('./freunde/freunde.svelte').then((m) => m.bereit());
+    if ('requestIdleCallback' in window) requestIdleCallback(los, { timeout: 4000 }); else setTimeout(los, 1500);
+  });
+  const HEX = /^[0-9a-f]{64}$/;
 
   let weg = $state(location.hash.slice(1) || '/');
   $effect(() => {
     // Innerhalb der Hauptbereiche (Kopf und Reiter bleiben) wechselt der Inhalt sofort: jede Überblendung zeigte hier kurz
     // den neuen Titel über altem Inhalt (falsches Zwischenbild). Zu und von Spielen blendet die ganze Seite nacheinander aus und ein.
-    const haupt = (w: string) => !w.startsWith('/spiel/') && !w.startsWith('/online/') && !w.startsWith('/raum/') && w !== '/statistik' && w !== '/einstellungen' && w !== '/profil';
+    const haupt = (w: string) => !w.startsWith('/spiel/') && !w.startsWith('/online/') && !w.startsWith('/raum/') && w !== '/statistik' && w !== '/einstellungen' && w !== '/profil' && !w.startsWith('/freunde/') && !w.startsWith('/freund/');
     const neu = () => {
       const ziel = location.hash.slice(1) || '/';
       const setzen = () => { flushSync(() => { weg = ziel; }); window.scrollTo(0, 0); };
@@ -43,6 +53,14 @@
   {#await import('./netz/OnlineSeite.svelte') then m}{#key weg}<m.default tag={weg.slice(8)} />{/key}{/await}
 {:else if weg.startsWith('/raum/')}
   {#await import('./netz/Beitreten.svelte') then m}{#key weg}<m.default code={weg.slice(6)} />{/key}{/await}
+{:else if weg.startsWith('/freund/')}
+  {#await import('./freunde/FreundHinzu.svelte') then m}{#key weg}<m.default code={weg.slice(8)} />{/key}{/await}
+{:else if weg === '/freunde/block'}
+  {#await Promise.all([import('./freunde/Blockliste.svelte'), import('./freunde/freunde.svelte').then((f) => f.bereit())]) then [m]}<m.default />{/await}
+{:else if weg.startsWith('/freunde/chat/') && HEX.test(weg.slice(14))}
+  {#await Promise.all([import('./freunde/Chat.svelte'), import('./freunde/freunde.svelte').then((f) => f.bereit())]) then [m]}{#key weg}<m.default pub={weg.slice(14)} />{/key}{/await}
+{:else if weg.startsWith('/freunde/spielen/') && HEX.test(weg.slice(17))}
+  {#await Promise.all([import('./freunde/SpielenMit.svelte'), import('./freunde/freunde.svelte').then((f) => f.bereit())]) then [m]}{#key weg}<m.default pub={weg.slice(17)} />{/key}{/await}
 {:else if weg === '/profil'}
   {#await import('./netz/Profil.svelte') then m}<m.default />{/await}
 {:else if weg === '/statistik'}
@@ -52,13 +70,15 @@
 {:else}
   <!-- Ein Rahmen für alle Hauptbereiche: Kopf und Reiter bleiben stehen, nur der Inhalt wechselt (nichts flackert neu auf). -->
   <Hauptrahmen bereich={weg === '/freunde' ? 'freunde' : weg === '/ranglisten' ? 'ranglisten' : 'spiele'}
-    titel={sammlung ? titelVon(sammlung) : weg === '/suche' ? t('nav.suchen') : weg === '/freunde' ? t('bald.freunde.titel') : weg === '/ranglisten' ? t('bald.ranglisten.titel') : t('start.titel')}>
+    titel={sammlung ? titelVon(sammlung) : weg === '/suche' ? t('nav.suchen') : weg === '/freunde' ? t('freunde.titel') : weg === '/ranglisten' ? t('bald.ranglisten.titel') : t('start.titel')}>
     {#if sammlung}
       {#key sammlung}<Sammlung name={sammlung} />{/key}
     {:else if weg === '/suche'}
       <Suche />
-    {:else if weg === '/freunde' || weg === '/ranglisten'}
-      {#key weg}<Bald bereich={weg === '/freunde' ? 'freunde' : 'ranglisten'} />{/key}
+    {:else if weg === '/freunde'}
+      {#await Promise.all([import('./freunde/FreundeSeite.svelte'), import('./freunde/freunde.svelte').then((f) => f.bereit())]) then [m]}<m.default />{/await}
+    {:else if weg === '/ranglisten'}
+      {#key weg}<Bald bereich="ranglisten" />{/key}
     {:else}
       <Start />
     {/if}

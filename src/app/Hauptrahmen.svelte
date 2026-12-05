@@ -9,6 +9,7 @@
   import Logo from '../ui/Logo.svelte';
   import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { t } from '../texte';
+  import { plakette } from './freunde/plakette.svelte';
 
   type Bereich = 'spiele' | 'freunde' | 'ranglisten';
   let { bereich, titel, children }: { bereich: Bereich; titel: string; children: Snippet } = $props();
@@ -35,7 +36,7 @@
 {#snippet reiter(klasse: string)}
   <nav class={klasse} aria-label={t('nav.haupt')}>
     {#each REITER as [b, ziel] (b)}
-      <a href={ziel} class:an={bereich === b} aria-current={bereich === b ? 'page' : undefined}>{@render symbol(b)}<span>{t(`nav.${b}`)}</span></a>
+      <a href={ziel} class:an={bereich === b} aria-current={bereich === b ? 'page' : undefined}>{@render symbol(b)}<span>{t(`nav.${b}`)}</span>{#if b === 'freunde' && plakette.n > 0}<span class="plak" role="status"><span aria-hidden="true">{plakette.n > 9 ? '9+' : plakette.n}</span><span class="sr">{t('freunde.plakette', plakette.n)}</span></span>{/if}</a>
     {/each}
   </nav>
 {/snippet}
@@ -59,6 +60,7 @@
       </button>
       <div class="menue karte" role="menu" class:offen={menue} inert={!menue}>
         <a class="eintrag" role="menuitem" href="#/profil">{t('konto.profil')}</a>
+        <a class="eintrag" role="menuitem" href="#/freunde">{t('konto.freunde')}</a>
         <a class="eintrag" role="menuitem" href="#/statistik">{t('start.statistik')}</a>
         <a class="eintrag" role="menuitem" href="#/einstellungen">{t('einst.titel')}</a>
       </div>
@@ -112,6 +114,10 @@
   .reiter-unten a.an { color: var(--akzent); }
   .reiter-unten a:active { background: var(--flaeche2); }
   .reiter-oben { display: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Plakette liegt über dem Symbol: erscheint sie, verschiebt sich nichts */
+  .plak { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--akzent); color: var(--auf-akzent); font-size: 14px; line-height: 20px; text-align: center; font-weight: 700; }
+  .reiter-unten a { position: relative; }
   /* Unten blendet der Inhalt aus, solange noch etwas folgt: Verlauf direkt über der Reiterleiste (fährt mit ihr), in den letzten
      48 px vor dem Ende verschwindet er. Ohne scroll-gebundene Animation (Firefox) bleibt er aus. */
   .reiter-unten::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 32px; pointer-events: none;
@@ -130,6 +136,8 @@
       color: var(--leise); text-decoration: none; font-weight: 600; }
     .reiter-oben a.an { color: var(--text); background: var(--flaeche2); }
     .reiter-oben a:hover { color: var(--text); }
+    .reiter-oben a { position: relative; }
+    .reiter-oben .plak { position: static; }
   }
   :root[data-stil='bauhaus'] .avatar { border-radius: 0; }
 </style>
