@@ -110,5 +110,5 @@
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; justify-content: space-between; gap: var(--a3); padding: 8px 0; border-bottom: 1px solid var(--linie); }
   .gut { color: var(--gut); } .schlecht { color: var(--schlecht); }
-  .klein { font-size: 13px; margin: var(--a2) 0 0; } p { margin: 0; }
+  .klein { font-size: 14px; margin: var(--a2) 0 0; } p { margin: 0; }
 </style>

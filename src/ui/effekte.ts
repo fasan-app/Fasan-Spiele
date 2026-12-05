@@ -36,7 +36,7 @@ export function konfetti(menge = 120, ursprung?: { x: number; y: number }): void
   if (!leinwand) {
     leinwand = document.createElement('canvas');
     leinwand.setAttribute('aria-hidden', 'true');
-    leinwand.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';
+    leinwand.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
     document.body.append(leinwand);
   }
   const o = ursprung ?? { x: innerWidth / 2, y: innerHeight * 0.75 };

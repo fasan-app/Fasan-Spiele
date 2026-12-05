@@ -115,6 +115,6 @@
   .weg { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: var(--flaeche2); color: var(--text); font-size: 20px; cursor: pointer; }
   .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; }
   .verlauf { margin: 0; text-align: center; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-  .klein { font-size: 13px; }
+  .klein { font-size: 14px; }
   p.klein { max-width: 46ch; text-align: center; margin: 0; }
 </style>

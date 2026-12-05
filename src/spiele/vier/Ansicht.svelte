@@ -324,6 +324,7 @@
 {/if}
 
 <style>
+  .optionen p, p.klein { margin: 0; }
   .optionen { display: grid; gap: var(--a4); transition: opacity var(--dauer); }
   .optionen.aus { opacity: .35; }
   .klein { font-size: 14px; margin: var(--a3) 0 0; }

@@ -4,6 +4,7 @@
      Alle Flächen haben feste Plätze: Das Rad und die Lösungseingabe erscheinen als eigene Ebene darüber, nichts verschiebt sich. -->
 <script lang="ts">
   import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Blatt from '../../ui/Blatt.svelte';
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
   import Regelwahl from '../../ui/Regelwahl.svelte';
@@ -418,7 +419,7 @@
   </div>
 
   <!-- Ebene: Lösen -->
-  <div class="blatt" class:offen={loesenOffen} inert={!loesenOffen}>
+  <Blatt offen={loesenOffen}>
     <form onsubmit={loesenAbschicken}>
       <label for="gr-loesung"><b>{t('gr.deineLoesung')}</b> <span class="leise">· {s.raetsel[s.nr]!.kategorie}</span></label>
       <input id="gr-loesung" bind:this={feldEl} bind:value={eingabe} autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="120" />
@@ -426,10 +427,10 @@
         {#if s.phase === 'pflicht'}<button class="knopf leise" type="button" onclick={keineLoesung}>{t('gr.keineLoesung')}</button>
         {:else}<button class="knopf leise" type="button" onclick={() => (loesenOffen = false)}>{t('app.zurueck')}</button>{/if}</div>
     </form>
-  </div>
+  </Blatt>
 
   <!-- Ebene: Sonderfelder und Zusatzrunden (ein Blatt, feste Höhe; der Inhalt wechselt je Phase, das Blatt bleibt stehen) -->
-  <div class="blatt zb" class:offen={blattAn} inert={!blattAn} role="dialog" aria-modal="false" aria-label={t('gr.zb.risikoTitel')}>
+  <Blatt klasse="zb" offen={blattAn} rolle="dialog" beschriftung={t('gr.zb.risikoTitel')}>
     {#if zs}
       {#if zs.phase === 'extradreh' && zs.wechsel}
         <h3>{t('gr.zb.extradrehTitel')}</h3>
@@ -490,10 +491,10 @@
         </form>
       {/if}
     {/if}
-  </div>
+  </Blatt>
 
   <!-- Ebene: Runde gelöst / Partie zu Ende -->
-  <div class="blatt" class:offen={(s.phase === 'rundenende' || s.phase === 'ende') && !beschaeftigt} inert={!((s.phase === 'rundenende' || s.phase === 'ende') && !beschaeftigt)}>
+  <Blatt offen={(s.phase === 'rundenende' || s.phase === 'ende') && !beschaeftigt}>
     {#if s.phase === 'ende'}
       {@const sieger = regeln.ende(s)?.sieger ?? []}
       <h3>{sieger.length > 1 ? t('gr.unentschieden') : m('gr.gewinnt', sieger[0] ?? 0)}</h3>
@@ -508,7 +509,7 @@
       {#if s.phase === 'ende'}<button class="knopf" onclick={starten}>{t('quiz.neuePartie')}</button><button class="knopf leise" onclick={() => (ansicht = 'start')}>{t('einst.titel')}</button>
       {:else}<button class="knopf" onclick={() => void ausfuehren({ t: 'weiter' })}>{t('gr.naechstes')}</button>{/if}
     </div>
-  </div>
+  </Blatt>
 {/if}
 
 <style>
@@ -528,11 +529,11 @@
   .spieler { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
   .sp { display: grid; gap: 0; padding: 6px var(--a2); border-radius: var(--r2); background: var(--flaeche); border: 2px solid var(--linie); min-width: 0; transition: border-color var(--dauer), background var(--dauer); }
   .sp.dran { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche)); }
-  .sname { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sname { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sname small { font-weight: 400; color: var(--leise); }
   .srunde { font-size: 22px; font-weight: 800; line-height: 1.15; }
-  .skonto { font-size: 12px; color: var(--leise); display: flex; justify-content: space-between; gap: 4px; }
-  .joker { color: transparent; font-size: 13px; }
+  .skonto { font-size: 14px; color: var(--leise); display: flex; justify-content: space-between; gap: 4px; }
+  .joker { color: transparent; font-size: 14px; }
   .joker.hat { color: #E9B23C; font-weight: 800; }
 
   /* Ratewand: 4 × 14 Felder, Fernsehgrün, weiße Täfelchen */
@@ -552,7 +553,7 @@
   @media (prefers-reduced-motion: reduce) { .prisma { transition: none; } }
   .kategorie { display: flex; justify-content: space-between; align-items: center; margin: 0; min-height: 28px; font-weight: 800; letter-spacing: .02em; }
   .kategorie span:first-child { background: #0B3B32; color: #FFF6D8; padding: 3px 12px; border-radius: 999px; font-size: 14px; }
-  .kategorie .zahl { font-weight: 400; font-size: 13px; }
+  .kategorie .zahl { font-weight: 400; font-size: 14px; }
   .status { min-height: 64px; display: grid; align-content: center; gap: 2px; }
   .status p { margin: 0; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .m1 { font-weight: 700; min-height: 1.35em; }
@@ -565,7 +566,7 @@
   .taste[disabled] { opacity: .5; cursor: default; }
   .taste.weg { opacity: .2; text-decoration: line-through; }
   .taste.loesen { grid-column: span 3; font-size: 16px; background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
-  .hinweis { margin: 0; font-size: 12px; text-align: center; min-height: 1.4em; }
+  .hinweis { margin: 0; font-size: 14px; text-align: center; min-height: 1.4em; }
   .klein { font-size: 14px; margin: 0; }
   .preise.hat { color: #7C3AED; }
   .wertung { margin: 0 0 var(--a3); font-size: 14px; min-height: 20px; line-height: 20px; }
@@ -577,20 +578,17 @@
   .radtext { margin: 0; min-height: 1.5em; font-size: 22px; font-weight: 900; text-align: center; }
   .radknoepfe { display: flex; gap: var(--a2); min-height: 48px; }
 
-  .blatt { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; max-width: 640px; margin: 0 auto; background: var(--flaeche); border-radius: var(--r3) var(--r3) 0 0; border: 2px solid var(--linie); border-bottom: 0;
-    box-shadow: 0 -10px 30px rgb(0 0 0 / .25); padding: var(--a4) var(--a4) calc(var(--a4) + env(safe-area-inset-bottom));
-    transform: translateY(105%); visibility: hidden; transition: transform 280ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 280ms; }
-  .blatt.offen { transform: none; visibility: visible; transition: transform 280ms cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-  .blatt h3 { margin: 0 0 var(--a3); font-size: 19px; }
-  .blatt form { display: grid; gap: var(--a3); }
-  .blatt input { min-height: 52px; border-radius: var(--r1); border: 2px solid var(--linie); background: var(--flaeche2); color: var(--text); padding: 0 var(--a3); font: inherit; font-size: 20px; font-weight: 700; text-transform: uppercase; }
+  /* Blätter von unten: ui/Blatt.svelte (kein fixed) */
+  :global(.blatt) h3 { margin: 0 0 var(--a3); font-size: 19px; }
+  :global(.blatt) form { display: grid; gap: var(--a3); }
+  :global(.blatt) input { min-height: 52px; border-radius: var(--r1); border: 2px solid var(--linie); background: var(--flaeche2); color: var(--text); padding: 0 var(--a3); font: inherit; font-size: 20px; font-weight: 700; text-transform: uppercase; }
   .reihe { display: flex; gap: var(--a2); flex-wrap: wrap; }
   /* Blatt für Sonderfelder und Zusatzrunden: feste Mindesthöhe, damit der Inhaltswechsel nichts verschiebt */
-  .zb { min-height: 300px; display: flex; flex-direction: column; gap: var(--a2); }
-  .zb h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--a2); }
-  .zb .text { margin: 0; font-size: 15px; line-height: 1.4; min-height: 2.8em; }
-  .zb .reihe.gleich > * { flex: 1 1 0; min-width: 0; }
-  .zb .reihe { margin-top: auto; }
+  :global(.blatt.zb) { min-height: 300px; display: flex; flex-direction: column; gap: var(--a2); }
+  :global(.zb) h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--a2); }
+  :global(.zb) .text { margin: 0; font-size: 15px; line-height: 1.4; min-height: 2.8em; }
+  :global(.zb) .reihe.gleich > * { flex: 1 1 0; min-width: 0; }
+  :global(.zb) .reihe { margin-top: auto; }
   .einsatz { min-height: 56px; display: grid; justify-items: center; align-content: center; gap: 0; font-size: 17px; }
   .einsatz small { font-size: 14px; font-weight: 400; }
   .wahltasten { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
@@ -599,7 +597,7 @@
   .zeit { height: 6px; border-radius: 3px; background: var(--flaeche2); overflow: hidden; }
   .zeit i { display: block; height: 100%; background: var(--akzent); transform-origin: left; animation: ablauf linear forwards; }
   @keyframes ablauf { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-  .zb form { display: contents; }
+  :global(.zb) form { display: contents; }
   .rang { margin: 0 0 var(--a3); padding: 0; list-style: none; display: grid; gap: 4px; counter-reset: r; }
   .rang li { display: flex; justify-content: space-between; padding: 6px var(--a3); background: var(--flaeche2); border-radius: var(--r1); font-weight: 700; }
 </style>

@@ -5,6 +5,7 @@
      Wahlweise mit Zeitdruck (Tempo-Bonus) und mit Sicherheitsangabe (Kalibrierung). Fragen, die du schon hattest, kommen zuletzt wieder. -->
 <script lang="ts">
   import Vorschalt from '../../ui/Vorschalt.svelte';
+  import Blatt from '../../ui/Blatt.svelte';
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
   import { FRAGEN as ALLE, QUIZ_KATEGORIEN, QUIZ_FARBEN, QUELLEN_ART, punkte, tempoBonus, mischeAntworten, type Frage, type QuizKategorie } from './fragen';
@@ -212,7 +213,7 @@
     </div>
   </div>
 
-  <div class="blatt" class:offen={antwort !== null} class:klein={eingeklappt} inert={antwort === null} aria-live="polite">
+  <Blatt offen={antwort !== null} klasse={eingeklappt ? 'qb klein' : 'qb'} live="polite">
     {#if blatt}
       {@const b = blatt}
       <button class="griff" onclick={() => (eingeklappt = !eingeklappt)} aria-label={t(eingeklappt ? 'quiz.aufklappen' : 'quiz.einklappen')} aria-expanded={!eingeklappt}><span></span></button>
@@ -226,7 +227,7 @@
         <p class="quelle">{t('quiz.quelle')} {#if b.frage.quelle.url}<a href={b.frage.quelle.url} target="_blank" rel="noopener noreferrer">{b.frage.quelle.titel} ({host(b.frage.quelle.url)})</a>{:else}{b.frage.quelle.titel}: {b.frage.quelle.rechnung}{/if} · {b.frage.quelle.art ? QUELLEN_ART[b.frage.quelle.art] + ' · ' : ''}{t('quiz.geprueft', datum(b.frage.geprueft))}</p>
       </div>
     {/if}
-  </div>
+  </Blatt>
 
 {:else}
   <div class="quiz ende">
@@ -321,7 +322,7 @@
   .rnr { font-weight: 800; color: var(--leise); }
   .rthema { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rdots { display: flex; gap: 6px; }
-  .dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; border: 2px solid var(--linie); color: var(--leise); background: var(--flaeche); transition: background var(--dauer), border-color var(--dauer); }
+  .dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; border: 2px solid var(--linie); color: var(--leise); background: var(--flaeche); transition: background var(--dauer), border-color var(--dauer); }
   .dot.klein { width: 22px; height: 22px; font-size: 12px; }
   .dot.jetzt { border-color: var(--tf, var(--akzent)); color: var(--text); }
   .dot.richtig { background: var(--gut); border-color: var(--gut); color: #fff; }
@@ -360,21 +361,18 @@
   .antwort.blass { opacity: .5; }
   .antwort[disabled] { cursor: default; color: var(--text); }
 
-  /* Erklärung: Blatt von unten, liegt über dem Spiel */
-  .blatt { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-width: 640px; margin: 0 auto; background: var(--flaeche); border-radius: var(--r3) var(--r3) 0 0; border: 2px solid var(--linie); border-bottom: 0;
-    box-shadow: 0 -10px 30px rgb(0 0 0 / .22); padding: 0 var(--a4) calc(var(--a4) + env(safe-area-inset-bottom)); max-height: 62dvh; display: flex; flex-direction: column;
-    transform: translateY(105%); visibility: hidden; transition: transform 280ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 280ms; }
-  .blatt.offen { transform: none; visibility: visible; transition: transform 280ms cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-  .blatt .griff { background: none; border: 0; height: 28px; display: grid; place-items: center; cursor: pointer; margin: 0 auto; width: 100%; }
+  /* Erklärung: Blatt von unten (ui/Blatt.svelte), liegt über dem Spiel; Kopf fest, nur der Text scrollt */
+  :global(.blatt.qb) { padding-top: 0; overflow: hidden; display: flex; flex-direction: column; }
+  :global(.blatt.qb) .griff { background: none; border: 0; height: 28px; display: grid; place-items: center; cursor: pointer; margin: 0 auto; width: 100%; }
   .griff span { width: 44px; height: 5px; border-radius: 3px; background: var(--linie); }
-  .blatt .kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); padding-bottom: var(--a3); }
+  :global(.blatt.qb) .kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); padding-bottom: var(--a3); }
   .urteil { margin: 0; font-weight: 800; font-size: 18px; color: var(--schlecht); } .urteil.gut { color: var(--gut); }
   .urteil .zahl { font-weight: 600; color: var(--leise); font-size: 14px; margin-left: 4px; }
   .text-bereich { overflow-y: auto; display: grid; gap: var(--a2); overscroll-behavior: contain; }
-  .blatt.klein .text-bereich { display: none; }
+  :global(.blatt.qb.klein) .text-bereich { display: none; }
   .text-bereich p { margin: 0; line-height: 1.5; }
   .loesung { font-size: 15px; }
-  .quelle { font-size: 13px; color: var(--leise); }
+  .quelle { font-size: 14px; color: var(--leise); }
 
   .ergebnis { display: grid; gap: var(--a1); }
   .gross-zahl { font-size: 36px; font-weight: 800; margin: 0; }

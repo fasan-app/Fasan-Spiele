@@ -20,13 +20,32 @@ function oeffnen(): Promise<IDBDatabase | null> {
   return db;
 }
 
+/// Die Seite wird verlassen (Neuladen, Weg zu einer anderen Seite): Firefox wirft dann bei jedem noch wartenden Zugriff
+/// „InvalidStateError: Navigated away from page“ (Gecko `IDBDatabase.transaction`, Dokument nicht mehr aktiv), Chromium
+/// „The database connection is closing“. Die Zugriffe wären ohnehin verloren. Sie bleiben dann offen (das Versprechen wird nie erfüllt):
+/// Weder eine Ablehnung in der Konsole noch ein falsches „nichts gespeichert“, auf das Code mit Vorgabewerten antworten könnte.
+let abgang = false;
+if (typeof addEventListener === 'function') {
+  addEventListener('pagehide', () => { abgang = true; });
+  addEventListener('pageshow', () => { abgang = false; }); // Zurück aus dem Seiten-Cache (bfcache)
+}
+const seiteWeg = (f: unknown): boolean => abgang || (f instanceof DOMException && f.name === 'InvalidStateError');
+
+/// Eine Transaktion öffnen; `null`, wenn die Seite gerade verlassen wird.
+function transaktion(d: IDBDatabase, art?: IDBTransactionMode): IDBTransaction | null {
+  if (abgang) return null;
+  try { return d.transaction(LAGER, art); } catch (f) { if (seiteWeg(f)) return null; throw f; }
+}
+
 export async function lesen<T>(schluessel: string): Promise<T | undefined> {
   const d = await oeffnen();
   if (!d) return fluechtig.get(schluessel) as T | undefined;
   return new Promise((res, rej) => {
-    const r = d.transaction(LAGER).objectStore(LAGER).get(schluessel);
+    const t = transaktion(d);
+    if (!t) return;
+    const r = t.objectStore(LAGER).get(schluessel);
     r.onsuccess = () => res(r.result as T | undefined);
-    r.onerror = () => rej(r.error);
+    r.onerror = () => { if (!seiteWeg(r.error)) rej(r.error); };
   });
 }
 
@@ -39,10 +58,12 @@ export async function schreiben(schluessel: string, wert: unknown): Promise<void
   const d = await oeffnen();
   if (!d) { fluechtig.set(schluessel, wert); return; }
   return new Promise((res, rej) => {
-    const t = d.transaction(LAGER, 'readwrite');
+    const t = transaktion(d, 'readwrite');
+    if (!t) return;
     t.objectStore(LAGER).put(wert, schluessel);
     t.oncomplete = () => res();
-    t.onerror = () => rej(t.error);
+    t.onabort = () => { if (!seiteWeg(t.error) && !abgang) rej(t.error ?? new DOMException('abgebrochen', 'AbortError')); };
+    t.onerror = () => { if (!seiteWeg(t.error)) rej(t.error); };
   });
 }
 
@@ -62,9 +83,11 @@ export async function schluessel(anfang = ''): Promise<string[]> {
   const d = await oeffnen();
   if (!d) return [...fluechtig.keys()].filter((k) => k.startsWith(anfang));
   return new Promise((res, rej) => {
-    const r = d.transaction(LAGER).objectStore(LAGER).getAllKeys();
+    const t = transaktion(d);
+    if (!t) return;
+    const r = t.objectStore(LAGER).getAllKeys();
     r.onsuccess = () => res((r.result as string[]).filter((k) => typeof k === 'string' && k.startsWith(anfang)));
-    r.onerror = () => rej(r.error);
+    r.onerror = () => { if (!seiteWeg(r.error)) rej(r.error); };
   });
 }
 

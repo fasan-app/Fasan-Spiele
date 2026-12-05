@@ -64,10 +64,12 @@
       </div>
     {/snippet}
   </svelte:boundary>
-</div></div>
+</div>
+<!-- Platz für Blätter von unten (ui/Blatt.svelte): Höhe 0, am unteren Rand der festen Spielfläche angeheftet (sticky), ohne `fixed` (Firefox Android) -->
+<div class="blattplatz"></div></div>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class="anleitung" ontoggle={() => { anleitungOffen = !!dialog?.open; if (!anleitungOffen) erstesMal = false; }} aria-labelledby="anl-titel">
+<dialog bind:this={dialog} class="anleitung" class:sofort={erstesMal} ontoggle={() => { anleitungOffen = !!dialog?.open; if (!anleitungOffen) erstesMal = false; }} aria-labelledby="anl-titel">
   <div class="seite">
     <div class="buehne">{#if anleitungOffen}<Vorfuehrung {spiel} bind:schritt />{/if}</div>
     <h2 id="anl-titel">{spiel.name}</h2>
@@ -82,6 +84,7 @@
   .rahmen { position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--grund);
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .innen { max-width: 960px; margin: 0 auto; padding: var(--a2) var(--a4) var(--a6); min-height: 100%; display: flex; flex-direction: column; }
+  .blattplatz { position: sticky; bottom: 0; height: 0; z-index: 25; }
   .symbol { padding: 0; width: var(--ziel); flex: none; }
   .zurueck { display: inline-flex; align-items: center; gap: 2px; min-height: var(--ziel); padding-right: var(--a2); color: var(--akzent);
     font-weight: 600; text-decoration: none; flex: none; }
@@ -93,6 +96,8 @@
   /* V1: ganzseitig, Vorführung oben, Schritte darunter; der Schritt im Takt der Vorführung wird weich überblendet hervorgehoben. */
   .anleitung { border: none; margin: 0; padding: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; background: var(--grund); color: var(--text); }
   .anleitung[open] { animation: auf calc(var(--dauer) * 1.2) ease-out; }
+  /* Beim ersten Öffnen läuft schon der Seitenwechsel (aus, dann ein): keine zweite Einblendung darüber (sonst Zwischenbilder, Prüftor 2) */
+  .anleitung.sofort[open] { animation: none; }
   @keyframes auf { from { opacity: 0; transform: translateY(12px); } }
   .anleitung::backdrop { background: var(--grund); }
   .seite { max-width: 560px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; gap: var(--a3);

@@ -59,6 +59,6 @@
   .vorfuehrung { position: relative; width: min(220px, 60vw); aspect-ratio: 1; margin: 0 auto var(--a3); border-radius: var(--r3); overflow: hidden;
     box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
   svg { display: block; width: 100%; height: 100%; }
-  .unter { position: absolute; left: 8px; right: 8px; bottom: 8px; text-align: center; font-size: 13px; font-weight: 700; color: #fff;
+  .unter { position: absolute; left: 8px; right: 8px; bottom: 8px; text-align: center; font-size: 14px; font-weight: 700; color: #fff;
     background: rgb(0 0 0 / .55); border-radius: 999px; padding: 4px 10px; }
 </style>

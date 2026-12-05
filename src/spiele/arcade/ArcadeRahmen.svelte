@@ -252,7 +252,7 @@
   .best { font-weight: 700; color: #FFD166; }
   .ergebnis { font-size: 26px; font-weight: 800; }
   .gross { min-width: 160px; min-height: 56px; font-size: 18px; }
-  .steuerung { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: rgb(7 8 12 / .72); backdrop-filter: blur(8px); }
+  .steuerung { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: rgb(7 8 12 / .86); }
   .steuerung input { width: 100%; accent-color: #FFD166; }
   .knoepfe { display: flex; justify-content: space-between; gap: 2px; }
   .knoepfe button { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 10px; background: rgb(255 255 255 / .1); color: #fff; font-size: 16px; cursor: pointer; }
