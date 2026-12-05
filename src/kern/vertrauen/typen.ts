@@ -13,9 +13,16 @@ export const ART = { zeugnis: 7470, buergschaft: 7471, meldung: 7472, einspruch:
 /// Gegenseitig signierte Partie: zwei Ereignisse, je eines pro Seite, gleiche Partie-Kennung, jede Seite nennt die andere im p-Tag.
 export interface Zeugnis { a: Ereignis; b: Ereignis }
 
+/// Eine bereits geprüfte, gegenseitig bestätigte Partie zwischen zwei verschiedenen Schlüsseln (x < y). Quelle: Partie-Zeugnisse der
+/// Rangliste (kern/rangliste/zeugnis.ts, Ereignisart 7490); dort sind Signaturen, Vollständigkeit und Doppelte schon geprüft.
+export interface Partie { x: Schluessel; y: Schluessel; partie: string; zeit: number; schluessel: string; ids: readonly string[] }
+
 /// Alles, was ein Gerät kennt. Wird nur gelesen, nie verändert.
 export interface Daten {
   zeugnisse: readonly Zeugnis[];
+  /// Zusätzlich: geprüfte Partien aus Partie-Zeugnissen (Rangliste). Zählen wie Zeugnisse (gleiche Deckel, gleicher Verfall).
+  /// Nur Daten übergeben, die `sammle()` aus kern/rangliste/zeugnis.ts geliefert hat; hier wird nicht erneut geprüft.
+  partien?: readonly Partie[];
   buergschaften: readonly Ereignis[];
   meldungen: readonly Ereignis[];
   einsprueche: readonly Ereignis[];
