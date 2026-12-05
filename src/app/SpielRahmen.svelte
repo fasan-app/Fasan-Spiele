@@ -84,7 +84,7 @@
   h1.still { visibility: hidden; }
   .tipp { font-size: 14px; margin: 0 0 var(--a4); }
   header { display: flex; align-items: center; gap: var(--a2); margin-bottom: var(--a3); min-height: var(--ziel); }
-  h1 { font-size: 18px; margin: 0; flex: 1; min-width: 0; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
+  h1 { font-size: 18px; margin: 0; flex: 1; min-width: 0; text-align: center; line-height: 1.2; overflow-wrap: normal; hyphens: manual; text-wrap: balance; }
   .mitte { text-align: center; margin-top: var(--a6); }
   /* V1: ganzseitig, Vorführung oben, Schritte darunter; der Schritt im Takt der Vorführung wird weich überblendet hervorgehoben. */
   .anleitung { border: none; margin: 0; padding: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; background: var(--grund); color: var(--text); }

@@ -109,7 +109,7 @@
   </div>
   <svg class="lage" viewBox="-205 -218 410 428" aria-hidden="true">
     <defs><radialGradient id="radglanz"><stop offset="0" stop-color="#fff" stop-opacity=".3" /><stop offset=".55" stop-color="#fff" stop-opacity="0" /></radialGradient></defs>
-    <circle r={R} fill="url(#radglanz)" />
+    <circle class="radglanz" r={R} fill="url(#radglanz)" />
     <circle r="34" fill="#2A2118" /><circle r="28" fill="#E9B23C" /><circle r="10" fill="#2A2118" />
   </svg>
   <!-- Zunge als biegsames Blatt: Fuß (Drehpunkt oben am Halter) und Spitze (Gelenk in der Mitte) als verschachtelte Ebenen -->

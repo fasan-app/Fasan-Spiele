@@ -92,3 +92,7 @@ a { color: var(--akzent); }
 
 .zahl { font-variant-numeric: tabular-nums; }
 .nur-leser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Räder: symmetrischer Glanz, der mitdreht; flach ohne, Foto-3D doppelt stark */
+:root[data-optik='flach'] .radglanz { display: none; }
+:root[data-optik='foto'] .radglanz { opacity: 1; }
+:root:not([data-optik='foto']) .radglanz { opacity: .8; }

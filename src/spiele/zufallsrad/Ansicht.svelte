@@ -77,7 +77,7 @@
         {/each}
         {#each felder as _, i (i)}<circle cx={164 * Math.cos((i * segment - 90) * Math.PI / 180)} cy={164 * Math.sin((i * segment - 90) * Math.PI / 180)} r="4" fill="#F4F2EE" />{/each}
       </g>
-      <circle r="160" fill="url(#glanz)" />
+      <circle class="radglanz" r="160" fill="url(#glanz)" />
       <circle r="26" fill="#F4F2EE" stroke="#1B1B1A" stroke-width="4" />
       <path d="M-16 -186 L16 -186 L0 -150 Z" fill="#F4F2EE" stroke="#1B1B1A" stroke-width="3" stroke-linejoin="round" />
     </svg>
