@@ -13,7 +13,7 @@
   } = $props();
   const r = rahmen();
   $effect(() => { if (!r) return; r.zustand.vorschalt = true; return () => { r.zustand.vorschalt = false; }; });
-  const gemeinsam = $derived(!!r && /[2-9]/.test(r.spiel.spieler));
+  const gemeinsam = $derived(!!r && /[2-9]/.test(r.spiel.spieler) && !r.spiel.online);
 </script>
 
 <div class="vorschalt">

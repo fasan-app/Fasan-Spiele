@@ -58,7 +58,7 @@
         </span>
       </button>
       <div class="menue karte" role="menu" class:offen={menue} inert={!menue}>
-        <span class="eintrag aus" role="menuitem" aria-disabled="true">{t('konto.profil')}<small>{t('konto.profilGrund')}</small></span>
+        <a class="eintrag" role="menuitem" href="#/profil">{t('konto.profil')}</a>
         <a class="eintrag" role="menuitem" href="#/statistik">{t('start.statistik')}</a>
         <a class="eintrag" role="menuitem" href="#/einstellungen">{t('einst.titel')}</a>
       </div>
@@ -99,7 +99,6 @@
     text-decoration: none; font-weight: 600; }
   a.eintrag:active, a.eintrag:hover { background: var(--flaeche2); }
   .eintrag.aus { color: var(--leise); font-weight: 600; }
-  .eintrag small { font-weight: 400; font-size: 14px; }
 
   .haupt { min-height: 100dvh; display: flex; flex-direction: column; }
   .inhalt { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: var(--a1) var(--a4) var(--a4); }

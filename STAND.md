@@ -180,3 +180,10 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Glücksrad: alle Phasen bedienbar (Blatt `.zb`), Wertung, Stand je Klasse. Dame: Regelwahl über den Brett-Rahmen, Wertung.
 - Beitritt: `RegelAnzeige` ist vorbereitet, aber es gibt noch keinen Beitrittsweg in der Oberfläche; einbauen, sobald Einladungen/Räume sichtbar sind.
 - Nicht geprüft: echtes Android/iOS, Leistung; `.zb` nutzt wie die bestehenden Blätter `position: fixed` (Seite scrollt im Spiel nie, Firefox-Adressleiste springt deshalb nicht; auf echtem Firefox-Android ungesehen).
+
+## 05.12. Netz-Oberfläche (Branch agent-netzui, nicht gepusht)
+
+- Neu: `src/app/netz/` (Profil, ProfilForm, Woerter, Lobby, Verbindung, OnlineWahl, Beitreten, OnlineSeite, netz.svelte.ts), `netz/sicht.ts` (Raum-Sicht ohne Svelte), `netz/relays.ts`, Online-Zweig in `spiele/brett/partie.svelte.ts` und `Rahmen.svelte` (Mühle und Dame teilen ihn). Wege `#/profil`, `#/raum/<Code>`, `#/online/<Raum>`; Profil im Kontomenü. Code der Online-Wege lädt erst bei Gebrauch (Start-Bundle kleiner, nicht größer).
+- Kleine Kernänderungen: Relay meldet Zustandswechsel, Partie meldet Verbindung und `letzterZug`, Dienst: `basis`, `imHintergrund`, `relaysSetzen`; Anwesenheit: neue Person bekommt einen Gruß zurück (vorher „nicht da“ bis 15 s).
+- Geprüft: `npm run check` 0 Fehler, alle Vitest-Tests, Browser (`proben/netz.py`) in Chromium und Firefox hell/dunkel: Profil, 12 Wörter, Einladung, Lobby, 6 Züge abwechselnd, Relay stoppen (Status, Zugsperre) und wieder starten, Neuladen mitten in der Partie. Verbindungen nur zu 127.0.0.1 (im Skript geprüft).
+- Nicht geprüft: `npm run e2e` (laut Auftrag nicht ausgeführt), echte Handys, iOS, echte Relays, Sprung- und Scrollproben (`sprung.py`, `vsprung.py`) für die neuen Seiten, Pseudosprache für die neuen Texte, Leistung.

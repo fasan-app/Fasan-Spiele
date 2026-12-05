@@ -53,6 +53,8 @@ export interface Stand<S, Z> {
   laenge: number;
   amZug: string | null;
   ende: Ende;
+  /// der letzte Zug der gewählten Kette (für Bewegung in der Ansicht), sonst null
+  letzterZug: Z | null;
   /// Sitzreihenfolge der laufenden Partie
   spieler: Mitspieler[];
   mitglieder: Mitspieler[];
@@ -201,7 +203,13 @@ export class OnlinePartie<S, Z> {
       this.vonRelay.set(relay, s);
     }
     if (e.kind === KIND_DA) {
-      if (this.lies(e)?.typ === 'da') { this.anwesend.set(e.pubkey, Date.now()); this.planen(); }
+      if (this.lies(e)?.typ === 'da') {
+        const neu = !this.anwesend.has(e.pubkey) && e.pubkey !== this.ich.pub;
+        this.anwesend.set(e.pubkey, Date.now());
+        this.planen();
+        // Wer neu dazukommt, kennt die Anwesenheit der anderen nicht (ephemer, nicht gespeichert): ein Gruß zurück, einmal je Person
+        if (neu && this.abgeglichen && this.takt > 0) void this.senden({ v: 1, typ: 'da' }, KIND_DA);
+      }
       return;
     }
     if (e.kind !== KIND_RAUM || this.ereignisse.has(e.id)) return;
@@ -368,7 +376,7 @@ export class OnlinePartie<S, Z> {
       };
     };
     const mitglieder = [...new Set([...this.mitglieder.keys(), this.ich.pub])].sort().map(mitspieler);
-    const grund = { abgeglichen: this.abgeglichen, ich: this.ich.pub, mitglieder, verworfen: [], wurf: null };
+    const grund = { abgeglichen: this.abgeglichen, ich: this.ich.pub, mitglieder, verworfen: [], wurf: null, letzterZug: null };
     if (!kopf) return { ...grund, partie: null, kopf: null, zustand: null, laenge: 0, amZug: null, ende: null, spieler: [] };
     let w;
     try {
@@ -386,6 +394,7 @@ export class OnlinePartie<S, Z> {
       laenge: k.laenge,
       amZug: k.amZug ?? null,
       ende,
+      letzterZug: k.alle.length ? k.alle[k.alle.length - 1]!.zug : null,
       spieler: kopf.spieler.map(mitspieler),
       verworfen: w.verworfen.filter((g) => g.von === this.ich.pub),
       wurf: this.wurfStand(kopf, k.laenge, k.amZug ?? null),
@@ -566,6 +575,10 @@ export class OnlinePartie<S, Z> {
 
   /// App kam in den Vordergrund: Verbindungen sofort erneuern.
   wecken(): void { this.pool.wecken(); }
+
+  /// Wie viele Relays offen sind; Wechsel melden (für den Verbindungsstatus der Oberfläche).
+  verbindung(): { offen: number; gesamt: number } { return this.pool.zaehlen(); }
+  verbindungBeobachten(f: () => void): () => void { return this.pool.zustandBeobachten(f); }
 
   async schliessen(): Promise<void> {
     if (this.zu) return;

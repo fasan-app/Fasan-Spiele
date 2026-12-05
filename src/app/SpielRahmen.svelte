@@ -10,8 +10,12 @@
   import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { rahmenSetzen } from '../ui/vorschalt';
   import { t } from '../texte';
+  import { onlineRaumSetzen } from './netz/kontext';
   let schritt = $state(0), anleitungOffen = $state(false);
-  let { spiel }: { spiel: SpielEintrag } = $props();
+  let { spiel, raum = null }: { spiel: SpielEintrag; raum?: string | null } = $props();
+  // der Rahmen wird je Raum neu erzeugt ({#key} in App/OnlineSeite): der Wert gilt für seine ganze Lebenszeit
+  // svelte-ignore state_referenced_locally
+  onlineRaumSetzen(raum);
   const ansicht = $derived(spiel.laden());
   let dialog: HTMLDialogElement | undefined = $state();
   let erstesMal = $state(false), gestartet = $state(false);
