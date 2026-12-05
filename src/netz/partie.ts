@@ -55,6 +55,8 @@ export interface Stand<S, Z> {
   ende: Ende;
   /// der letzte Zug der gewählten Kette (für Bewegung in der Ansicht), sonst null
   letzterZug: Z | null;
+  /// Prüfsumme des letzten Gliedes der gewählten Kette (Zugketten-Hash, bindet alle Züge; Partie-Zeugnis der Rangliste), sonst null
+  kette: string | null;
   /// Sitzreihenfolge der laufenden Partie
   spieler: Mitspieler[];
   mitglieder: Mitspieler[];
@@ -376,7 +378,7 @@ export class OnlinePartie<S, Z> {
       };
     };
     const mitglieder = [...new Set([...this.mitglieder.keys(), this.ich.pub])].sort().map(mitspieler);
-    const grund = { abgeglichen: this.abgeglichen, ich: this.ich.pub, mitglieder, verworfen: [], wurf: null, letzterZug: null };
+    const grund = { abgeglichen: this.abgeglichen, ich: this.ich.pub, mitglieder, verworfen: [], wurf: null, letzterZug: null, kette: null };
     if (!kopf) return { ...grund, partie: null, kopf: null, zustand: null, laenge: 0, amZug: null, ende: null, spieler: [] };
     let w;
     try {
@@ -395,6 +397,7 @@ export class OnlinePartie<S, Z> {
       amZug: k.amZug ?? null,
       ende,
       letzterZug: k.alle.length ? k.alle[k.alle.length - 1]!.zug : null,
+      kette: k.laenge ? k.letzteSumme : null,
       spieler: kopf.spieler.map(mitspieler),
       verworfen: w.verworfen.filter((g) => g.von === this.ich.pub),
       wurf: this.wurfStand(kopf, k.laenge, k.amZug ?? null),

@@ -12,6 +12,9 @@ import { Raumliste, type RaumEintrag } from '../konto/raeume';
 import { RelayPool, STANDARD_RELAYS, type RelayOptionen } from './nostr';
 import { OnlinePartie, type Ablage, type Mitspieler, type Stand, type StartGrund, type ZugAntwort } from './partie';
 import { einladungsLink, neuerRaum, type EinladungsProblem } from './raum';
+import { ausgaenge, KLASSE_STANDARD } from '../kern/rangliste/zeugnis';
+import { klasse as klasseVon, type Varianten } from '../kern/varianten';
+import { ERSATZ_RELAYS, ZeugnisDienst } from './zeugnis';
 
 export type KontoStatus = { angemeldet: false } | { angemeldet: true; pub: string; name: string; farbe: number; hatWoerter: boolean };
 
@@ -51,6 +54,10 @@ export interface DienstOptionen {
   imHintergrund?: boolean;
   /// wie lange kontoAbgleichen höchstens auf die Relays wartet (ms)
   abgleichFrist?: number;
+  /// Einstellung „Ergebnisse öffentlich teilen“ (Standard: aus). Wird bei jedem Senden neu gefragt.
+  oeffentlich?: () => boolean;
+  /// Ersatz-Relays für Ergebnisse, wenn aktive ausfallen (Standard: ERSATZ_RELAYS; leer = keine)
+  ersatzRelays?: readonly string[];
 }
 
 export class NetzAusnahme extends Error {
@@ -64,6 +71,8 @@ export class NetzDienst {
   private relays: readonly string[];
   private konto: (Konto & { geraet: string }) | null | undefined;
   private offen = new Map<string, OnlinePartie<unknown, unknown>>();
+  private zeugnisse: ZeugnisDienst | null = null;
+  private zeugnisPub = '';
 
   constructor(private readonly o: DienstOptionen = {}) {
     this.kontoTresor = o.kontoTresor ?? new IdbTresor('konto');
@@ -116,7 +125,7 @@ export class NetzDienst {
   }
 
   /// Relays für neue Räume (bestehende Räume behalten ihre eigene Liste, sie steht im Einladungslink).
-  relaysSetzen(relays: readonly string[]): void { this.relays = [...relays]; }
+  relaysSetzen(relays: readonly string[]): void { this.relays = [...relays]; this.zeugnisse = null; }
 
   async profilSetzen(name: string, farbe: number): Promise<void> {
     const k = await this.pflicht();
@@ -174,6 +183,19 @@ export class NetzDienst {
     return n;
   }
 
+  // ---- Partie-Zeugnisse (Ranglisten, A31) ----
+
+  /// Dienst für Zeugnisse und Ranglisten-Abruf; nach Konto-Wechsel neu.
+  async zeugnisDienst(): Promise<ZeugnisDienst> {
+    const k = await this.pflicht();
+    if (!this.zeugnisse || this.zeugnisPub !== k.pub) {
+      this.zeugnisPub = k.pub;
+      this.zeugnisse = new ZeugnisDienst({ konto: { priv: k.priv, pub: k.pub }, relays: this.relays, ersatz: (this.o.ersatzRelays ?? ERSATZ_RELAYS).filter((u) => !this.relays.includes(u)),
+        ablage: this.ablage, relayOptionen: this.o.relayOptionen, oeffentlich: this.o.oeffentlich ?? (() => false) });
+    }
+    return this.zeugnisse;
+  }
+
   // ---- Räume ----
 
   async raumErstellen(spielId: string, optionen: Record<string, unknown> = {}): Promise<{ link: string; tag: string }> {
@@ -214,7 +236,9 @@ export class NetzDienst {
 
   // ---- Partie ----
 
-  async partie<S, Z>(tag: string, regeln: Regeln<S, Z>): Promise<PartieGriff<S, Z>> {
+  /// `varianten`: Regelsätze des Spiels (kern/varianten.ts); ohne sie gilt die Klasse „standard“. Am Ende der Partie signiert dieses Gerät
+  /// das Ergebnis (Partie-Zeugnis) und schickt es verschlüsselt an die Mitspieler; Fehler dabei stören die Partie nie.
+  async partie<S, Z>(tag: string, regeln: Regeln<S, Z>, varianten?: Varianten): Promise<PartieGriff<S, Z>> {
     const k = await this.pflicht();
     const e = await this.liste.finden(tag);
     if (!e) throw new NetzAusnahme('unbekannter-raum');
@@ -226,6 +250,7 @@ export class NetzDienst {
       // letzter Stand und Namen für die Raumliste (ohne Raum zu öffnen sichtbar)
       p.beobachten((s) => {
         const andere = s.mitglieder.filter((m) => !m.ich && m.name).map((m) => m.name);
+        if (s.ende && s.kopf && s.kette) void this.zeugnisAbschliessen(s, varianten);
         void this.liste.aktualisieren(tag, { mitspieler: andere, stand: s.kopf ? { laenge: s.laenge, vorbei: !!s.ende, amZugIch: s.amZug === s.ich } : null });
       });
       await p.geladen();
@@ -244,6 +269,23 @@ export class NetzDienst {
       verbindungBeobachten: (f) => q.verbindungBeobachten(f),
       schliessen: async () => { await q.schliessen(); this.offen.delete(tag); },
     };
+  }
+
+  private fertigeZeugnisse = new Set<string>();
+  private async zeugnisAbschliessen<S, Z>(s: Stand<S, Z>, varianten?: Varianten): Promise<void> {
+    try {
+      const kopf = s.kopf, ende = s.ende;
+      if (!kopf || !ende || !s.kette || this.fertigeZeugnisse.has(kopf.partie)) return;
+      const konten = s.spieler.map((m) => m.konto);
+      if (konten.length < 2 || konten.some((k) => !/^[0-9a-f]{64}$/.test(k))) return; // Bindung eines Mitspielers noch unbekannt: beim nächsten Stand erneut
+      this.fertigeZeugnisse.add(kopf.partie);
+      let klasse = KLASSE_STANDARD;
+      if (varianten) { try { klasse = klasseVon(varianten, (kopf.optionen.regelsatz ?? {}) as Record<string, string | number | boolean>); } catch { return; } }
+      const aus = ausgaenge(ende.sieger, konten.length);
+      const d = await this.zeugnisDienst();
+      await d.abschliessen({ spiel: kopf.spiel, klasse, partie: kopf.partie, kette: s.kette, zuege: s.laenge,
+        teilnehmer: konten.map((konto, i) => ({ konto, ausgang: aus[i]!, punkte: aus[i] === 's' ? 2 : aus[i] === 'u' ? 1 : 0 })) });
+    } catch { this.fertigeZeugnisse.delete(s.kopf?.partie ?? ''); /* später erneut */ }
   }
 
   /// Alles schließen (Seite wird verlassen).

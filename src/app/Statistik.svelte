@@ -18,6 +18,8 @@
   const BRETT = ['vier', 'muehle', 'dame', 'sperrsteine'] as const;
   /** Wertung je Spiel und Klasse (kern/wertung.ts): nur gespielte Klassen */
   let wertung: { id: string; zeilen: { klasse: string; b: Wertung }[] }[] = $state([]);
+  /** Online-Wertung (A31): meine Zeile je Spiel und Regelsatz aus bestätigten Zeugnissen dieses Geräts */
+  let online: { id: string; klasse: string; text: string; wertung: number; rd: number; partien: number; belegt: boolean }[] = $state([]);
   let brett: { id: (typeof BRETT)[number]; b: Record<string, [number, number, number]> }[] = $state([]), atem = $state(0), geladen = $state(false);
 
   void (async () => {
@@ -43,6 +45,15 @@
       if (id && klasse && b?.partien) ws.set(id, [...(ws.get(id) ?? []), { klasse, b }]);
     }
     wertung = [...ws].map(([id, zeilen]) => ({ id, zeilen }));
+    try {
+      // erst bei Gebrauch laden: Konto, Relays und Ranglisten gehören nicht in den Start der Sammlung
+      const [{ rangDaten, rangFuer }, { RANG_SPIELE }, { regelsatzText }] = await Promise.all([import('./rangliste'), import('../spiele/rangklassen'), import('../ui/rangtexte')]);
+      const d = await rangDaten();
+      if (d) for (const sp of RANG_SPIELE) for (const klasse of sp.klassen) {
+        const z = rangFuer(d, sp.id, klasse).ich.zeile;
+        if (z) online.push({ id: sp.id, klasse, text: regelsatzText(sp.id, klasse), wertung: z.wertung, rd: z.rd, partien: z.partien, belegt: z.belegt });
+      }
+    } catch { /* ohne Profil keine Online-Wertung */ }
     atem = ((await lesen<{ min: number }[]>('atem/sitzungen')) ?? []).reduce((a, x) => a + x.min, 0);
     geladen = true;
   })();
@@ -51,7 +62,7 @@
 
 <main>
   <header><a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a><h1>{t('statistik.titel')}</h1><VollbildKnopf /></header>
-  {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !brett.length && !wertung.length && !atem}
+  {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !brett.length && !wertung.length && !online.length && !atem}
     <p class="karte">{t('statistik.leer')}</p>
   {/if}
   {#if trainings.length}
@@ -91,6 +102,16 @@
         {#each wertung as w (w.id)}{#each w.zeilen as z (z.klasse)}
           <li><span>{finde(w.id)?.name ?? w.id} · {klassenName(vorsatz(w.id), z.klasse)}</span><span class="zahl leise">{t('statistik.bilanz', z.b.siege, z.b.niederlagen)}{z.b.unentschieden ? ` · ${t('statistik.remis', z.b.unentschieden)}` : ''}</span></li>
         {/each}{/each}
+      </ul>
+    </section>
+  {/if}
+  {#if online.length}
+    <section class="karte">
+      <h2>{t('rang.statistik.titel')}</h2>
+      <ul>
+        {#each online as o (o.id + o.klasse)}
+          <li><span>{finde(o.id)?.name ?? o.id} · {o.text}</span><span class="zahl leise">{t('rang.wertung', o.wertung, o.rd)} · {t('rang.partien', o.partien)}{o.belegt ? '' : ` · ${t('rang.einstufung')}`}</span></li>
+        {/each}
       </ul>
     </section>
   {/if}

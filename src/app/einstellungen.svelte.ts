@@ -16,8 +16,9 @@ export interface Einstellungen {
   vibration: boolean;
   weniger: boolean; // weniger Bewegung (zusätzlich zur Systemeinstellung)
   sprache: string; // 'system' oder ein Sprachcode aus src/texte
+  ergebnisseTeilen: boolean; // Partie-Ergebnisse öffentlich teilen (nur Schlüssel-Pseudonym, kein Name); Standard aus (A31)
 }
-const STANDARD: Einstellungen = { stil: 'ruhe', optik: 'plastisch', retro: true, hell: 'system', akzent: null, ton: true, vibration: true, weniger: false, sprache: 'system' };
+const STANDARD: Einstellungen = { stil: 'ruhe', optik: 'plastisch', retro: true, hell: 'system', akzent: null, ton: true, vibration: true, weniger: false, sprache: 'system', ergebnisseTeilen: false };
 
 export const einst: Einstellungen = $state({ ...STANDARD });
 

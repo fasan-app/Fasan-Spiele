@@ -8,6 +8,9 @@
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
   import Regelwahl from '../../ui/Regelwahl.svelte';
+  import RangBlock from '../../ui/RangBlock.svelte';
+  import { klasse as klasseVon } from '../../kern/varianten';
+  import { KLASSE_STANDARD } from '../../kern/rangliste/zeugnis';
   import { sicher as regelSicher, vorsatz } from '../../ui/regelwahl';
   import { type Regelsatz, type Varianten } from '../../kern/varianten';
   import { t, type Schluessel } from '../../texte';
@@ -58,7 +61,7 @@
     if (!raumTag) { void vorwaermen(partie.id); return; } // Vorschaltseite: Online-Ansicht vorab lesen (nur lokal)
     void (async () => {
       if (!(await raumInfo(raumTag))) { raumFehlt = true; return; }
-      const o = await raumOeffnen(raumTag, partie.regeln, { min: 2, max: 2 });
+      const o = await raumOeffnen(raumTag, partie.regeln, { min: 2, max: 2 }, varianten);
       link = o.link;
       partie.onlineAn(o.sicht);
     })();
@@ -175,6 +178,9 @@
         {@const b = partie.bilanz[String(gewaehlt)] ?? [0, 0, 0]}
         <Werte werte={[{ wert: String(b[0]), text: t('vorschalt.siege') }, { wert: String(b[1]), text: t('vorschalt.remis') }, { wert: String(b[2]), text: t('vorschalt.niederlagen') }]} />
         <p class="leise klein">{t('vorschalt.gegenStufe', stufeName(gewaehlt))}</p>
+      {/snippet}
+      {#snippet zusatz()}
+        <RangBlock spiel={partie.id} klasse={varianten ? klasseVon(varianten, satz) : KLASSE_STANDARD} />
       {/snippet}
     </Vorschalt>
   {/if}

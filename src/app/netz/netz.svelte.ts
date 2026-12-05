@@ -6,6 +6,8 @@ import { NetzDienst, type KontoStatus, type RaumInfo } from '../../netz/dienst';
 import { RaumSicht, type SichtOptionen } from '../../netz/sicht';
 import { relaysLesen, relaysPruefen, relaysSchreiben, type RelayProblem } from '../../netz/relays';
 import type { Regeln } from '../../kern/regeln';
+import type { Varianten } from '../../kern/varianten';
+import { einst } from '../einstellungen.svelte';
 
 export const netz = $state<{ konto: KontoStatus | null; relays: string[]; eigeneRelays: boolean }>({ konto: null, relays: [], eigeneRelays: false });
 
@@ -16,7 +18,9 @@ export function dienst(): Promise<NetzDienst> {
   dienstP ??= (async () => {
     const r = await relaysLesen();
     netz.relays = r.relays; netz.eigeneRelays = r.eigene;
-    const d = new NetzDienst({ relays: r.relays, imHintergrund: true, basis: location.origin + import.meta.env.BASE_URL });
+    const d = new NetzDienst({ relays: r.relays, imHintergrund: true, basis: location.origin + import.meta.env.BASE_URL, oeffentlich: () => einst.ergebnisseTeilen,
+      // nur Browser-Prüfung: `window.__fasanNetz.ersatz` ersetzt die Ersatz-Relays (sonst Standard)
+      ersatzRelays: (globalThis as unknown as { __fasanNetz?: { ersatz?: string[] } }).__fasanNetz?.ersatz });
     netz.konto = await d.kontoStatus();
     return d;
   })();
@@ -63,9 +67,9 @@ export async function raeumeVon(spielId: string): Promise<RaumInfo[]> {
 }
 
 /// Öffnet einen Raum und liefert die Sicht (Phase, Teilnehmer, Verbindung) samt Link zum Teilen.
-export async function raumOeffnen<S, Z>(tag: string, regeln: Regeln<S, Z>, o: SichtOptionen) {
+export async function raumOeffnen<S, Z>(tag: string, regeln: Regeln<S, Z>, o: SichtOptionen, varianten?: Varianten) {
   const d = await dienst();
-  const griff = await d.partie<S, Z>(tag, regeln);
+  const griff = await d.partie<S, Z>(tag, regeln, varianten);
   return { sicht: new RaumSicht<S, Z>(griff, o), link: await d.link(tag) };
 }
 

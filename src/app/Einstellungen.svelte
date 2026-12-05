@@ -70,6 +70,11 @@
     <label class="schalter"><input type="checkbox" checked={einst.weniger} onchange={(e) => aendern({ weniger: e.currentTarget.checked })} /> {t('einst.weniger')}</label>
     <p class="leise">{t('einst.stumm')}</p>
   </section>
+  <section class="karte">
+    <h2>{t('rang.einst.titel')}</h2>
+    <label class="schalter"><input type="checkbox" checked={einst.ergebnisseTeilen} onchange={(e) => aendern({ ergebnisseTeilen: e.currentTarget.checked })} /> {t('rang.einst.teilen')}</label>
+    <p class="leise">{t('rang.einst.text')}</p>
+  </section>
 </main>
 
 <style>
