@@ -89,4 +89,22 @@ describe('Glücksrad', () => {
     for (const zug of kette) t = regeln.ziehe(t, zug);
     expect(t).toEqual(s);
   });
+  it('Online: nur Drehen braucht Zufall; das Feld kommt allein aus dem Strom, das mitgeschickte zählt nicht', () => {
+    const s = regeln.start(2, { raetsel: R('Kölner Dom') });
+    expect(regeln.zufall!(s, { t: 'drehen', feld: 3 })).toBe(true);
+    for (const z of [{ t: 'konsonant', b: 'K' }, { t: 'vokal', b: 'O' }, { t: 'loesen', text: 'x' }, { t: 'weiter' }] as Z[]) {
+      expect(regeln.zufall!(s, z)).toBe(false);
+      expect(regeln.mitZufall!(s, z, Strom.frisch())).toEqual(z);
+    }
+    const samen = new Uint8Array(32).fill(5);
+    const a = regeln.mitZufall!(s, { t: 'drehen', feld: 0 }, new Strom(samen));
+    const b = regeln.mitZufall!(s, { t: 'drehen', feld: 23 }, new Strom(samen));
+    expect(a).toEqual(b);
+    const zaehl = new Array(FELDER).fill(0);
+    const st = Strom.frisch();
+    for (let i = 0; i < 24000; i++) { const z = regeln.mitZufall!(s, { t: 'drehen', feld: 0 }, st) as { feld: number }; zaehl[z.feld]++; }
+    expect(Math.min(...zaehl)).toBeGreaterThan(800);
+    expect(Math.max(...zaehl)).toBeLessThan(1200);
+    expect(regeln.erlaubt(s, a)).toBe(true);
+  });
 });

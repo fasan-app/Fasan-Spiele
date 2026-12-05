@@ -148,6 +148,10 @@ export const regeln: Regeln<S, Z> = {
     z.push({ t: 'loesen', text: loesung(s) });
     return z.filter((x) => this.erlaubt(s, x));
   },
+  // Online (netz/partie.ts): Das Feld beim Drehen kommt aus dem gemeinsamen Zufall aller Geräte (Commit-Reveal); was der
+  // Drehende als Feld mitschickt, zählt nicht. Offline und gegen den Computer bleibt alles wie bisher (ziehe nutzt das Feld).
+  zufall: (_s, z) => z.t === 'drehen',
+  mitZufall: (_s, z, strom) => (z.t === 'drehen' ? { t: 'drehen', feld: strom.zahl(FELDER) } : z),
 };
 
 // ── Tafel: 4 Zeilen à 14 Felder, äußere Zeilen 12 breit (wie im Fernsehen). Wörter brechen nie, jede Zeile ist mittig. ──

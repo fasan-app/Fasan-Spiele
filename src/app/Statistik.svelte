@@ -12,7 +12,9 @@
 
   interface Zeile { name: string; b: Bilanz; einheit: string; nachkomma: number }
   let trainings: Zeile[] = $state([]), raetsel: { name: string; r: Rekord }[] = $state([]), punkte: { name: string; wert: number }[] = $state([]);
-  let vier: Record<string, [number, number, number]> = $state({}), atem = $state(0), geladen = $state(false);
+  /** Brettspiele gegen den Computer: Bilanz je Stufe */
+  const BRETT = ['vier', 'muehle', 'dame', 'sperrsteine'] as const;
+  let brett: { id: (typeof BRETT)[number]; b: Record<string, [number, number, number]> }[] = $state([]), atem = $state(0), geladen = $state(false);
 
   void (async () => {
     const g = await geraetKennung();
@@ -30,7 +32,7 @@
       if (typeof v === 'number') punkte.push({ name: s?.name ?? id, wert: v });
       else if (v) raetsel.push({ name: (s?.name ?? id) + (id.startsWith('minen-') ? ` (${id.slice(6)})` : ''), r: v });
     }
-    vier = (await lesen<typeof vier>('bilanz/vier')) ?? {};
+    brett = (await Promise.all(BRETT.map(async (id) => ({ id, b: (await lesen<Record<string, [number, number, number]>>(`bilanz/${id}`)) ?? {} })))).filter((x) => Object.keys(x.b).length);
     atem = ((await lesen<{ min: number }[]>('atem/sitzungen')) ?? []).reduce((a, x) => a + x.min, 0);
     geladen = true;
   })();
@@ -39,7 +41,7 @@
 
 <main>
   <header><a class="knopf leise klein" href="#/">‹ {t('app.zurueck')}</a><h1>{t('statistik.titel')}</h1><VollbildKnopf /></header>
-  {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !Object.keys(vier).length && !atem}
+  {#if geladen && !trainings.length && !raetsel.length && !punkte.length && !brett.length && !atem}
     <p class="karte">{t('statistik.leer')}</p>
   {/if}
   {#if trainings.length}
@@ -66,12 +68,12 @@
       </ul>
     </section>
   {/if}
-  {#if Object.keys(vier).length}
+  {#each brett as x (x.id)}
     <section class="karte">
-      <h2>{t('statistik.vier')}</h2>
-      <ul>{#each Object.entries(vier) as [s, [g, u, v]] (s)}<li><span>{t('allg.stufe', s)}</span><span class="zahl leise">{t('statistik.bilanz', g, v)}{u ? ` · ${t('statistik.remis', u)}` : ''}</span></li>{/each}</ul>
+      <h2>{t(`statistik.${x.id}`)}</h2>
+      <ul>{#each Object.entries(x.b) as [s, [g, u, v]] (s)}<li><span>{t('allg.stufe', s)}</span><span class="zahl leise">{t('statistik.bilanz', g, v)}{u ? ` · ${t('statistik.remis', u)}` : ''}</span></li>{/each}</ul>
     </section>
-  {/if}
+  {/each}
   {#if atem}<section class="karte"><h2>{t('spiel.atem.name')}</h2><p>{t('statistik.atem', atem)}</p></section>{/if}
 </main>
 

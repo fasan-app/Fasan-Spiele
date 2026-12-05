@@ -12,12 +12,14 @@
   --grund: #F4F2EE; --flaeche: #FFFFFF; --flaeche2: #E9E6E0; --text: #1B1B1A; --leise: #5C5A56; --linie: #DDD9D2;
   --akzent: #C2410C; --auf-akzent: #FFFFFF; --gut: #1A7F4B; --schlecht: #B3261E;
   --brett: #E4DED3; --loch: #F4F2EE; --stein1: #C2410C; --stein2: #1D4E89;
+  --sp0: #C2410C; --sp1: #1D4E89; --sp2: #0B8A5B; --sp3: #C9970A; /* Spielerfarben für Spiele mit bis zu vier Plätzen (Sperrsteine) */
   color-scheme: light;
 }
 :root[data-hell='dunkel'], :root[data-stil='spieltisch'] {
   --grund: #141413; --flaeche: #1C1B1A; --flaeche2: #262523; --text: #EDEBE7; --leise: #A5A29B; --linie: #33312E;
   --akzent: #FF8A4C; --auf-akzent: #1B1B1A; --gut: #5BC08B; --schlecht: #FF6B5E;
   --brett: #262523; --loch: #141413; --stein1: #FF8A4C; --stein2: #6BA7E8;
+  --sp0: #FF8A4C; --sp1: #6BA7E8; --sp2: #4FD1A0; --sp3: #F2C94C;
   color-scheme: dark;
 }
 :root[data-stil='spieltisch'] { --r3: 22px; --schrift: 'Inter', system-ui, sans-serif; }
