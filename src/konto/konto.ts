@@ -153,14 +153,14 @@ export const KIND_DATEN = 30078; // NIP-78, wie Split
 export const KONTO_T = 'fasan-spiele:konto';
 const kontoD = (geraet: string) => `fasan-spiele:konto:v1:${geraet}`;
 
-export interface RaumEintrag { schluessel: string; relays: string[]; spiel?: string }
+export interface KontoRaum { schluessel: string; relays: string[]; spiel?: string }
 export interface KontoInhalt {
   v: 1;
   /// Zähler für Name und Farbe: höherer Stand gewinnt, bei Gleichstand die kleinere Gerätekennung. Nie die Uhr.
   stand: number;
   name: string;
   farbe: number;
-  raeume: RaumEintrag[];
+  raeume: KontoRaum[];
   /// verlassene Räume (Raumschlüssel), damit sie auf anderen Geräten nicht wieder auftauchen
   entfernt: string[];
 }
@@ -189,7 +189,7 @@ export function kontoEreignisLesen(k: Konto, e: Ereignis): { geraet: string; inh
 /// Vereinigung der Stände aller Geräte: Räume = alle minus entfernte; Name/Farbe vom höchsten Stand. Reihenfolge egal.
 export function kontoZusammenfuehren(staende: { geraet: string; inhalt: KontoInhalt }[]): KontoInhalt {
   const entfernt = new Set(staende.flatMap((s) => s.inhalt.entfernt ?? []));
-  const raeume = new Map<string, RaumEintrag>();
+  const raeume = new Map<string, KontoRaum>();
   for (const s of [...staende].sort((a, b) => (a.geraet < b.geraet ? -1 : 1))) for (const r of s.inhalt.raeume) if (!entfernt.has(r.schluessel) && !raeume.has(r.schluessel)) raeume.set(r.schluessel, r);
   const kopf = [...staende].sort((a, b) => b.inhalt.stand - a.inhalt.stand || (a.geraet < b.geraet ? -1 : 1))[0];
   return {

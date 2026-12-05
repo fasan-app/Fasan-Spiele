@@ -40,7 +40,9 @@
 - 05.12. Netz-Grundlage ohne Oberfläche (Zweig nacht/netz, docs/NETZ.md): Nostr-Client (NIP-01, mehrere Relays, Wiederverbinden),
   NIP-44 v2 (offizielle Testvektoren grün), Raum-Format wie Split, Konto (12 Wörter, Name, Farbe, verschlüsselte Ablage,
   Konto-Ereignis je Gerät), Einladungslink, Online-Partie für jedes Spiel (Zugkette, Gabeln deterministisch, Commit-Reveal,
-  Neuladen, Nachreichen). Getestet nur gegen lokales Relay; Verhalten echter Relays mit kind 78/20078 ungeprüft.
+  Neuladen, Nachreichen). Getestet nur gegen lokales Relay. Raumereignisse als kind 4078 (nicht 78: NIP-78 legt Relays nahe, 78/30078 nur dem Verfasser
+  auszuliefern; Split mit 30078 ist davon ebenso betroffen), Anwesenheit 20078; Verhalten echter Relays ungeprüft. Glücksrad online
+  mit gemeinsamem Zufall fürs Rad (Rätsel für Mitspieler noch lesbar). Raumliste im Tresor, Dienst für die Oberfläche (netz/dienst.ts).
 
 ## Phase 0: Machbarkeit (begonnen 03.12.)
 

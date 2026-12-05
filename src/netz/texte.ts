@@ -4,8 +4,9 @@ import { t } from '../texte';
 import type { KontoFehler } from '../konto/konto';
 import type { StartGrund, ZugGrund } from './partie';
 import type { EinladungsProblem } from './raum';
+import type { NetzAusnahme } from './dienst';
 
-export function netzText(code: ZugGrund | StartGrund | EinladungsProblem | KontoFehler): string {
+export function netzText(code: ZugGrund | StartGrund | EinladungsProblem | KontoFehler | NetzAusnahme['code'] | 'vorhanden'): string {
   switch (code) {
     case 'nicht-abgeglichen': return t('netz.grund.nichtAbgeglichen');
     case 'keine-partie': return t('netz.grund.keinePartie');
@@ -21,5 +22,9 @@ export function netzText(code: ZugGrund | StartGrund | EinladungsProblem | Konto
     case 'abgeschnitten': return t('netz.einladung.abgeschnitten');
     case 'ungueltig': return t('netz.einladung.ungueltig');
     case 'woerter-ungueltig': return t('netz.konto.woerterUngueltig');
+    case 'vorhanden': return t('netz.konto.vorhanden');
+    case 'kein-konto': return t('netz.konto.fehlt');
+    case 'unbekannter-raum': return t('netz.raum.unbekannt');
+    case 'falsches-spiel': return t('netz.raum.falschesSpiel');
   }
 }

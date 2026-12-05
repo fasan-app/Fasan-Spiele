@@ -42,7 +42,7 @@ describe('Einladung', () => {
     expect(einladungLesen(b.join(''))).toEqual({ problem: 'abgeschnitten' });
   });
   it('jeder Code hat einen Text', () => {
-    for (const c of ['leer', 'abgeschnitten', 'ungueltig', 'woerter-ungueltig', 'nicht-abgeglichen', 'keine-partie', 'nicht-dabei', 'nicht-am-zug', 'regelwidrig', 'beendet', 'wurf-laeuft', 'app-zu-alt', 'laeuft-noch', 'zu-wenige'] as const) {
+    for (const c of ['leer', 'abgeschnitten', 'ungueltig', 'woerter-ungueltig', 'nicht-abgeglichen', 'keine-partie', 'nicht-dabei', 'nicht-am-zug', 'regelwidrig', 'beendet', 'wurf-laeuft', 'app-zu-alt', 'laeuft-noch', 'zu-wenige', 'vorhanden', 'kein-konto', 'unbekannter-raum', 'falsches-spiel'] as const) {
       expect(netzText(c).length, c).toBeGreaterThan(5);
     }
   });

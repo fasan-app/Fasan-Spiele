@@ -823,6 +823,10 @@ export const de = {
   'netz.einladung.leer': 'Füge den Einladungslink ein.',
   'netz.einladung.abgeschnitten': 'Der Link ist unvollständig. Bitte schick ihn dir noch einmal ganz.',
   'netz.einladung.ungueltig': 'Das ist kein Einladungslink von Fasan Spiele.',
+  'netz.konto.vorhanden': 'Auf diesem Gerät gibt es schon ein anderes Konto.',
+  'netz.konto.fehlt': 'Lege zuerst ein Profil an oder melde dich mit deinen 12 Wörtern an.',
+  'netz.raum.unbekannt': 'Diesen Raum gibt es auf diesem Gerät nicht mehr.',
+  'netz.raum.falschesSpiel': 'In diesem Raum wird ein anderes Spiel gespielt.',
   'netz.konto.woerterUngueltig': 'Die Wörter passen nicht zusammen. Prüfe Schreibweise und Reihenfolge.',
   // @@SPIELE@@
 } as const;

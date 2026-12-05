@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Fasan Spiele – Online-Partie für jedes Spiel nach dem Vertrag Regeln<S,Z> (kern/regeln.ts). Ablauf und Ereignisarten stehen
 // in docs/NETZ.md. Kurz:
-// - Raum = gemeinsamer Schlüssel aus dem Einladungslink (raum.ts). Alle Ereignisse: Nostr kind 78 (normal, NIP-78; wird nie
-//   ersetzt, Beschluss 03.12.: keine ersetzbaren Ereignisse für Züge), Tag „t“ = Raumkennung, Inhalt verschlüsselt
+// - Raum = gemeinsamer Schlüssel aus dem Einladungslink (raum.ts). Alle Ereignisse: Nostr kind 4078 (normal, in der Kind-Liste
+//   der NIPs nicht vergeben; nicht 78/30078, weil NIP-78 Relays nahelegt, sie nur dem Verfasser auszuliefern – Begründung in
+//   docs/NETZ.md „Risiken“; wird nie ersetzt, Beschluss 03.12.), Tag „t“ = Raumkennung, Inhalt verschlüsselt
 //   (ChaCha20-Poly1305 wie Split, gebunden an Raum und Absender), signiert mit dem Raum-Schlüssel des Kontos.
-//   Anwesenheit: kind 20078 (ephemer, NIP-01: Relays speichern nicht).
+//   Anwesenheit: kind 20078 (ephemer, NIP-01: Relays speichern nicht; nicht vergeben).
 // - Züge bilden die Zugkette (kern/zugkette.ts); jedes Gerät rechnet sie aus allen bekannten Gliedern aus (kette.ts).
 // - Zufall: Absicht → alle legen fest → alle decken auf → gemeinsamer Samen (kern/zufall.ts) → Zug mit eingesetztem Zufall.
 // - Vor dem Abgleich (EOSE aller erreichbaren Relays) schreibt ein Gerät nichts (Beschluss 03.12.).
@@ -22,7 +23,7 @@ import { bindung, bindungPasst, raumAad, raumPaar, wurfBeitrag, type Paar, type 
 import { jsonAuffuellen, oeffnen, versiegeln } from './verschluesselung';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 
-export const KIND_RAUM = 78;
+export const KIND_RAUM = 4078;
 export const KIND_DA = 20078;
 
 /// Ablage im Gerät (Standard: kern/speicher.ts, IndexedDB).

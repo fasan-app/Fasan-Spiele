@@ -14,6 +14,7 @@ import { jsonAuffuellen, versiegeln } from '../src/netz/verschluesselung';
 import { vierRegeln, type VierZustand } from '../src/spiele/vier/regeln';
 import { TestRelay, bis, warte } from './hilfen/relay';
 import { rennenRegeln, type RennenZug, type RennenZustand } from './hilfen/wuerfelrennen';
+import { regeln as radRegeln, konsonantenOffen, type S as RadS, type Z as RadZ } from '../src/spiele/gluecksrad/regeln';
 
 class MapAblage implements Ablage {
   m = new Map<string, unknown>();
@@ -107,10 +108,11 @@ describe('Online-Partie', () => {
     // nach dem Ende: kein Zug mehr
     expect((await b.p.zug(0)).ok).toBe(false);
 
-    // Was das Relay sieht: kind 78/20078, Raumkennung, Raum-Schlüssel, Zeit, Chiffretext. Keine Namen, Kontoschlüssel, Spiel, Züge.
+    // Was das Relay sieht: kind 4078/20078, Raumkennung, Raum-Schlüssel, Zeit, Chiffretext. Keine Namen, Kontoschlüssel, Spiel, Züge.
     const roh = JSON.stringify(relay.gesehen);
     for (const geheim of ['Amsel', 'Buche', anna.pub, ben.pub, '"vier"', 'glied', 'hallo', raum.tag + '/1']) expect(roh).not.toContain(geheim);
     expect(new Set(relay.gesehen.map((e) => e.kind))).toEqual(new Set([KIND_RAUM]));
+    expect(KIND_RAUM).toBe(4078);
     expect(new Set(relay.gesehen.map((e) => e.pubkey))).toEqual(new Set([a.p.ich.pub, b.p.ich.pub]));
     // Laden = Nachrechnen: Bens Ablage allein (Relay nicht erreichbar) ergibt dieselbe Partie
     await b.p.sichern();
@@ -178,6 +180,31 @@ describe('Online-Partie', () => {
     const roh = JSON.stringify(relay.gesehen);
     for (const k of konten) { expect(roh).not.toContain(k.pub); expect(roh).not.toContain(k.name); }
     expect(relay.gespeichert.some((e) => e.kind === 20078)).toBe(false); // Anwesenheit nie gespeichert
+  });
+
+  it('Glücksrad zu dritt online: Rad-Feld aus dem gemeinsamen Zufall, ganze Partie', async () => {
+    const relay = await new TestRelay().starten();
+    aufraeumen.push(() => relay.stoppen());
+    const raum = neuerRaum('gluecksrad', [relay.url]);
+    const g = ['Testperson Amsel', 'Testperson Buche', 'Testperson Clematis'].map((n) => geraet<RadS, RadZ>(raum, kontoAnlegen(n), radRegeln));
+    const ps = g.map((x) => x.p) as OnlinePartie<unknown, unknown>[];
+    await bis(() => g.every((x) => x.p.aktuell.abgeglichen && x.p.aktuell.mitglieder.length === 3), 4000, 'alle da');
+    const start = await g[0]!.p.neuePartie({ raetsel: [{ kategorie: 'Test', text: 'Kölner Dom' }] }, g.map((x) => x.p.ich.pub));
+    expect(start.ok).toBe(true);
+    await bis(einig(ps, 0), 3000, 'Start');
+    let drehungen = 0;
+    for (let schritt = 0; schritt < 300 && !g[0]!.p.aktuell.ende; schritt++) {
+      const st = g[0]!.p.aktuell, s = st.zustand as RadS;
+      const wer = g.find((x) => x.p.ich.pub === st.amZug)!;
+      const z: RadZ = s.phase === 'rundenende' ? { t: 'weiter' } : s.phase === 'buchstabe' ? { t: 'konsonant', b: konsonantenOffen(s)[0]! }
+        : konsonantenOffen(s).length ? { t: 'drehen', feld: 7 } : { t: 'loesen', text: 'Kölner Dom' };
+      if (z.t === 'drehen') drehungen++;
+      expect(await wer.p.zug(z)).toEqual({ ok: true });
+      await bis(einig(ps, st.laenge + 1), 4000, `Schritt ${st.laenge}`);
+    }
+    expect(g[0]!.p.aktuell.ende).not.toBeNull();
+    expect(drehungen).toBeGreaterThan(0);
+    for (const x of g) expect(x.p.aktuell.ende).toEqual(g[0]!.p.aktuell.ende);
   });
 
   it('Relay vergisst Ereignisse: Geräte reichen nach, ein neues Gerät bekommt trotzdem alles', async () => {

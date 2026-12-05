@@ -17,7 +17,9 @@ Quellen, vor jeder Entscheidung gelesen: NIP-01, NIP-06, NIP-19, NIP-44, NIP-59,
 | `netz/kette.ts` | Konfliktlösung der Zugkette (rein, 1000 Zufallsläufe). |
 | `netz/partie.ts` | Online-Partie für jedes Spiel nach `Regeln<S,Z>`. Ansicht ruft nur `zug(z)`, beobachtet `beobachten(f)`. |
 | `netz/texte.ts` | Codes → Texte über `t()` (`netz.*` in `texte/de.ts`). |
+| `netz/dienst.ts` | Schnittstelle für die Oberfläche (siehe unten). |
 | `konto/konto.ts` | Konto anlegen/wiederherstellen (12 Wörter, NIP-06), Name, Farbe, verschlüsselte Ablage, Konto-Ereignis je Gerät. |
+| `konto/raeume.ts` | Raumliste: Spiel, Kennung, Schlüssel, Relays, Optionen, Mitspieler-Namen, letzter Stand; verschlüsselt im Tresor. |
 
 Neue Abhängigkeiten, fest: `@noble/ciphers 2.4.0` (MIT, ChaCha20, Poly1305). Nur für Tests: `ws 8.23.1`, `@types/ws` (MIT).
 
@@ -55,17 +57,17 @@ AAD = `fasan-spiele/raum/v1:<Raumkennung>:<Absender>`. Das JSON wird mit Leerzei
 
 | kind | Typ (verschlüsselt) | Inhalt | Regel |
 |---|---|---|---|
-| 78 | `hallo` | Konto, Bindung, Name, Farbe, App-Version, Folgenummer | höchste Folgenummer gilt |
-| 78 | `bereit` | ja/nein, Folgenummer | höchste Folgenummer gilt |
-| 78 | `kopf` | Runde, Kopf der Zugkette (Spiel, Regelversion, Sitzordnung, Optionen, Mindestversion) | höchste Runde; gleiche Runde: kleinere Prüfsumme |
-| 78 | `zug` | Glied (Partie, Nummer, Prüfsumme des Vorgängers, Spieler, Zug) | Spieler = Absender |
-| 78 | `absicht` | Zug mit Zufall, wie gewollt, + eigene Festlegung | nur wer am Zug ist |
-| 78 | `festlegen` | Fingerabdruck des eigenen Beitrags | |
-| 78 | `aufdecken` | Beitrag | je Spieler nur einmal je Wurf |
+| 4078 | `hallo` | Konto, Bindung, Name, Farbe, App-Version, Folgenummer | höchste Folgenummer gilt |
+| 4078 | `bereit` | ja/nein, Folgenummer | höchste Folgenummer gilt |
+| 4078 | `kopf` | Runde, Kopf der Zugkette (Spiel, Regelversion, Sitzordnung, Optionen, Mindestversion) | höchste Runde; gleiche Runde: kleinere Prüfsumme |
+| 4078 | `zug` | Glied (Partie, Nummer, Prüfsumme des Vorgängers, Spieler, Zug) | Spieler = Absender |
+| 4078 | `absicht` | Zug mit Zufall, wie gewollt, + eigene Festlegung | nur wer am Zug ist |
+| 4078 | `festlegen` | Fingerabdruck des eigenen Beitrags | |
+| 4078 | `aufdecken` | Beitrag | je Spieler nur einmal je Wurf |
 | 20078 | `da` | nichts | ephemer, alle 15 s |
 
-kind 78 ist „normal“ (NIP-01): Relays speichern alle, nichts wird ersetzt (Beschluss 03.12.). 20078 liegt im ephemeren Bereich
-(nicht gespeichert); die Nummer ist nicht vergeben (README der NIPs), eigene Wahl.
+kind 4078 ist „normal“ (NIP-01, Bereich 1000–9999): Relays speichern alle, nichts wird ersetzt (Beschluss 03.12.). 20078 liegt
+im ephemeren Bereich (nicht gespeichert). Beide sind in der Kind-Liste der NIPs nicht vergeben. Warum nicht 78: siehe „Risiken“.
 
 ## Zugkette und Konflikte
 
@@ -108,7 +110,7 @@ Sichtbar bleibt (Metadaten):
 - **Raum-Schlüssel der Teilnehmer:** wie viele mitspielen, wer wann schreibt; dasselbe Konto auf zwei Geräten = ein Schlüssel.
 - **Zeit** (`created_at`, Empfangszeit), **Anzahl** und ungefähre **Größe** der Ereignisse: Spielrhythmus, Anzahl der Züge.
 - **IP-Adressen** aller Geräte. Gegenmittel: Tor/Orbot wie in Split (`relayProxy`), hier noch nicht eingebaut.
-- **Muster der Art:** kind 78 plus 20078 mit derselben Kennung ist ein Fingerabdruck dieser App.
+- **Muster der Art:** kind 4078 plus 20078 mit derselben Kennung ist ein Fingerabdruck dieser App.
 
 Nicht abgedeckt:
 
@@ -119,16 +121,35 @@ Nicht abgedeckt:
 - Drei und mehr Spieler: Schicken zwei Geräte desselben Spielers gleichzeitig **verschiedene** Zufallsabsichten, können die
   anderen für verschiedene aufdecken; dann steht der Wurf (`stand.wurf.streit`). Kein Vorteil für den Spieler, aber eine Sackgasse.
 - Speicher und Ereignisse wachsen ohne Grenze (Räume mit sehr vielen Partien).
-- Die Ablage enthält nur Chiffretext; K selbst muss im Tresor liegen (Konto-Ereignis); die Raumliste ist noch nicht gebaut.
+- Die Ablage enthält nur Chiffretext; K liegt verschlüsselt in der Raumliste im Tresor (siehe unten).
 
-## Grenzen gegenüber echten Relays (ungeprüft)
+## Risiken
+
+### Wahl der Ereignisart (05.12.)
+
+- **Nicht kind 78/30078:** NIP-78 („Arbeitsdaten einer App“) sagt: Relays SOLLTEN 78 und 30078 nur nach Anmeldung (NIP-42) und
+  nur an den Verfasser selbst ausliefern. Gedacht ist das für private Daten eines Nutzers. Bei Mehrspieler-Partien liest jeder die
+  Ereignisse der anderen – ein Relay, das NIP-78 befolgt, würde fremde Züge verschweigen. Das Spiel stünde still.
+- **Stattdessen kind 4078:** ein *normales* Kind (1000–9999: alle speichern, nichts wird ersetzt). Geprüft am 05.12. gegen die
+  Kind-Liste im README von nostr-protocol/nips (nur gelesen): vergeben sind dort im Bereich 1000–9999 u. a. 1018–1068, 1111,
+  1222–1337, 1617–1633, 1971–2022, 4550, 5128, 7374–7376, 7516/7517, 8000/8001, 9000–9030, 9041, 9321, 9734/9735, 9802; NIP-90
+  (als „unrecommended“ markiert) beansprucht 5000–7000. 4078 liegt frei und außerhalb dieser Bereiche. Eine Websuche nach
+  „kind 4078“ fand keine andere Nutzung. Die Endung 78 erinnert an NIP-78, ohne dessen Auslieferungsregel.
+- **Anwesenheit bleibt 20078:** ephemer, in der Liste nicht vergeben (vergeben sind dort nur 21059, 22242, 23194/23195, 24133,
+  24242, 27235, 28934–28936).
+- **Konto-Ereignis bleibt 30078:** Es ist genau der Fall von NIP-78 (nur der Verfasser liest es); ein Relay mit AUTH-Pflicht
+  liefert es dem eigenen Konto nach Anmeldung aus. Anmelden per NIP-42 kann der Client heute noch nicht (offen).
+- Risiko der Wahl: Relays dürfen unbekannte Kinds ablehnen oder früher löschen. Niemand garantiert, dass 4078 frei bleibt;
+  dann hilft die Raumkennung im Tag „t“ und die Verschlüsselung (fremde Ereignisse sind nicht lesbar und werden verworfen).
+- **Split ist vom selben NIP-78-Risiko betroffen:** Split legt Gruppen-Dokumente, Beitrittsanfragen, Willkommen und Schlüsselwechsel
+  als kind 30078 ab, und alle Mitglieder lesen die 30078-Ereignisse der anderen (`collab/group.dart`, `kindData`). Ein Relay, das
+  NIP-78 befolgt, würde Split-Gruppen trennen. Hier nur festgehalten, Split nicht geändert.
+
+### Gegenüber echten Relays ungeprüft
 
 Getestet nur lokal. Nicht geprüft, weil das Schreiben auf fremde Relays verboten ist (Beschluss 02.11.):
 
-- NIP-78 sagt, Relays SOLLTEN kind 78/30078 nur nach AUTH (NIP-42) und nur an den Verfasser ausliefern. Ein Relay, das das tut,
-  liefert fremde Züge nicht aus. Split liest 30078 von vielen Verfassern auf denselben drei Relays; ob die Relays 78 genauso
-  ausliefern, ist offen.
-- Ob die drei Relays das unvergebene ephemere kind 20078 weiterleiten.
+- Ob die drei Relays kind 4078 und das ephemere 20078 annehmen und weiterleiten.
 - Relays lehnen oft Ereignisse mit `created_at` weit in der Zukunft ab. Eine um einen Tag vorgehende Uhr kann daher bei echten
   Relays scheitern (lokal grün).
 - Ratenbegrenzung (`rate-limited`) bei schnellen Zügen und beim Nachreichen.
@@ -140,3 +161,26 @@ Getestet nur lokal. Nicht geprüft, weil das Schreiben auf fremde Relays verbote
   (kind 1059) oder Echtzeit (21059).
 - **NIP-44 mit 6-Byte-Präfix** (Klartext ab 65536 Bytes): Split kann es nicht, die Testvektor-Datei verlangt dort noch einen Fehler.
 - **NIP-19** (npub …): nur zur Anzeige gedacht, nicht im Protokoll.
+
+## Glücksrad online
+
+`gluecksrad/regeln.ts` hat `zufall`/`mitZufall`: Beim Drehen setzt online der gemeinsame Zufall das Feld ein; was der Drehende
+schickt, zählt nicht. Offline und gegen den Computer bleibt alles gleich (ziehe nutzt das Feld wie bisher). Test: Partie zu dritt
+über das lokale Relay. **Offenes Risiko:** Die Rätsel stehen in den Optionen des Kopfes, also für jedes Gerät im Raum lesbar
+(verschlüsselt nur gegenüber Relays). Ein Mitspieler mit geändertem Client kennt die Lösung. Abhilfe später: Rätsel nur als
+Fingerabdruck festlegen und je Runde gemeinsam aufdecken, oder Rätsel aus einem gemeinsam gezogenen Index der eingebauten Liste.
+
+## Raumliste und Dienst (`konto/raeume.ts`, `netz/dienst.ts`)
+
+- Raumliste im Tresor (IdbTresor „raeume“, AES-GCM): Spiel, Kennung, Schlüssel, Relays, Optionen, Mitspieler-Namen, letzter Stand
+  (Länge, vorbei, ich bin dran). Namen und Stand bleiben auf dem Gerät; Räume und verlassene Räume reisen im Konto-Ereignis.
+- `NetzDienst`:
+  - Konto: `kontoStatus()`, `kontoAnlegen(name, farbe)` (liefert die 12 Wörter; ersetzt nie ein Konto), `woerter()`,
+    `wiederherstellen(woerter)` (holt danach Räume, Name, Farbe der anderen Geräte), `profilSetzen(name, farbe)` (auch in offenen
+    Partien), `kontoAbgleichen()`.
+  - Räume: `raumErstellen(spielId, optionen)` → Link, `beitreten(link)`, `raeume()` (ohne Schlüssel), `link(tag)`, `verlassen(tag)`
+    (wirkt auf allen Geräten des Kontos).
+  - `partie(tag, regeln)` → `zug`, `beobachten`, `aktuell`, `anwesende()`, `bereit(b)`, `neuePartie(spieler?)`, `schliessen()`.
+  - Fehler als Codes; Texte über `netzText()`.
+- Das Konto-Ereignis wird bei Raum erstellen/beitreten/verlassen und Profiländerung gesendet. Es geht an die eingestellten Relays
+  und die Relays der Räume. Ohne Konto wirft der Dienst `NetzAusnahme('kein-konto')`.
