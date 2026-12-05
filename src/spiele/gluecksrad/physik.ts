@@ -89,3 +89,21 @@ export function bahnZu(felder: number, ziel: number, start: number, wunsch: numb
   }
   throw new Error('Keine Bahn zum Zielfeld gefunden');
 }
+
+let arbeiter: Worker | null | undefined;
+let zaehler = 0;
+/** Wie `bahnZu`, aber in einem Worker (kein ausgelassenes Bild beim Anstoßen); ohne Worker rechnet es direkt. */
+export function bahnAsync(felder: number, ziel: number, start: number, wunsch: number): Promise<Bahn> {
+  if (arbeiter === undefined) {
+    try { arbeiter = new Worker(new URL('./physik.worker.ts', import.meta.url), { type: 'module' }); } catch { arbeiter = null; }
+  }
+  const w = arbeiter;
+  if (!w) return Promise.resolve(bahnZu(felder, ziel, start, wunsch));
+  const id = ++zaehler;
+  return new Promise((ok) => {
+    const fertig = (e: MessageEvent<{ id: number; bahn: Bahn }>) => { if (e.data.id !== id) return; w.removeEventListener('message', fertig); ok(e.data.bahn); };
+    w.addEventListener('message', fertig);
+    w.addEventListener('error', () => { arbeiter = null; ok(bahnZu(felder, ziel, start, wunsch)); }, { once: true });
+    w.postMessage({ id, felder, ziel, start, wunsch });
+  });
+}

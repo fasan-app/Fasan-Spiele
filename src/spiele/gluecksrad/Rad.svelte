@@ -3,11 +3,24 @@
      der Wischgeste ändert nur, wie viele Runden es dreht. Stifte klicken hörbar und fühlbar, das Rad rollt wie mit Reibung aus. -->
 <script lang="ts">
   import type { Feld } from './regeln';
-  import { melde, spieleKlang } from '../../ui/rueckmeldung';
+  import { melde, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { t } from '../../texte';
   import { still } from '../../ui/effekte';
-  import { bahnZu, TAKT } from './physik';
-  const ZUNGE_GRAD = 0.72; // sichtbarer Zeigerausschlag je Rechen-Grad der Zunge
+  import { bahnAsync, TAKT } from './physik';
+  // Die Zunge ist ein biegsames Blatt wie beim echten Rad (weißer Kunststoff, ca. 3 : 1): Der Stift greift in der Mitte an, der Fuß
+  // dreht sich mit, die Spitze bleibt zurück (Blatt biegt sich, gespannt), und beim Abrutschen schnalzt sie vor, schwingt über und
+  // klingt in 2–3 Schwüngen ab. Zwei Glieder (Fuß, Spitze) als verschachtelte Ebenen: nur Transform, läuft im Compositor.
+  const FUSS_GRAD = 2.3, BIEGUNG = -0.55, SPITZE_HZ = 13, SPITZE_DAEMPF = 0.16;
+  function glieder(p: Float32Array): { fuss: number[]; spitze: number[] } {
+    const w = 2 * Math.PI * SPITZE_HZ, dt = 1 / TAKT / 4, fuss: number[] = [], sp: number[] = [];
+    let q = 0, qv = 0;
+    for (let i = 0; i < p.length; i++) {
+      const f = p[i]! * FUSS_GRAD, ziel = f * BIEGUNG;
+      for (let k = 0; k < 4; k++) { qv += (w * w * (ziel - q) - 2 * SPITZE_DAEMPF * w * qv) * dt; q += qv * dt; }
+      fuss.push(f); sp.push(q);
+    }
+    return { fuss, spitze: sp };
+  }
 
   let { felder, wartet = false, onschwung }: { felder: Feld[]; wartet?: boolean; onschwung?: (schwung: number) => void } = $props();
   const FARBEN = ['#E5484D', '#F28C28', '#E9B23C', '#2BB673', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899'];
@@ -15,7 +28,7 @@
   // Jetzt dreht nur die Scheibe als eigene Ebene per Web Animations API im Compositor; Rahmen, Glanz, Nabe und Zeiger liegen still
   // darüber, der Schatten ist ein fester box-shadow. Klicks der Stifte rechnen den Winkel aus der Zeit, ohne das DOM anzufassen.
   let winkel = 0, dreht = $state(false);
-  let scheibe: HTMLDivElement | undefined = $state(), zeiger: HTMLDivElement | undefined = $state();
+  let scheibe: HTMLDivElement | undefined = $state(), zeiger: HTMLDivElement | undefined = $state(), spitze: HTMLDivElement | undefined = $state();
   const seg = $derived(360 / felder.length);
   const R = 188;
 
@@ -24,28 +37,32 @@
    * Sie ist vorab gerechnet und endet im Zielfeld; hier wird sie nur abgespielt (Scheibe und Zunge als Compositor-Animation),
    * Klang und Haptik folgen der echten Radgeschwindigkeit beim jeweiligen Anschlag.
    */
-  export function drehen(ziel: number, schwung = 1): Promise<void> {
-    if (!scheibe) return Promise.resolve();
+  export async function drehen(ziel: number, schwung = 1): Promise<void> {
+    if (!scheibe) return;
     dreht = true;
-    const bahn = bahnZu(felder.length, ziel, winkel, 650 + Math.min(1, Math.max(0, schwung) / 2) * 800);
+    tonBereit();
+    const bahn = await bahnAsync(felder.length, ziel, winkel, 650 + Math.min(1, Math.max(0, schwung) / 2) * 800);
     const n = bahn.winkel.length, dauerMs = (n - 1) / TAKT * 1000;
-    const kw: Keyframe[] = [], kz: Keyframe[] = [];
+    const kw: Keyframe[] = [], kz: Keyframe[] = [], ks: Keyframe[] = [], g = glieder(bahn.zunge);
     for (let i = 0; i < n; i++) {
       const offset = i / (n - 1);
       kw.push({ offset, transform: `rotate(${bahn.winkel[i]}deg)` });
-      kz.push({ offset, transform: `rotate(${-bahn.zunge[i]! * ZUNGE_GRAD}deg)` });
+      kz.push({ offset, transform: `rotate(${-g.fuss[i]!}deg)` });
+      ks.push({ offset, transform: `rotate(${-g.spitze[i]!}deg)` });
     }
     const opt = { duration: still() ? Math.min(dauerMs, 1200) : dauerMs, easing: 'linear', fill: 'forwards' as const };
-    const aw = scheibe.animate(kw, opt), az = zeiger?.animate(kz, opt), t0 = performance.now();
-    let k = 0, aktiv = true;
+    const aw = scheibe.animate(kw, opt), az = zeiger?.animate(kz, opt), as = spitze?.animate(ks, opt), t0 = performance.now();
+    let k = 0, aktiv = true, letztesV = 600;
     const horch = () => {
       if (!aktiv) return;
       const t = (performance.now() - t0) / 1000;
       while (k < bahn.anschlaege.length && bahn.anschlaege[k]!.t <= t) {
-        const v = Math.abs(bahn.anschlaege[k]!.v);
-        // schnell: leise, hell, dicht; langsam: laut, dumpf, einzeln – wie ein echtes Rad. Haptik nur, wenn einzelne Schläge spürbar sind
-        spieleKlang('stift', Math.min(1, 0.35 + 480 / (v + 300)), Math.max(0.8, Math.min(1.5, 1.5 - v / 2200)));
-        if (v < 420) melde('tick');
+        const a = bahn.anschlaege[k]!, v = Math.abs(a.v);
+        if (a.art === 'schnapp') {
+          // das „Klack“: Zunge schlägt zurück. Stärke nach Schnalz-Tempo, Höhe nach Radtempo (schnell hell, langsam dumpf)
+          spieleKlang('stift', Math.min(1, 0.3 + v / 650), Math.max(0.8, Math.min(1.45, 1.45 - letztesV / 2400)));
+          if (v > 250) melde('tick');
+        } else { letztesV = v; spieleKlang('klick', Math.min(0.7, 0.2 + 150 / (v + 200))); } // Stift hebt die Zunge an: leises Aufsetzen
         k++;
       }
       requestAnimationFrame(horch);
@@ -53,7 +70,7 @@
     requestAnimationFrame(horch);
     return aw.finished.then(() => {
       aktiv = false; winkel = bahn.ende % 360;
-      try { aw.commitStyles(); aw.cancel(); az?.cancel(); } catch { /* Element weg */ }
+      try { aw.commitStyles(); aw.cancel(); az?.cancel(); as?.cancel(); } catch { /* Element weg */ }
       scheibe!.style.transform = `rotate(${winkel}deg)`; dreht = false;
     }, () => { aktiv = false; dreht = false; });
   }
@@ -92,9 +109,19 @@
     <circle r={R} fill="url(#radglanz)" />
     <circle r="34" fill="#2A2118" /><circle r="28" fill="#E9B23C" /><circle r="10" fill="#2A2118" />
   </svg>
-  <!-- Zeiger als eigene Ebene: wippt bei jedem Stift (Feder), Drehpunkt oben -->
+  <!-- Zunge als biegsames Blatt: Fuß (Drehpunkt oben am Halter) und Spitze (Gelenk in der Mitte) als verschachtelte Ebenen -->
   <div class="zeiger" bind:this={zeiger}>
-    <svg viewBox="-205 -218 410 428" aria-hidden="true"><path d="M-17 -216 L17 -216 L0 -176 Z" fill="#F4F2EE" stroke="#2A2118" stroke-width="3.5" stroke-linejoin="round" /></svg>
+    <svg viewBox="-205 -218 410 428" aria-hidden="true">
+      <path d="M-7 -213 L7 -213 L8.2 -194 L-8.2 -194 Z" fill="#F4F2EE" />
+      <path d="M-7 -213 L-8.2 -194 M7 -213 L8.2 -194" stroke="#2A2118" stroke-width="3" fill="none" stroke-linecap="round" />
+    </svg>
+    <div class="spitze" bind:this={spitze}>
+      <svg viewBox="-205 -218 410 428" aria-hidden="true">
+        <path d="M-8.2 -198 L8.2 -198 L8.2 -186 Q8.2 -172 0 -168 Q-8.2 -172 -8.2 -186 Z" fill="#F4F2EE" />
+        <path d="M-8.2 -198 L-8.2 -186 Q-8.2 -172 0 -168 Q8.2 -172 8.2 -186 L8.2 -198" stroke="#2A2118" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+      </svg>
+    </div>
+    <svg viewBox="-205 -218 410 428" aria-hidden="true" class="halter"><circle cx="0" cy="-213" r="8" fill="#2A2118" /><circle cx="0" cy="-213" r="3" fill="#C9C2B4" /></svg>
   </div>
 </div>
 
@@ -108,5 +135,7 @@
     box-shadow: 0 16px 28px rgb(0 0 0 / .35); }
   /* Drehpunkt der Scheibe = Radmitte: im viewBox (-205 -218 410 428) liegt (0,0) bei 50 % / 50,9 % */
   .scheibe { transform-origin: 50% 50.93%; will-change: transform; }
-  .zeiger { transform-origin: 50% 1%; pointer-events: none; }
+  .zeiger { transform-origin: 50% 1.17%; pointer-events: none; }
+  .zeiger svg { position: absolute; inset: 0; }
+  .spitze { position: absolute; inset: 0; transform-origin: 50% 4.2%; }
 </style>
