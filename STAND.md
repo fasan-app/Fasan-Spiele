@@ -37,6 +37,10 @@
 - Offen (nächste Schritte): Konto-Oberfläche (12 Wörter, Übernahme aus Split per QR, Passkey optional), Raum/Einladung über Nostr mit
   Zugkette (Vier in einer Reihe als erstes Mehrspieler-Spiel), Profile, Sicherungsdatei Export/Import, Welle 2.
 
+- 05.12. Netz-Grundlage ohne Oberfläche (Zweig nacht/netz, docs/NETZ.md): Nostr-Client (NIP-01, mehrere Relays, Wiederverbinden),
+  NIP-44 v2 (offizielle Testvektoren grün), Raum-Format wie Split, Konto (12 Wörter, Name, Farbe, verschlüsselte Ablage,
+  Konto-Ereignis je Gerät), Einladungslink, Online-Partie für jedes Spiel (Zugkette, Gabeln deterministisch, Commit-Reveal,
+  Neuladen, Nachreichen). Getestet nur gegen lokales Relay; Verhalten echter Relays mit kind 78/20078 ungeprüft.
 
 ## Phase 0: Machbarkeit (begonnen 03.12.)
 

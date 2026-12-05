@@ -809,5 +809,20 @@ export const de = {
   'mini.baum': 'B _ U M',
   'bloecke.farbe': 'Farbe {0}',
   'schiebe.geschafft': 'Geschafft: {0} Züge in {1}',
+  // Netz (netz/texte.ts): Gründe, die eine Online-Partie, eine Einladung oder das Konto melden
+  'netz.grund.nichtAbgeglichen': 'Einen Moment: Der neueste Stand wird noch geladen.',
+  'netz.grund.keinePartie': 'Es läuft noch keine Partie.',
+  'netz.grund.nichtDabei': 'Du schaust bei dieser Partie zu.',
+  'netz.grund.nichtAmZug': 'Du bist gerade nicht dran.',
+  'netz.grund.regelwidrig': 'Dieser Zug ist nicht erlaubt.',
+  'netz.grund.beendet': 'Die Partie ist vorbei.',
+  'netz.grund.wurfLaeuft': 'Es wird schon gewürfelt.',
+  'netz.grund.appZuAlt': 'Für diese Partie braucht es eine neuere Version. Lade die Seite neu.',
+  'netz.grund.laeuftNoch': 'Die Partie läuft noch.',
+  'netz.grund.zuWenige': 'Es sind noch nicht genug Leute bereit.',
+  'netz.einladung.leer': 'Füge den Einladungslink ein.',
+  'netz.einladung.abgeschnitten': 'Der Link ist unvollständig. Bitte schick ihn dir noch einmal ganz.',
+  'netz.einladung.ungueltig': 'Das ist kein Einladungslink von Fasan Spiele.',
+  'netz.konto.woerterUngueltig': 'Die Wörter passen nicht zusammen. Prüfe Schreibweise und Reihenfolge.',
   // @@SPIELE@@
 } as const;
