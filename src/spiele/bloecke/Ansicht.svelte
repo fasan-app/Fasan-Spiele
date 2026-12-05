@@ -59,7 +59,7 @@
     onpointerleave={() => zeigerArt === 'mouse' && (zeige = new Set())} role="grid" tabindex="-1">
     {#each s.spalten as sp, x (sp[0]?.id ?? x)}
       {#each sp as blk, y (blk.id)}
-        <button class="block" class:zeig={zeige.has(`${x},${y}`)} style:left="{(x / s.b) * 100}%" style:bottom="{(y / s.h) * 100}%"
+        <button class="block material" class:zeig={zeige.has(`${x},${y}`)} style:left="{(x / s.b) * 100}%" style:bottom="{(y / s.h) * 100}%"
           style:width="{100 / s.b}%" style:height="{100 / s.h}%" style:--c={SPIELFARBEN[blk.f]} aria-label={t('bloecke.farbe', blk.f + 1)}
           onpointerdown={(e) => (zeigerArt = e.pointerType)}
           onpointerenter={(e) => e.pointerType === 'mouse' && ueber(x, y)} onclick={() => klick(x, y, zeigerArt === 'mouse')}>

@@ -78,7 +78,7 @@
   <div class="brett" role="grid" tabindex="-1" style:grid-template-columns="repeat({s.b}, 1fr)" style:max-width="min({s.b * 44}px, calc((100dvh - 250px) * {s.b / s.h}))" oncontextmenu={(e) => e.preventDefault()}>
     {#each s.offen as offen, i (i)}
       {@const z = offen && !s.mine[i] ? zahl(s, i) : 0}
-      <button class="feld" class:offen class:mine={offen && s.mine[i]} aria-label={offen ? (s.mine[i] ? t('minen.mine') : z ? String(z) : t('minen.leer')) : s.markiert[i] ? t('minen.fahne') : t('minen.verdeckt')}
+      <button class="feld" class:material={!offen} class:offen class:mine={offen && s.mine[i]} aria-label={offen ? (s.mine[i] ? t('minen.mine') : z ? String(z) : t('minen.leer')) : s.markiert[i] ? t('minen.fahne') : t('minen.verdeckt')}
         style:color={FARBE[z]} onpointerdown={(e) => runter(i, e)} onpointerup={() => hoch(i)} onpointerleave={() => clearTimeout(halte)}
         oncontextmenu={(e) => kontext(i, e)}
         onkeydown={(e) => { if (e.key === 'f' || e.key === 'F') fahne(i); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe(i); } }}>

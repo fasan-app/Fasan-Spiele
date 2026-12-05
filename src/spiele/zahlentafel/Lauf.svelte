@@ -23,7 +23,7 @@
   <p class="leise">{t('zahlentafel.tippe', naechste <= ANZ ? naechste : '–')}</p>
   <div class="tafel" style:grid-template-columns="repeat({N}, 1fr)">
     {#each zahlen as z (z)}
-      <button class="zelle zahl" class:weg={z < naechste} class:falsch={falsch === z} onpointerdown={() => tippe(z)}>{z}</button>
+      <button class="zelle zahl material" class:weg={z < naechste} class:falsch={falsch === z} onpointerdown={() => tippe(z)}>{z}</button>
     {/each}
   </div>
 </div>

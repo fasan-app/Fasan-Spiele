@@ -96,3 +96,9 @@ a { color: var(--akzent); }
 :root[data-optik='flach'] .radglanz { display: none; }
 :root[data-optik='foto'] .radglanz { opacity: 1; }
 :root:not([data-optik='foto']) .radglanz { opacity: .8; }
+/* Erhabene Kacheln und Steine aus DOM-Elementen (2048, Schiebe, Blöcke, Zahlentafel, Minen): nur Schatten, nie ein Filter, damit
+   Hintergrundfarben der Spiele unberührt bleiben. Plastisch ist der Standard, Flach nimmt alles weg, Foto-3D verstärkt. */
+:root { --material: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -3px 4px rgb(0 0 0 / .14), 0 2px 3px rgb(0 0 0 / .18); }
+:root[data-optik='flach'] { --material: none; }
+:root[data-optik='foto'] { --material: inset 0 2px 0 rgb(255 255 255 / .5), inset 0 -4px 6px rgb(0 0 0 / .26), inset 0 0 12px rgb(255 255 255 / .12), 0 4px 8px rgb(0 0 0 / .32); }
+.material { box-shadow: var(--material); }

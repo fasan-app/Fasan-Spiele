@@ -73,7 +73,7 @@
   .brett { position: relative; width: min(100%, 440px); aspect-ratio: 1; background: var(--flaeche2); border-radius: var(--r3); padding: 4px; }
   .stein { position: absolute; left: 4px; top: 4px; width: calc((100% - 8px) / var(--n)); height: calc((100% - 8px) / var(--n)); padding: 3px; border: none; background: none;
     font-size: clamp(20px, 6vw, 30px); font-weight: 700; cursor: pointer; transition: transform calc(var(--dauer) * 0.6) ease-out; color: var(--text); }
-  .stein::before { content: ''; position: absolute; inset: 3px; border-radius: var(--r2); background: var(--flaeche); z-index: -1; }
+  .stein::before { content: ''; position: absolute; inset: 3px; border-radius: var(--r2); background: var(--flaeche); box-shadow: var(--material); z-index: -1; }
   .stein.richtig::before { background: color-mix(in srgb, var(--akzent) 18%, var(--flaeche)); }
   .brett { isolation: isolate; }
   .leiste { display: flex; gap: var(--a3); align-items: center; flex-wrap: wrap; justify-content: center; }

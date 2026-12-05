@@ -58,7 +58,7 @@
       void zug(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'rechts' : 'links') : (dy > 0 ? 'runter' : 'hoch'));
     }}>
     {#each s.feld as v, i (i)}
-      <div class="feld zahl" style:background={farbe(v)} style:color={schrift(v)} style:font-size={v >= 1024 ? '24px' : v >= 128 ? '30px' : '36px'}>{v || ''}</div>
+      <div class="feld zahl" class:material={v > 0} style:background={farbe(v)} style:color={schrift(v)} style:font-size={v >= 1024 ? '24px' : v >= 128 ? '30px' : '36px'}>{v || ''}</div>
     {/each}
     {#if s.vorbei || (s.ziel && !zielGesehen)}
       <div class="decke">
@@ -77,7 +77,7 @@
 <style>
   .raetsel { display: flex; flex-direction: column; align-items: center; gap: var(--a4); }
   .kopf { display: flex; gap: var(--a5); font-size: 18px; }
-  .brett { position: relative; width: min(100%, 440px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--a2);
+  .brett { position: relative; width: min(100%, 440px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: var(--a2);
     padding: var(--a2); background: var(--flaeche2); border-radius: var(--r3); touch-action: none; user-select: none; -webkit-user-select: none; }
   .feld { border-radius: var(--r2); display: grid; place-items: center; font-weight: 800; transition: background var(--dauer); }
   .decke { position: absolute; inset: 0; border-radius: var(--r3); background: color-mix(in srgb, var(--grund) 82%, transparent);
