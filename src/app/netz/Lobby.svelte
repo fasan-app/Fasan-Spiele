@@ -7,6 +7,7 @@
   import type { Lage } from '../../netz/sicht';
   import Marke from './Marke.svelte';
   import Verbindung from './Verbindung.svelte';
+  import { freunde, dienst } from '../freunde/freunde.svelte';
 
   let { lage, link, nochmal = false, zumSpiel, bereit, starten, verlassen, erneut }: {
     lage: Lage<unknown, unknown>; link: string; nochmal?: boolean; zumSpiel?: () => void;
@@ -26,6 +27,15 @@
     clearTimeout(sicherUhr); sicher = false; verlassen();
   }
   $effect(() => () => clearTimeout(sicherUhr));
+  // Freundschaftsanfrage aus dem Raum: nur für Mitspieler, deren Konto der Raum bestätigt hat (Bindung in der Begrüßung)
+  let gefragt = $state<Record<string, boolean>>({});
+  void import('../freunde/freunde.svelte').then((m) => m.bereit());
+  const istFreund = (k: string) => !!freunde.ansicht?.freunde.some((x) => x.pub === k);
+  const gesperrt = (k: string) => !!freunde.ansicht?.blockierte.some((x) => x.pub === k);
+  async function anfragen(p: { konto: string; name: string; farbe: number }) {
+    const r = await (await dienst()).anfrageAnKonto(p.konto, [], p.name, p.farbe);
+    if (r.ok || r.grund === 'schon-gesendet') gefragt[p.konto] = true;
+  }
   const hinweis = $derived(lage.startHinweis ? t(`lobby.hinweis.${({ 'zu-wenige': 'zuWenige', laedt: 'laedt', offline: 'offline', 'laeuft-noch': 'laeuftNoch' } as const)[lage.startHinweis]}`) : ' ');
 </script>
 
@@ -55,6 +65,11 @@
             <span class="m">{p.anwesend ? t('lobby.da') : t('lobby.weg')}</span>
             <span class="m" class:an={p.bereit}>{p.bereit ? t('lobby.bereit') : t('lobby.nichtBereit')}</span>
           </span>
+          {#if !p.ich && p.konto && freunde.laeuft && !gesperrt(p.konto)}
+            {#if istFreund(p.konto)}<span class="leise klein">{t('freunde.lobby.schonFreund')}</span>
+            {:else if gefragt[p.konto] || freunde.ansicht?.ausgehend.some((x) => x.pub === p.konto)}<span class="leise klein">{t('freunde.lobby.gesendet')}</span>
+            {:else}<button class="knopf leise klein" onclick={() => anfragen(p)}>{t('freunde.lobby.anfragen')}</button>{/if}
+          {/if}
         </li>
       {/each}
     </ul>

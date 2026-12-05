@@ -10,7 +10,8 @@
   import { version, jetztWechseln, aufUpdatesPruefen, VERSION_TEXT } from './version.svelte';
   import { nutzerdaten, zwischenstand, spieleIn, titelVon, REGALE, type Nutzerdaten } from './sammlungen';
   import { KATEGORIEN } from '../spiele/katalog';
-  import { t } from '../texte';
+  import { t, tn } from '../texte';
+  import { plakette } from './freunde/plakette.svelte';
 
   let d = $state<Nutzerdaten | null>(zwischenstand());
   void nutzerdaten().then((n) => (d = n));
@@ -26,6 +27,10 @@
 
   {#if d}
     <div class="seite">
+      <a class="freunde" href="#/freunde">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><circle cx="16.5" cy="9.5" r="2.6" /><path d="M15.8 14.6c2.3.1 4 1.6 4.7 4.4" /></svg>
+        <span>{plakette.n > 0 ? tn('freunde.start.neu', plakette.n) : t('freunde.start.leer')}</span>
+      </a>
       {#if weiter && weiterSpiel}
         <h2 class="ueber">{t('start.weiterspielen')}</h2>
         <a class="weiter" href="#/spiel/{weiterSpiel.id}">
@@ -56,6 +61,10 @@
 <style>
   .hinweis { margin: var(--a2) 0; }
   .neu { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); flex-wrap: wrap; }
+  .freunde { display: flex; align-items: center; gap: var(--a3); min-height: var(--ziel); padding: 0 var(--a3); margin-bottom: var(--a2); border-radius: var(--r2); background: var(--flaeche); color: var(--text); text-decoration: none; font-weight: 600; font-size: 15px; box-shadow: inset 0 0 0 1.5px var(--linie); }
+  .freunde:active { background: var(--flaeche2); }
+  .freunde svg { color: var(--akzent); flex: none; }
+  @media (min-width: 840px) { .freunde { max-width: 560px; } }
   .ueber { font-size: 17px; line-height: 24px; margin: var(--a2) 0 var(--a2); }
   .weiter { display: flex; align-items: center; gap: var(--a3); background: var(--flaeche); border-radius: var(--r2); padding: var(--a2) var(--a3) var(--a2) var(--a2);
     margin-top: 0; text-decoration: none; color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
