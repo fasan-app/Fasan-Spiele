@@ -112,10 +112,10 @@
   .spiel { display: flex; flex-direction: column; align-items: stretch; gap: var(--a2); flex: 1; min-height: 0; }
   /* Zwei Zeilen fester Höhe: wechselnde Texte verschieben nie das Brett. */
   .status { display: grid; gap: 2px; }
-  .status p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .status p { margin: 0; text-align: center; text-wrap: balance; hyphens: manual; overflow-wrap: normal; }
   .z1 { height: 24px; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: var(--a2); }
   .z1 span { overflow: hidden; text-overflow: ellipsis; }
-  .z2 { height: 20px; font-size: 14px; line-height: 20px; }
+  .z2 { height: 40px; font-size: 14px; line-height: 20px; }
   .punkt { width: 16px; height: 16px; flex: none; transition: opacity var(--dauer); }
   /* Das Brett füllt diesen Platz (absolut, im Seitenverhältnis); auf sehr kleinen Bildschirmen bleibt es mindestens 300 px hoch. */
   .flaeche { flex: 1; min-height: 300px; position: relative; }

@@ -859,7 +859,7 @@ export const de = {
   'muehle.ziel': 'Tippe den Nachbarpunkt, auf den er zieht.',
   'muehle.springen': 'Drei Steine: Du darfst springen. Tippe einen Stein.',
   'muehle.springZiel': 'Tippe einen beliebigen freien Punkt.',
-  'muehle.schlagen': 'Mühle! Tippe einen markierten Stein, um ihn zu nehmen.',
+  'muehle.schlagen': 'Mühle! Nimm einen markierten Stein.',
   'muehle.grund.steine': 'Nur noch zwei Steine übrig.',
   'muehle.grund.blockiert': 'Kein Zug mehr möglich.',
   'muehle.grund.wiederholung': 'Dreimal dieselbe Stellung.',
