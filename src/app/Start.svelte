@@ -27,10 +27,10 @@
   {#if d}
     <div class="seite">
       {#if weiter && weiterSpiel}
+        <h2 class="ueber">{t('start.weiterspielen')}</h2>
         <a class="weiter" href="#/spiel/{weiterSpiel.id}">
-          <Miniatur spiel={weiterSpiel} groesse={72} />
+          <Miniatur spiel={weiterSpiel} groesse={48} />
           <span class="text">
-            <small>{t('start.weiterspielen')}</small>
             <b>{weiterSpiel.name}</b>
             <span>{weiter.text}</span>
           </span>
@@ -40,7 +40,7 @@
       {#each REGALE as k (k)}
         {@const spiele = k === 'zuletzt' ? spieleIn(k, d).slice(0, 12) : spieleIn(k, d)}
         {#if spiele.length}
-          <Regal titel={titelVon(k)} ziel="#/sammlung/{k}" {spiele} unter={(s) => KATEGORIEN[s.kategorie]} />
+          <Regal titel={titelVon(k)} ziel="#/sammlung/{k}" {spiele} />
         {/if}
       {/each}
     </div>
@@ -56,16 +56,16 @@
 <style>
   .hinweis { margin: var(--a2) 0; }
   .neu { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); flex-wrap: wrap; }
-  .weiter { display: flex; align-items: center; gap: var(--a3); background: var(--flaeche); border-radius: var(--r3); padding: var(--a3);
-    margin-top: var(--a2); text-decoration: none; color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+  .ueber { font-size: 17px; line-height: 24px; margin: var(--a2) 0 var(--a2); }
+  .weiter { display: flex; align-items: center; gap: var(--a3); background: var(--flaeche); border-radius: var(--r2); padding: var(--a2) var(--a3) var(--a2) var(--a2);
+    margin-top: 0; text-decoration: none; color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
   :root[data-stil='bauhaus'] .weiter { box-shadow: inset 0 0 0 2px var(--linie); }
   .weiter:active { background: var(--flaeche2); }
   .weiter :global(.mini) { border-radius: var(--r2); }
   .text { display: grid; min-width: 0; flex: 1; }
-  .text small { font-size: 14px; color: var(--leise); }
-  .text b { font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
-  .text span { font-size: 15px; color: var(--leise); }
-  .los { flex: none; width: var(--ziel); height: var(--ziel); border-radius: 50%; background: var(--akzent); color: var(--auf-akzent);
+  .text b { font-size: 16px; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+  .text span { font-size: 14px; line-height: 1.3; color: var(--leise); }
+  .los { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--akzent); color: var(--auf-akzent);
     display: grid; place-items: center; }
   @media (min-width: 840px) { .weiter { max-width: 560px; } }
   footer { margin-top: var(--a6); text-align: center; color: var(--leise); font-size: 14px; }

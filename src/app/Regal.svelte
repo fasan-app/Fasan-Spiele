@@ -8,7 +8,7 @@
   import type { SpielEintrag } from '../spiele/katalog';
   import Miniatur from '../ui/Miniatur.svelte';
   import { t, tn } from '../texte';
-  let { titel, ziel, spiele, unter }: { titel: string; ziel: string; spiele: SpielEintrag[]; unter: (s: SpielEintrag) => string } = $props();
+  let { titel, ziel, spiele }: { titel: string; ziel: string; spiele: SpielEintrag[] } = $props();
 
 </script>
 
@@ -21,9 +21,8 @@
   <ul class="reihe" aria-label={tn('start.spiele', spiele.length)}>
     {#each spiele as s (s.id)}
       <li><a class="karte-spiel" href="#/spiel/{s.id}">
-        <Miniatur spiel={s} groesse={96} />
+        <Miniatur spiel={s} groesse={76} />
         <span class="name">{s.name}</span>
-        <span class="unter">{unter(s)}</span>
       </a></li>
     {/each}
   </ul>
@@ -32,15 +31,16 @@
 </section>
 
 <style>
+  /* Dichte (Nutzer 05.12.): Abstände nach Split-Regel 11 – innen 8, zwischen Gruppen 16; Tippziel „Alle“ bleibt 48 px hoch, nimmt aber nur Zeilenhöhe ein. */
   .regal { margin-top: var(--a4); }
   .kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); }
-  h2 { font-size: 18px; margin: 0; line-height: 1.2; min-width: 0; }
-  .alle { flex: none; display: inline-flex; align-items: center; min-height: var(--ziel); padding: 0 var(--a2); margin-right: calc(-1 * var(--a2));
+  h2 { font-size: 17px; margin: 0; line-height: 24px; min-width: 0; }
+  .alle { flex: none; display: inline-flex; align-items: center; min-height: var(--ziel); margin-block: -12px; padding: 0 var(--a2); margin-right: calc(-1 * var(--a2)); font-size: 15px;
     color: var(--akzent); font-weight: 600; text-decoration: none; white-space: nowrap; }
   .zahl { color: var(--leise); font-weight: 400; margin-left: var(--a1); }
   .band { position: relative; timeline-scope: --reihe; }
   .reihe { list-style: none; display: flex; gap: var(--a3); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
-    margin: 0 calc(-1 * var(--a4)); padding: var(--a1) var(--a4) var(--a2); scroll-padding-inline: var(--a4); scrollbar-width: none;
+    margin: 0 calc(-1 * var(--a4)); padding: var(--a2) var(--a4) 0; scroll-padding-inline: var(--a4); scrollbar-width: none;
     scroll-timeline: --reihe x; }
   .reihe::-webkit-scrollbar { display: none; }
   .rand { position: absolute; top: 0; bottom: 0; width: 40px; pointer-events: none; opacity: 0; }
@@ -52,10 +52,10 @@
   }
   @keyframes an { from { opacity: 0; } to { opacity: 1; } }
   @keyframes aus { from { opacity: 1; } to { opacity: 0; } }
-  li { flex: none; width: 104px; scroll-snap-align: start; }
+  li { flex: none; width: 76px; scroll-snap-align: start; }
   .karte-spiel { display: grid; gap: var(--a1); text-decoration: none; color: var(--text); border-radius: var(--r2); }
-  .karte-spiel :global(.mini) { border-radius: var(--r3); transition: transform 120ms ease-out; }
+  .karte-spiel :global(.mini) { border-radius: 18px; transition: transform 120ms ease-out; }
   .karte-spiel:active :global(.mini) { transform: scale(.96); }
-  .name { font-weight: 600; font-size: 15px; line-height: 1.2; margin-top: var(--a1); overflow-wrap: anywhere; hyphens: auto; }
-  .unter { font-size: 14px; color: var(--leise); line-height: 1.2; }
+  /* Trennen nur lange Wörter (ab 10 Zeichen, je Teil mindestens 4): „Reaktions-zeit“ ja, „ei-ner“ nie. */
+  .name { font-weight: 600; font-size: 14px; line-height: 1.25; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 </style>

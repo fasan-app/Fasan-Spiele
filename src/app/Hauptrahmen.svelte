@@ -24,7 +24,7 @@
 </script>
 
 {#snippet symbol(b: Bereich)}
-  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     {#if b === 'spiele'}<rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><circle cx="17" cy="17" r="3.6" />
     {:else if b === 'freunde'}<circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><circle cx="16.5" cy="9.5" r="2.6" /><path d="M15.8 14.6c2.3.1 4 1.6 4.7 4.4" />
     {:else}<path d="M8 20.5V11h8v9.5M3.5 20.5V15H8M16 17h4.5v3.5M2.5 20.5h19" /><path d="M12 3.2l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" />{/if}
@@ -41,7 +41,7 @@
 
 <header class="kopf">
   <div class="innen">
-    <a class="marke" href="#/" aria-label={t('nav.spiele')}><Logo hoehe={22} /></a>
+    <a class="marke" href="#/" aria-label={t('nav.spiele')}><Logo hoehe={20} /></a>
     <h1>{titel}</h1>
     {@render reiter('reiter-oben')}
     <span class="frei"></span>
@@ -77,14 +77,14 @@
     .kopf { animation: schatten linear both; animation-timeline: scroll(root); animation-range: 0 24px; }
   }
   @keyframes schatten { from { box-shadow: 0 1px 0 transparent; } to { box-shadow: 0 1px 0 var(--linie), 0 6px 16px rgb(0 0 0 / .08); } }
-  .innen { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: var(--a1); min-height: 56px; padding: 0 var(--a2) 0 var(--a3); }
+  .innen { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: var(--a1); min-height: 52px; padding: 0 var(--a1) 0 var(--a3); }
   .marke { color: var(--akzent); display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: var(--ziel); }
-  h1 { font-size: 22px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
+  h1 { font-size: 20px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
   .frei { flex: 1; }
   .rund { width: var(--ziel); height: var(--ziel); display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
     background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; flex: none; }
   .rund:active { background: var(--flaeche2); }
-  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--flaeche2); color: var(--leise); display: grid; place-items: center;
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--flaeche2); color: var(--leise); display: grid; place-items: center;
     box-shadow: inset 0 0 0 1.5px var(--linie); }
   .konto { position: relative; }
   /* Menü liegt über dem Inhalt: Öffnen verschiebt nichts. */
@@ -98,18 +98,18 @@
   .eintrag.aus { color: var(--leise); font-weight: 600; }
   .eintrag small { font-weight: 400; font-size: 14px; }
 
-  .inhalt { max-width: 1080px; margin: 0 auto; padding: var(--a2) var(--a4) calc(88px + env(safe-area-inset-bottom)); }
+  .inhalt { max-width: 1080px; margin: 0 auto; padding: var(--a1) var(--a4) calc(80px + env(safe-area-inset-bottom)); }
 
   .reiter-unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
     padding-bottom: env(safe-area-inset-bottom); background: var(--flaeche); box-shadow: 0 -1px 0 var(--linie); }
-  .reiter-unten a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 60px; padding: var(--a1);
+  .reiter-unten a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 6px var(--a1) 4px;
     color: var(--leise); text-decoration: none; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.15; }
   .reiter-unten a.an { color: var(--akzent); }
   .reiter-unten a:active { background: var(--flaeche2); }
   .reiter-oben { display: none; }
   /* Unten blendet der Inhalt aus, solange noch etwas folgt; in den letzten 48 px vor dem Ende verschwindet die Blende.
      Kann man nicht scrollen, gilt der Grundzustand: unsichtbar. */
-  .ausblenden { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); height: 40px; z-index: 29; pointer-events: none;
+  .ausblenden { position: fixed; left: 0; right: 0; bottom: calc(54px + env(safe-area-inset-bottom)); height: 32px; z-index: 29; pointer-events: none;
     background: linear-gradient(transparent, var(--grund)); opacity: 0; }
   @supports (animation-timeline: scroll()) {
     .ausblenden { animation: blende linear both; animation-timeline: scroll(root); animation-range: calc(100% - 48px) 100%; }
