@@ -21,7 +21,7 @@ export interface Sprache {
 const einsBeiEins = (n: number) => n === 1;
 export const SPRACHEN: Sprache[] = [
   { code: 'de', name: 'Deutsch', texte: de, eins: einsBeiEins, fertig: true },
-  { code: 'en', name: 'English', texte: en, eins: einsBeiEins, fertig: false },
+  { code: 'en', name: 'English', texte: en, eins: einsBeiEins, fertig: true },
   // Pseudosprache nur für Tests: Texte 40 % länger mit Akzenten, zeigt, wo das Layout zerfallen würde.
   { code: 'qps', name: 'Pseudo', texte: pseudo, eins: einsBeiEins, fertig: false },
 ];

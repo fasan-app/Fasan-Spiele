@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { de } from '../src/texte/de';
+import { en } from '../src/texte/en';
 import { SPRACHEN, t, tn, sprache } from '../src/texte';
 
 const platzhalter = (s: string) => [...s.matchAll(/\{(\d+)\}/g)].map((m) => m[1]).sort().join(',');
@@ -20,6 +21,12 @@ describe('Texte', () => {
       else console.info(`Sprache ${s.code}: ${fehlt.length} von ${Object.keys(de).length} Texten fehlen noch`);
       for (const k of Object.keys(s.texte)) expect(k in de, `${s.code}: unbekannter Schlüssel ${k}`).toBe(true);
     }
+  });
+  it('Englisch ist übersetzt, nicht kopiert (gleiche Texte nur bei Namen, Zahlen und Zeichen)', () => {
+    const gleich = Object.keys(de).filter((k) => { const d = de[k as keyof typeof de]; return en[k as keyof typeof de] === d && /[A-Za-zÄÖÜäöüß]{3,}/.test(d); });
+    // Eigennamen, Lehnwörter und Namen von Komponisten, die in beiden Sprachen gleich geschrieben werden
+    const ERLAUBT = new Set(['lied.entchen', 'lied.funkel', 'buehne.t.bass', 'buehne.t.snare', 'vorschalt.computer', 'vorschalt.online', 'kategorie.arcade', 'dame.regel.vorlage.international', 'buehne.tempo', 'vier.beginnComputer', 'brett.beginnComputer', 'start.alle', 'einst.optik.foto', 'gluecksrad.regel.vorlage.fernsehen', 'bald.chat', 'version.text', 'einst.vibration', 'einst.stil.bauhaus', 'mess.training', 'spiel.timing.name', 'geste.start', 'gr.computer', 'sperr.computerNr', 'buehne.instrument', 'arcade.opt.normal', 'lied.freude.herkunft', 'lied.elise', 'lied.elise.herkunft', 'lied.haenschen', 'lied.bergkoenig.herkunft', 'minen.mine', 'kartoffel.name', 'profil.name', 'profil.relays', 'online.profil', 'konto.profil', 'profil.titel', 'buehne.t.tom', 'allg.pause', 'arcade.pause', 'zufallsrad.v.wer.felder']);
+    expect(gleich.filter((k) => !ERLAUBT.has(k)), 'Englisch gleich Deutsch').toEqual([]);
   });
   it('Platzhalter und Mehrzahl', () => {
     sprache.code = 'de';
@@ -91,7 +98,7 @@ describe('Texte', () => {
         if (/^\s*(import|export\s.*\sfrom)\b/.test(zeile)) return;
         const l = zeile.replace(/(^|[^:'"`\\])\/\/.*$/, '$1');
         for (const m of l.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\\n]|\\.)*)`/g)) {
-          const x = (m[1] ?? m[2] ?? m[3] ?? '').replace(/\$\{[^}]*\}/g, '');
+          const x = (m[1] ?? m[2] ?? m[3] ?? '').replace(/\$\{[^}]*\}/g, '').trim();
           if (!/[A-Za-zäöüÄÖÜß]{3,}/.test(x) || AUSNAHMEN.some(([r]) => r.test(x))) continue;
           if (fehlerStelle.test(l.slice(0, m.index! + m[0].length))) continue;
           const deutsch = /[äöüÄÖÜß]/.test(x) || (/\s/.test(x) && /[A-Z]/.test(x) && /(^|\s)(der|die|das|dem|den|und|nicht|ist|wird|zum|zur|mit|für|von|kein|keine|noch|oder|auf|bei|wer|du|dein|deine|eine|einen|zu)(\s|$|[.,!?:])/i.test(x))
