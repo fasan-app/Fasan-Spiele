@@ -61,7 +61,7 @@
 
   const ich = $derived(s ? arten[s.aktiv] === 'mensch' : false);
   const zellen = $derived(s ? tafel(s.raetsel[s.nr]!.text) ?? [] : []);
-  const felder = $derived(rad(s?.nr ?? 0));
+  const felder = $derived(rad(s?.nr ?? 0, s?.regelsatz));
   const preis = $derived(s ? vokalPreis(s) : VOKAL_PREIS);
   const kannDrehen = $derived(!!s && ich && !beschaeftigt && regeln.erlaubt(s, { t: 'drehen', feld: 0 }));
   const kannLoesen = $derived(!!s && ich && !beschaeftigt && (s.phase === 'drehen' || s.phase === 'buchstabe'));

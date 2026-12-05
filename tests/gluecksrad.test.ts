@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, it, expect } from 'vitest';
-import { regeln, rad, tafel, FELDER, PRAEMIE, VOKAL_PREIS, vergleichbar, type S, type Z } from '../src/spiele/gluecksrad/regeln';
+import { regeln, rad, tafel, FELDER, PRAEMIE, VOKAL_PREIS, vergleichbar, wertungsKlasse, type S, type Z } from '../src/spiele/gluecksrad/regeln';
 import { kiZug } from '../src/spiele/gluecksrad/ki';
 import { RAETSEL } from '../src/spiele/gluecksrad/raetsel';
 import { Strom } from '../src/kern/zufall';
@@ -46,6 +46,30 @@ describe('Glücksrad', () => {
     expect(s.spieler[1]!.gesamt).toBe(PRAEMIE); expect(s.phase).toBe('rundenende');
     s = regeln.ziehe(s, { t: 'weiter' });
     expect(s.nr).toBe(1); expect(s.gerufen).toEqual([]); expect(s.aktiv).toBe(1);
+  });
+  it('Regelsatz: Rundenzahl begrenzt die Rätsel, Klasse folgt der Vorlage, Fremdes wird abgelehnt', () => {
+    const raetsel = R('Bodensee', 'See', 'Wald', 'Berg', 'Tal');
+    expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3) }))).toBe('klassisch');
+    const kurz = regeln.start(2, { raetsel, regelsatz: { runden: 1 } });
+    expect(kurz.raetsel).toHaveLength(1); expect(wertungsKlasse(kurz)).toBe('kurz');
+    expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 4 } }))).toBe('frei');
+    expect(wertungsKlasse(regeln.start(2, { raetsel: R('Bodensee') }))).toBe('frei'); // zu wenig Rätsel für die Vorlage
+    expect(() => regeln.start(2, { raetsel, regelsatz: { runden: 9 } })).toThrow();
+    expect(() => regeln.start(2, { raetsel, regelsatz: { extra: true } })).toThrow();
+  });
+  it('Regelsatz: Joker aus nimmt das Jokerfeld vom Rad, das Rad bleibt gleich groß; ein Joker kommt nie zustande', () => {
+    const aus = rad(0, { runden: 3, joker: 'aus' });
+    expect(aus).toHaveLength(FELDER); expect(aus.some((f) => f.t === 'joker')).toBe(false);
+    expect(rad(0).some((f) => f.t === 'joker')).toBe(true);
+    let s = regeln.start(2, { raetsel: R('Bodensee'), regelsatz: { joker: 'aus' } });
+    const stelle = rad(0).findIndex((f) => f.t === 'joker');
+    s = regeln.ziehe(s, { t: 'drehen', feld: stelle }); expect(s.spieler[0]!.joker).toBe(0); expect(s.phase).toBe('buchstabe');
+  });
+  it('Regelsatz: gleicher Kopf und gleiche Züge ergeben auf jedem Gerät denselben Stand (auch Beitretende)', () => {
+    const opt = { raetsel: R('Bodensee', 'See'), regelsatz: { runden: 2, joker: 'aus' }, beginner: 1 };
+    const z: Z[] = [{ t: 'drehen', feld: 0 }, { t: 'konsonant', b: 'B' }];
+    const a = z.reduce((x, y) => regeln.ziehe(x, y), regeln.start(2, opt)), b = z.reduce((x, y) => regeln.ziehe(x, y), regeln.start(2, JSON.parse(JSON.stringify(opt))));
+    expect(b).toEqual(a);
   });
   it('Joker verfällt am Rundenende', () => {
     let s = regeln.start(2, { raetsel: R('Bodensee', 'See') });

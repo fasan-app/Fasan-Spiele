@@ -4,6 +4,7 @@
 // und kommt aus dem Zufallsstrom der Partie (nie aus Sensoren). So lässt sich jede Partie aus ihren Zügen nachrechnen. MPL-2.0
 import type { Regeln, Ende } from '../../kern/regeln';
 import type { Raetsel } from './raetsel';
+import { bereinige, klasse as klasseVon, FREI, type Regelsatz, type Varianten } from '../../kern/varianten';
 
 export const KONSONANTEN = 'BCDFGHJKLMNPQRSTVWXYZ'.split('');
 export const VOKALE = 'AEIOUÄÖÜ'.split('');
@@ -17,10 +18,17 @@ export const WERTE = [
 // 24 Felder: 18 Beträge, 3 × Bankrott, 2 × Aussetzen, 1 × Joker – verteilt, damit die Sonderfelder nie nebeneinander liegen.
 const MUSTER = ['3', '7', 'B', '1', '5', 'A', '9', '2', '6', 'B', '0', '8', 'J', '4', '1', '7', 'B', '3', 'A', '5', '8', '2', '6', '4'];
 export const FELDER = MUSTER.length;
+/** Spieleinstellungen: Rundenzahl und Joker. Das Fernsehen kannte mehr (Risiko, Überraschungspreis, Zusatzrunden, siehe A28); sie kommen
+ *  als weitere Felder dazu. Gewertet wird nur, was genau einer Vorlage entspricht (kern/varianten.ts). Joker „aus“: Das Feld zeigt dann
+ *  den mittleren Betrag der Runde (eigene Festlegung, nicht aus dem Fernsehen). */
+export const VARIANTEN: Varianten = {
+  felder: { runden: { werte: [1, 2, 3, 4, 5], standard: 3 }, joker: { werte: ['an', 'aus'], standard: 'an' } },
+  vorlagen: { klassisch: { runden: 3, joker: 'an' }, kurz: { runden: 1, joker: 'an' }, lang: { runden: 5, joker: 'an' } },
+};
 export type Feld = { t: 'geld'; betrag: number } | { t: 'bankrott' } | { t: 'aussetzen' } | { t: 'joker' };
-export function rad(runde: number): Feld[] {
+export function rad(runde: number, satz?: Regelsatz): Feld[] {
   const w = WERTE[Math.min(runde, WERTE.length - 1)]!;
-  return MUSTER.map((m): Feld => (m === 'B' ? { t: 'bankrott' } : m === 'A' ? { t: 'aussetzen' } : m === 'J' ? { t: 'joker' } : { t: 'geld', betrag: w[Number(m)]! }));
+  return MUSTER.map((m0): Feld => { const m = m0 === 'J' && satz?.joker === 'aus' ? '5' : m0; return (m === 'B' ? { t: 'bankrott' } : m === 'A' ? { t: 'aussetzen' } : m === 'J' ? { t: 'joker' } : { t: 'geld', betrag: w[Number(m)]! }); });
 }
 
 /** Großschrift wie auf der Tafel (ß → SS). */
@@ -38,7 +46,7 @@ export type Ereignis =
   | { art: 'geloest'; gewinn: number; aufgedeckt: boolean } | { art: 'falsch'; text: string } | { art: 'neue-runde' };
 export interface Stand { runde: number; gesamt: number; joker: number }
 export interface S {
-  n: number; raetsel: Raetsel[]; nr: number; aktiv: number; beginner: number;
+  n: number; raetsel: Raetsel[]; regelsatz: Regelsatz; nr: number; aktiv: number; beginner: number;
   phase: 'drehen' | 'buchstabe' | 'rundenende' | 'ende';
   betrag: number; gerufen: string[]; spieler: Stand[];
   /** was zuletzt geschah und wer es tat (für Anzeige und Ton) */
@@ -46,6 +54,8 @@ export interface S {
 }
 export type Z = { t: 'drehen'; feld: number } | { t: 'konsonant'; b: string } | { t: 'vokal'; b: string } | { t: 'loesen'; text: string } | { t: 'weiter' };
 
+/** Wertungsklasse der Partie: Vorlage, wenn Regelsatz und Rätselzahl genau passen, sonst frei (nie gewertet). */
+export const wertungsKlasse = (s: S) => (s.raetsel.length === s.regelsatz.runden ? klasseVon(VARIANTEN, s.regelsatz) : FREI);
 const loesung = (s: S) => s.raetsel[s.nr]!.text;
 /** Buchstaben des Rätsels, die noch verdeckt sind */
 export const offen = (s: S) => [...buchstabenIn(loesung(s))].filter((b) => !s.gerufen.includes(b));
@@ -73,10 +83,11 @@ function rundeFertig(s: S, g: number, aufgedeckt: boolean) {
 export const regeln: Regeln<S, Z> = {
   id: 'gluecksrad', version: 1,
   start(spieler, optionen) {
-    const raetsel = (optionen?.raetsel as Raetsel[] | undefined) ?? [];
+    const satz = bereinige(VARIANTEN, optionen?.regelsatz);
+    const raetsel = ((optionen?.raetsel as Raetsel[] | undefined) ?? []).slice(0, Number(satz.runden));
     if (!raetsel.length) throw new Error('Glücksrad braucht mindestens ein Rätsel');
     const n = Math.max(1, Math.min(3, spieler)), beginner = Math.max(0, Math.min(n - 1, Number(optionen?.beginner ?? 0)));
-    return { n, raetsel, nr: 0, aktiv: beginner, beginner, phase: 'drehen', betrag: 0, gerufen: [], spieler: Array.from({ length: n }, () => ({ runde: 0, gesamt: 0, joker: 0 })), letzte: { art: 'start' }, wer: beginner };
+    return { n, raetsel, regelsatz: satz, nr: 0, aktiv: beginner, beginner, phase: 'drehen', betrag: 0, gerufen: [], spieler: Array.from({ length: n }, () => ({ runde: 0, gesamt: 0, joker: 0 })), letzte: { art: 'start' }, wer: beginner };
   },
   amZug: (s) => s.aktiv,
   erlaubt(s, z) {
@@ -99,7 +110,7 @@ export const regeln: Regeln<S, Z> = {
         s.letzte = { art: 'neue-runde' };
         break;
       case 'drehen': {
-        const f = rad(s.nr)[z.feld]!;
+        const f = rad(s.nr, s.regelsatz)[z.feld]!;
         if (f.t === 'geld') { s.phase = 'buchstabe'; s.betrag = f.betrag; s.letzte = { art: 'geld', betrag: f.betrag }; }
         else if (f.t === 'joker') { ich.joker++; s.letzte = { art: 'joker' }; }
         else if (ich.joker > 0) { ich.joker--; s.letzte = { art: 'joker-rettet', vor: f.t }; }
