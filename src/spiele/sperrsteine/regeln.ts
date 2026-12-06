@@ -195,4 +195,8 @@ export const regeln: Regeln<S, Z> = {
     if (s.phase === 'sperre') return freieFelder(s).map((feld) => ({ t: 'sperre', feld }));
     return [];
   },
+  // Online (netz/partie.ts): Der Wurf ist ein Zug mit Zufall. Die Augen kommen aus dem gemeinsamen Strom aller Geräte (Commit-Reveal),
+  // was der Würfelnde schickt, zählt nicht. Offline würfelt das Gerät selbst (partie.svelte.ts), die Regeln bleiben dieselben.
+  zufall: (_s, z) => z.t === 'wurf',
+  mitZufall: (_s, z, strom) => (z.t === 'wurf' ? { t: 'wurf', augen: strom.wuerfel() } : z),
 };

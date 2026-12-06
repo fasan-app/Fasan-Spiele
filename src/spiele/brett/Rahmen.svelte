@@ -18,9 +18,8 @@
   import type { Partie } from './partie.svelte';
   import type { Ende } from '../../kern/regeln';
   import { onMount } from 'svelte';
-  import Lobby from '../../app/netz/Lobby.svelte';
   import OnlineWahl, { vorwaermen } from '../../app/netz/OnlineWahl.svelte';
-  import Verbindung from '../../app/netz/Verbindung.svelte';
+  import OnlineSpiel from '../../app/netz/OnlineSpiel.svelte';
   import { onlineRaum } from '../../app/netz/kontext';
   import { raumInfo, raumOeffnen, raumVerlassen } from '../../app/netz/netz.svelte';
   import { sperreText } from '../../netz/texte';
@@ -54,8 +53,7 @@
 
   // ---- Online: Raum aus dem Weg (#/online/<Raum>) ----
   const raumTag = onlineRaum();
-  let raumFehlt = $state(false), link = $state(''), lobbyZeigen = $state(false), sicherVerlassen = $state(false);
-  let sicherVerlassenUhr: ReturnType<typeof setTimeout> | undefined;
+  let raumFehlt = $state(false), link = $state('');
   const lage = $derived(partie.online as Lage<unknown, unknown> | null);
   onMount(() => {
     if (!raumTag) { void vorwaermen(partie.id); return; } // Vorschaltseite: Online-Ansicht vorab lesen (nur lokal)
@@ -69,12 +67,10 @@
     const wecken = () => { if (document.visibilityState !== 'hidden') partie.onlineWecken(); };
     document.addEventListener('visibilitychange', wecken);
     addEventListener('online', wecken);
-    return () => { document.removeEventListener('visibilitychange', wecken); removeEventListener('online', wecken); clearTimeout(sicherVerlassenUhr); };
+    return () => { document.removeEventListener('visibilitychange', wecken); removeEventListener('online', wecken); };
   });
-  $effect(() => { if (lage?.phase === 'laeuft') lobbyZeigen = false; });
+  /** Verlassen ist schon bestätigt (zweiter Tipp in Lobby oder Leiste, OnlineSpiel) */
   function onlineVerlassen() {
-    if (!sicherVerlassen) { sicherVerlassen = true; clearTimeout(sicherVerlassenUhr); sicherVerlassenUhr = setTimeout(() => (sicherVerlassen = false), 3000); return; }
-    clearTimeout(sicherVerlassenUhr); sicherVerlassen = false;
     partie.zerstoeren();
     void raumVerlassen(raumTag!).then(() => { location.hash = `#/spiel/${partie.id}`; });
   }
@@ -126,38 +122,16 @@
 </script>
 
 {#if raumTag}
-  {#if raumFehlt}
-    <div class="karte mitte"><p>{t('online.fehlt')}</p><a class="knopf" href={`#/spiel/${partie.id}`}>{t('online.zuRaeumen')}</a></div>
-  {:else if !lage}
-    <p class="leise mitte">{t('online.laedt')}</p>
-  {:else if lage.phase === 'laedt' || lage.phase === 'lobby' || lobbyZeigen}
-    <Lobby {lage} {link} nochmal={lage.phase === 'vorbei'} zumSpiel={lage.phase === 'laeuft' || lage.phase === 'vorbei' ? () => (lobbyZeigen = false) : undefined}
-      bereit={(b) => void partie.onlineBereit(b)} starten={() => void partie.onlineStarten()} verlassen={onlineVerlassen} erneut={() => partie.onlineWecken()} />
-  {:else}
-    <div class="spiel">
-      <Verbindung netz={lage.netz} abgeglichen={lage.stand.abgeglichen} erneut={() => partie.onlineWecken()} />
-      <div class="status" aria-live="polite">
-        <p class="z1">
-          <svg class="punkt" viewBox="0 0 20 20" aria-hidden="true" style:opacity={amZug >= 0 ? 1 : 0}>
-            <circle cx="10" cy="10" r="9" fill={amZug === 1 ? 'var(--stein2)' : 'var(--stein1)'} />
-            {#if amZug === 1}<circle cx="10" cy="10" r="5" fill="none" stroke="var(--grund)" stroke-width="1.6" />{/if}
-          </svg>
-          <span>{zeile1}</span>
-        </p>
-        <p class="z2 leise">{zeile2}</p>
-      </div>
-      <div class="flaeche">{@render brett()}</div>
-      <div class="leiste">
-        <button class="knopf leise" onclick={() => (lobbyZeigen = true)}>{t('lobby.titel')}</button>
-        {#if ende}
-          <button class="knopf" disabled={!lage.kannStarten} onclick={() => void partie.onlineStarten()}>{t('lobby.nochmal')}</button>
-        {:else}
-          <button class="knopf leise" onclick={onlineVerlassen}>{sicherVerlassen ? t('lobby.verlassenSicher') : t('lobby.verlassen')}</button>
-        {/if}
-        <span class="stufe leise">{t('vorschalt.online')}</span>
-      </div>
-    </div>
-  {/if}
+  <OnlineSpiel {lage} {link} fehlt={raumFehlt} spielId={partie.id} {zeile1} {zeile2} bereit={(b) => void partie.onlineBereit(b)} starten={() => void partie.onlineStarten()}
+    verlassen={onlineVerlassen} erneut={() => partie.onlineWecken()}>
+    {#snippet punkt()}
+      <svg class="punkt" viewBox="0 0 20 20" aria-hidden="true" style:opacity={amZug >= 0 ? 1 : 0}>
+        <circle cx="10" cy="10" r="9" fill={amZug === 1 ? 'var(--stein2)' : 'var(--stein1)'} />
+        {#if amZug === 1}<circle cx="10" cy="10" r="5" fill="none" stroke="var(--grund)" stroke-width="1.6" />{/if}
+      </svg>
+    {/snippet}
+    {#snippet flaeche()}{@render brett()}{/snippet}
+  </OnlineSpiel>
 {:else if !partie.modus || !partie.kette || !partie.zustand}
   {#if partie.geladen}
     <Vorschalt spielen={los} spielenText={gegen === 'online' ? onlineKnopf || undefined : undefined}>
@@ -214,7 +188,6 @@
   .optionen { display: grid; gap: var(--a4); transition: opacity var(--dauer); }
   .optionen.aus { opacity: .35; }
   .optionen.weg { display: none; }
-  .mitte { text-align: center; margin-top: var(--a6); display: grid; gap: var(--a3); justify-items: center; }
   .klein { font-size: 14px; margin: var(--a2) 0 0; }
   .spiel { display: flex; flex-direction: column; align-items: stretch; gap: var(--a2); flex: 1; min-height: 0; }
   /* Zwei Zeilen fester Höhe: wechselnde Texte verschieben nie das Brett. */
