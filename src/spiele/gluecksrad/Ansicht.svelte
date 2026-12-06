@@ -9,7 +9,7 @@
   import Werte from '../../ui/Werte.svelte';
   import Regelwahl from '../../ui/Regelwahl.svelte';
   import { tick, untrack } from 'svelte';
-  import { regeln, rad, tafel, wand, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, PRAEMIE, VARIANTEN, wertungsKlasse, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
+  import { regeln, rad, tafel, wand, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, VARIANTEN, wertungsKlasse, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
   import { PREISE, BONUS_SEKUNDEN, ZEITSIGNAL_SEKUNDEN, SUPER_BEGRIFFE, RISIKO_GEWINN, ERNSTL, FRAGEN, losAus, superSekunden } from './zusatz';
   import { klasse as klasseVon, gewertet, type Regelsatz } from '../../kern/varianten';
   import { buchen, bilanz as bilanzLesen, type Bilanz } from '../../kern/wertung';
@@ -403,7 +403,7 @@
       {/each}
       <button class="taste loesen" disabled={!kannLoesen} onclick={loesenAuf}>{t('gr.loesen')}</button>
     </div>
-    <p class="leise hinweis">{t('gr.hinweis', KONSONANTEN.length - KONSONANTEN.filter((k) => s!.gerufen.includes(k)).length, geld(preis), geld(PRAEMIE))}</p>
+    <p class="leise hinweis">{t('gr.hinweis', KONSONANTEN.length - KONSONANTEN.filter((k) => s!.gerufen.includes(k)).length, geld(preis))}</p>
   </div>
 
   <!-- Ebene: Rad -->
