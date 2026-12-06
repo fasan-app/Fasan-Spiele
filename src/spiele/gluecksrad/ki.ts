@@ -2,7 +2,7 @@
 // Fasan Spiele – Glücksrad: Computerspieler in 5 Stufen. Stufe 1 rät wild und löst spät, Stufe 5 nennt Buchstaben nach ihrer
 // Häufigkeit im Deutschen, kauft klug Vokale und erkennt Rätsel früh. Der Zufall kommt aus dem übergebenen Strom. MPL-2.0
 import type { Strom } from '../../kern/zufall';
-import { type S, type Z, wand, FELDER, KONSONANTEN, VOKALE, gross, istBuchstabe, konsonantenOffen, vokaleOffen, vokalPreis, sichtbarAnteil } from './regeln';
+import { type S, type Z, wand, FELDER, KONSONANTEN, VOKALE, gross, istBuchstabe, konsonantenOffen, vokaleOffen, vokalPreis, sichtbarAnteil, hoechster } from './regeln';
 import { ERNSTL, FRAGEN, losAus } from './zusatz';
 
 /** Konsonanten und Vokale ungefähr nach Häufigkeit in deutschen Texten */
@@ -23,12 +23,14 @@ function daneben(s: S, z: Strom): string {
 /** Zusatzrunden und Risiko: Der Computer nutzt dieselben Zufallsteile (Los) wie ein Mensch, aus seinem Strom. */
 function sonderzug(s: S, st: number, z: Strom): Z | null {
   const ich = s.spieler[s.aktiv]!;
+  // „Viel Geld“ misst sich am höchsten Betrag der Runde (die Beträge hängen von Runde und Fassung ab: 2016 bis 1.500, 1991 bis 5.000)
+  const hoch = hoechster(s.nr, s.regelsatz);
   switch (s.phase) {
     case 'extradreh': { // Stufenlogik: schwache Stufen setzen nach Zufall ein, starke rechnen. Der Jeton verfällt am Rundenende, also lieber früh bei viel Einsatz.
       if (ich.joker >= 2) return { t: 'extradreh-ja' };
       if (st === 1) return { t: z.bruch() < 0.5 ? 'extradreh-ja' : 'extradreh-nein' };
       // Wert des Zuges: viel aufgedeckt (die Runde endet bald, der Jeton verfällt), viel Rundengeld zu verteidigen (nur der Löser behält es)
-      const wert = 0.5 * sichtbarAnteil(s) + (ich.runde >= 400 ? 0.25 : 0) + (ich.runde >= 1000 ? 0.1 : 0);
+      const wert = 0.5 * sichtbarAnteil(s) + (ich.runde >= 0.8 * hoch ? 0.25 : 0) + (ich.runde >= 2 * hoch ? 0.1 : 0);
       return { t: wert + 0.04 * st + (z.bruch() - 0.5) * 0.2 >= 0.4 ? 'extradreh-ja' : 'extradreh-nein' };
     }
     case 'pflicht': { // nach dem Zeitsignal: ein Lösungsversuch ist Pflicht
@@ -44,7 +46,7 @@ function sonderzug(s: S, st: number, z: Strom): Z | null {
       return { t: 'antwort', wahl: z.bruch() < 0.5 + st * 0.08 ? richtig : ((1 - richtig) as 0 | 1) };
     }
     case 'risiko-verdeckt': // mit wenig Rundengeld lohnt es sich eher
-      return z.bruch() < (ich.runde < 500 ? 0.8 : 0.35) ? { t: 'annehmen', los: losAus(z) } : { t: 'ablehnen' };
+      return z.bruch() < (ich.runde < hoch ? 0.8 : 0.35) ? { t: 'annehmen', los: losAus(z) } : { t: 'ablehnen' };
     case 'zusatz-start': return { t: 'zusatzstart', los: losAus(z) };
     case 'bonus-wahl': {
       const r = wand(s).raetsel.text.toUpperCase(), ahnt = z.bruch() < (st - 1) * 0.1;
