@@ -1274,4 +1274,7 @@ export const en: Tabelle = {
   'rang.einst.titel': 'Results',
   'rang.einst.teilen': 'Share results publicly',
   'rang.einst.text': 'Off: your result goes only to your fellow players, encrypted. On: it also appears openly on relays, only with your key pseudonym, without a name, and only together with your opponent\'s if they share too. This cannot be undone.',
+  // Online for more games (A33)
+  'online.wurf': 'Shared roll of all devices …',
+  'online.wurfWartet': 'Shared roll: waiting for {0}.',
 };

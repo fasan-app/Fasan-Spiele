@@ -1314,4 +1314,7 @@ export const de = {
   'rang.einst.titel': 'Ergebnisse',
   'rang.einst.teilen': 'Ergebnisse öffentlich teilen',
   'rang.einst.text': 'Aus: Dein Ergebnis geht nur verschlüsselt an deine Mitspieler. An: Es erscheint zusätzlich offen auf den Relays, nur mit deinem Schlüssel-Pseudonym, ohne Namen, und nur zusammen mit dem deines Gegners, wenn auch er teilt. Das lässt sich nicht zurücknehmen.',
+  // Online für weitere Spiele (A33)
+  'online.wurf': 'Gemeinsamer Wurf aller Geräte …',
+  'online.wurfWartet': 'Gemeinsamer Wurf: warte auf {0}.',
 } as const;
