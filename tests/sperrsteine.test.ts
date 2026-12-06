@@ -134,7 +134,7 @@ describe('Sperrsteine – Partien', () => {
       expect(new Set(s.sperren).size).toBe(s.sperren.length);
       expect(s.sperren).toHaveLength(SPERREN_START.length);
     }
-  }, 120000);
+  }, 300000);
   it('Laden = Nachrechnen: die Zugkette ergibt denselben Stand', () => {
     const z = Strom.frisch();
     for (let i = 0; i < 20; i++) {

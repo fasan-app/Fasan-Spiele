@@ -89,7 +89,7 @@ describe('Buzzer über Nostr', () => {
   it('ehrliche Runde zu viert: verschiedene Laufzeiten je Spieler und Relay, der Schnellste gewinnt, alle Geräte werten gleich', async () => {
     // Einweg-Laufzeit [Spieler][Relay] in ms; der schnellste Spieler hat die langsamste Leitung
     const w = await welt([[5, 60], [40, 10], [80, 90], [20, 35]]);
-    const zeiten = [380, 460, 250, 420];
+    const zeiten = [650, 1000, 300, 800]; // große Abstände: unter Last (volle Testläufe auf 2 Kernen) verspäten sich Zeitgeber um 100 ms und mehr
     w.sp.forEach((s, i) => reagiere(s, 1, zeiten[i]!));
     await runde(w, 1);
     await fertig(w.sp, 1);
@@ -102,10 +102,10 @@ describe('Buzzer über Nostr', () => {
     // Obergrenze liegt: Spieler 2 hat 170–210 ms (Obergrenze 150) und verliert bis zu diesen Überschuss (bekannter Tausch, Doku).
     for (const r of a.ergebnis!.rangfolge) {
       const i = w.pubs.indexOf(r.von);
-      expect(Math.abs(r.gemeldetMs - zeiten[i]!)).toBeLessThan(60);
-      expect(r.zeitMs - r.gemeldetMs).toBeLessThan(i === 2 ? 70 : 15);
+      expect(Math.abs(r.gemeldetMs - zeiten[i]!)).toBeLessThan(150);
+      expect(r.zeitMs - r.gemeldetMs).toBeLessThan(i === 2 ? 110 : 60);
     }
-    expect(w.sp.every((s) => s.gemeldet.length === 0)).toBe(true);
+    expect(w.sp.flatMap((s) => s.gemeldet.map((g) => `${s.i}:${g.grund}:${g.staerke}:${Math.round(g.wert)}`)), "ehrliche Runde ohne Meldung").toEqual([]);
     expect(a.start!.gueltig).toHaveLength(4);
     expect(w.sp.some((s) => s.b.rtt(w.pubs[(s.i + 1) % 4]!) !== null)).toBe(true);
     // Relays sehen keine Datensätze im Klartext

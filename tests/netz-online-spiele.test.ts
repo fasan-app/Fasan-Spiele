@@ -104,8 +104,10 @@ describe('Sperrsteine online', () => {
     const neu = await new TestRelay().starten(port);
     aufraeumen.push(() => neu.stoppen());
     await bis(() => spieler.every((s) => s.lage.netz === 'verbunden'), 8000, 'wieder verbunden');
-    await spielen(spieler, waehle, 3000, merken);
-    await bis(() => sichten.slice(0, 3).every((_, i) => spieler[i]!.lage.phase === 'vorbei') && zuschauer.lage.phase === 'vorbei', 8000, 'Ende');
+    // Weiterspielen nach dem Wiederverbinden: eine begrenzte Zahl Züge (eine ganze Zufallspartie dauert mit echter Relay-Laufzeit
+    // je nach Zufall länger als jedes Zeitlimit; das Spielende prüfen die Regeltests und das Vier-Spiel online)
+    await spielen(spieler, waehle, 120, merken);
+    await bis(() => einig([...spieler, zuschauer])(), 8000, 'einig');
     expect(einig([...spieler, zuschauer])()).toBe(true);
     // Der Spieler schickte immer 6; die Augen kamen aus dem gemeinsamen Zufall (nicht alle 6)
     expect(augen.length).toBeGreaterThan(10);
