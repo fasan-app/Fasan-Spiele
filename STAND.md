@@ -1,13 +1,14 @@
 # Stand Fasan Spiele
 
-## ÜBERGABE (06.12. 00:15) – zuerst lesen
+## ÜBERGABE (06.12. 06:45) – zuerst lesen
 
-**Lage:** Commit `f54eab0` (Version 0.5.0) ist auf main gepusht, Live zeigt noch 0.4.0. Alte Sitzung konnte die CI nicht lesen (Repo umbenannt, GitHub-Zugriff nur unter altem Namen).
-1. **Zuerst:** CI-Lauf von `f54eab0` ansehen (`gh run list -R fasan-app/Fasan-Spiele`). Rot → Fehler beheben, pushen (Version hochzählen). Grün → Live prüfen (`0.5.0 · f54eab0`).
-2. Lokal grün: check, vitest 407, build, e2e 18 + Offline-Test (nach `locale: 'de-DE'`). Die 18 anderen e2e-Tests liefen noch auf Englisch: bei CI-Rot zuerst hier suchen.
-3. **Pausierte Agenten (Worktrees /home/claude/agent-*, höchstens 4 gleichzeitig, Aufträge enthalten wörtlich die Regel „Nie in fremde Dienste schreiben“):** onlinemehr (Online für Vier/Malefiz/Glücksrad/Quiz/Tauziehen), buzzer (kern/reaktion), quiz (≥150 Fragen je Kategorie, 4 plausible Antworten), rad (Vokalpreis 300, Rundenprämie streichen, Sat.1-1991-Vorlage mit Superspiel, nah am TV-Original). Worktrees können fehlen: dann Branches `agent-*` prüfen.
-4. **Offen:** Reaktion/Vertrauen an die Oberfläche; Meldung → Vertrauen; Zeugnis an Freunde weitergeben; Online-Glücksrad in `spiele/rangklassen.ts`; Foto des TV-Glücksrads vom Nutzer; echte Android/iOS-Messung; sprung/vsprung/bilderfolge für neue Seiten; Silbentrennung.
-5. **Nutzerregeln:** Sitzung nicht wechseln, wenn der Nutzer etwas ergänzt: Ergänzung in die Liste einreihen, laufende Aufgabe erst fertig machen. Antworten kurz, Unbequemes zuerst, [Certain]/[Likely]/[Guessing]. Ranglisten dezentral über öffentliche Nostr-Relays, verschlüsselt, mehrere Relays mit Ausfall-Ersatz; weltweite Liste muss es geben. Tests nur mit lokalen Relays.
+**Live:** 0.5.3 · 5c54555 (CI grün, e2e 21/21). Seit 00:15 erledigt: CI-Rot behoben (Test Glücksrad online bediente die Extradreh-Phase nicht), Glücksrad Vokal 300 / keine Rundenprämie / Vorlage Sat.1 1991 mit Superspiel, Buzzer-Netzmodul `src/netz/buzzer.ts` (ohne Oberfläche), Quiz Thema Zufall 156 Fragen.
+1. **Branch `agent-onlinemehr` (Commit 36a59be, Worktree /home/claude/agent-onlinemehr, kann fehlen):** Online für Vier und Sperrsteine, nicht in main. Logik-Tests grün (`tests/netz-online-spiele.test.ts`), aber im Browser zeigt das Vier-Brett online nach einem Zug **keine Steine** (Zugwechsel stimmt, DOM ohne Kreise), und der zweite Spieler kann nicht ziehen. Ursache offen; geprüft: kein Seitenfehler, `lage.stand.zustand` wird von `partie.ts` je Stand neu erzeugt (kein In-Place-Fehler). Nächster Schritt: Konsole und `felder` im Browser ausgeben, `proben/online.py` (läuft jetzt mit `locale='de-DE'`; die Zug-Schleife brauchte lange). Außerdem: Spielfläche sitzt unten, oben ~1/3 leer (gegen „Bildschirm effizient nutzen“). Danach Firefox, Sperrsteine, dann Glücksrad/Quiz/Tauziehen online.
+2. **Quiz (`agent-quiz` ist in main):** nur Zufall hat ≥150. Die anderen 12 Themen haben 8–48 Fragen (A22, Test `OFFEN`). Sehr tokenintensiv; Pakete je Thema, einzeln pushen.
+3. **Buzzer:** Oberfläche und Anschluss von `auffaellig` an `kern/vertrauen` offen (A29); Nutzerentscheidungen: Obergrenze, Signalgeber-Ausgleich.
+4. **Offen (unverändert):** Reaktion/Vertrauen an die Oberfläche; Meldung → Vertrauen; Zeugnis an Freunde weitergeben; Online-Glücksrad in `spiele/rangklassen.ts`; Foto des TV-Glücksrads vom Nutzer; echte Android/iOS-Messung; sprung/vsprung/bilderfolge für neue Seiten; Silbentrennung.
+5. **Lehren:** Nie vier Agenten gleichzeitig (Limit, 2 Kerne): alle vier brachen am 5-h-Limit ab. Der volle `npm test` ist einmal rot gewesen (Buzzer-Runde, Sperrsteine) und danach 9× grün: vermutlich Zeitlimit unter Last, beobachten. e2e braucht ~17,5 min: nur im Vordergrund mit langem Zeitlimit oder per `&` und Warteschleife. Vor `git push` immer `git status` auf ungestagte/uncommittete Änderungen prüfen (Version war einmal nicht im Commit).
+6. **Nutzerregeln:** unverändert (siehe unten und CLAUDE.md). Wochenlimit zu 70 % verbraucht (Stand 06.12. 04:39), Reset Freitag Abend: sparsam, eine Aufgabe nach der anderen.
 
 
 ## Fundament (seit 03.12., ohne Flutter)
