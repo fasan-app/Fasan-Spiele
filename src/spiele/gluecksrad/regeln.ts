@@ -11,15 +11,27 @@ import {
 
 export const KONSONANTEN = 'BCDFGHJKLMNPQRSTVWXYZ'.split('');
 export const VOKALE = 'AEIOUÄÖÜ'.split('');
-/** Eigene Festlegung, nicht aus dem Fernsehen: Vokalpreis 250 und Rundenprämie 500. Belegt ist nur, dass Vokale Geld kosten (Sat.1 1991:
- *  300 DM, Brettspiel: 500 DM, 2016 und 2023: kein Preis genannt); eine Rundenprämie nennt keine Quelle. Siehe docs/recherche/gluecksrad-original.md. */
-export const VOKAL_PREIS = 250, PRAEMIE = 500;
-/** Beträge je Runde; in Runde 3 steht das meiste Geld auf dem Rad (wie im Fernsehen: 500, 1.000, 1.500 als Höchstwerte). */
-export const WERTE = [
-  [50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
-  [100, 150, 200, 250, 300, 400, 500, 600, 750, 1000],
-  [150, 200, 300, 400, 500, 600, 750, 900, 1250, 1500],
-];
+/** Vokalpreis 300 wie in der Sat.1-Sendung von 1991 (belegt für eine Folge, S91 in docs/recherche/gluecksrad-original.md; 2016, 2023 und 2026
+ *  nennt keine Quelle einen Preis). Eine Prämie fürs Lösen gibt es nicht (Regelversion 3): Keine Quelle nennt eine, der Löser bekommt sein Rundengeld. */
+export const VOKAL_PREIS = 300;
+/** Beträge je Runde nach Fassung (Regelsatzfeld „betraege“); der Höchstbetrag steigt je Runde, ab Runde 4 gilt die letzte Zeile.
+ *  „2016“ (RTLplus): Höchstwerte 500, 1.000, 1.500 belegt (WL), die Zwischenwerte sind eigene Festlegung.
+ *  „1991“ (Sat.1): Runde 1 bis 1.000, Runde 3 bis 5.000 belegt (S91, eine Folge). Eigene Festlegung: Runde 2 bis 2.500 und alle Zwischenwerte. */
+export const WERTE = {
+  '2016': [
+    [50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
+    [100, 150, 200, 250, 300, 400, 500, 600, 750, 1000],
+    [150, 200, 300, 400, 500, 600, 750, 900, 1250, 1500],
+  ],
+  '1991': [
+    [100, 150, 200, 250, 300, 400, 500, 600, 750, 1000],
+    [150, 200, 300, 400, 500, 600, 750, 1000, 1500, 2500],
+    [250, 300, 400, 500, 750, 1000, 1250, 1500, 2500, 5000],
+  ],
+} as const;
+const werteVon = (satz?: Regelsatz) => WERTE[satz?.betraege === '1991' ? '1991' : '2016'];
+/** Höchster Betrag auf dem Rad dieser Runde (für Computer und Anzeige). */
+export const hoechster = (runde: number, satz?: Regelsatz) => { const w = werteVon(satz); return w[Math.min(runde, w.length - 1)]![9]!; };
 // 24 Felder: 18 Beträge, 3 × Bankrott, 2 × Aussetzen, 1 × Extradreh – verteilt, damit die Sonderfelder nie nebeneinander liegen.
 // Eigene Festlegung: Zahl und Verteilung der Felder sind für keine Fernsehfassung belegt (belegt: Bankrott kommt mehrmals vor, 1991 zweimal).
 const MUSTER = ['3', '7', 'B', '1', '5', 'A', '9', '2', '6', 'B', '0', '8', 'J', '4', '1', '7', 'B', '3', 'A', '5', '8', '2', '6', '4'];
@@ -36,7 +48,8 @@ export const FELDER = MUSTER.length;
  *  - ueberraschung: Rad-Feld mit Preis, der nicht mehr verloren geht.
  *  - risiko: Rad-Feld; „frage“ = Betrag setzen und Zweierfrage, „verdeckt“ = verdecktes Feld annehmen oder ablehnen.
  *  - bonus: Bonusrunde des Tagessiegers nach dem letzten Rätsel (ERNSTL plus zwei Konsonanten und ein Vokal, 15 s).
- *  - superspiel: Superspiel aller (fünf Begriffe, ERNSTL, 90 s) nach dem letzten Rätsel und der Bonusrunde. */
+ *  - superspiel: Superspiel aller (fünf Begriffe, ERNSTL, 90 s) nach dem letzten Rätsel, vor der Bonusrunde (Reihenfolge wie Sat.1 1991, S91).
+ *  - betraege: Beträge auf dem Rad wie 2016 (RTLplus) oder 1991 (Sat.1), siehe WERTE. */
 export const VARIANTEN: Varianten = {
   felder: {
     runden: { werte: [1, 2, 3, 4, 5], standard: 3 }, joker: { werte: ['an', 'aus'], standard: 'an' },
@@ -44,18 +57,25 @@ export const VARIANTEN: Varianten = {
     risiko: { werte: ['aus', 'frage', 'verdeckt'], standard: 'aus' },
     bonus: { werte: ['aus', 'an'], standard: 'an' }, superspiel: { werte: ['aus', 'an'], standard: 'aus' },
     zeitsignal: { werte: ['aus', 'an'], standard: 'aus' },
+    betraege: { werte: ['2016', '1991'], standard: '2016' },
   },
   // Die Bonusrunde gehört im Fernsehen zu jeder Sendung (Sat.1 „Bonusrunde“, 2016 „Finale“), daher in jeder Vorlage. Die Namen sind neu,
   // weil sich die Regeln geändert haben (Extradreh als Jeton, Vokale kosten immer, Bonusrunde): alte Bilanzen bleiben unter den alten Namen liegen.
+  // „Sat.1 1991“: so nah an der Sendung von 1991 wie belegt (S91, W): drei Kandidaten, drei Runden mit Extradreh, dann Superspiel aller,
+  // dann Bonusrunde des Tagessiegers; Vokal 300; Beträge bis 1.000 (Runde 1) und 5.000 (Runde 3). Nicht drin, weil für 1991 nicht belegt
+  // oder anders als im Fernsehen: Zeitsignal (Jahr unbelegt), Sonderpreis (1991 nur in Runde 2, unser Feld gilt in jeder Runde), Risiko und
+  // Vokal-Feld (erst ab etwa 1994). Eigene Festlegung bleiben: Feldzahl und Verteilung, Zwischenbeträge, Jackpot und Bonusgewinn als Geld
+  // (1991: Gold und Sachpreise), wer im Superspiel beginnt.
   vorlagen: {
     fernsehen: { runden: 3, joker: 'an', bonus: 'an' }, fernsehkurz: { runden: 1, joker: 'an', bonus: 'an' }, fernsehlang: { runden: 5, joker: 'an', bonus: 'an' },
+    sat1991: { runden: 3, joker: 'an', bonus: 'an', superspiel: 'an', betraege: '1991' },
   },
 };
 export type Feld = { t: 'geld'; betrag: number } | { t: 'bankrott' } | { t: 'aussetzen' } | { t: 'joker' } | { t: 'vokal' } | { t: 'ueberraschung' } | { t: 'risiko' };
 /** Plätze der neuen Sonderfelder auf dem Rad: Sie ersetzen je einen Betrag, dessen Nachbarn keine Sonderfelder sind (eigene Festlegung). */
 const PLATZ = { vokal: 21, ueberraschung: 14, risiko: 7 } as const;
 export function rad(runde: number, satz?: Regelsatz): Feld[] {
-  const w = WERTE[Math.min(runde, WERTE.length - 1)]!;
+  const ww = werteVon(satz), w = ww[Math.min(runde, ww.length - 1)]!;
   return MUSTER.map((m0, i): Feld => {
     if (satz?.vokalfeld === 'an' && i === PLATZ.vokal) return { t: 'vokal' };
     if (satz?.ueberraschung === 'an' && i === PLATZ.ueberraschung) return { t: 'ueberraschung' };
@@ -112,6 +132,8 @@ export interface S {
   folge: ('bonus' | 'super')[]; schritt: number; zus: Zusatz | null;
   /** was zuletzt geschah und wer es tat (für Anzeige und Ton) */
   letzte: Ereignis; wer: number;
+  /** wer das letzte Rätsel gelöst hat (-1: noch keiner); entscheidet Gleichstand beim Tagessieger, auch nach dem Superspiel */
+  loeser: number;
 }
 export type Z =
   | { t: 'drehen'; feld: number } | { t: 'extradreh-ja' } | { t: 'extradreh-nein' } | { t: 'zeitsignal'; los: string } | { t: 'konsonant'; b: string } | { t: 'vokal'; b: string } | { t: 'loesen'; text: string } | { t: 'weiter' }
@@ -162,17 +184,17 @@ function zusatzWeiter(s: S) {
 /** Tagessieger: das meiste Geld auf dem Konto. Gleichstand: wer zuletzt gelöst hat, sonst der Kleinste (eigene Festlegung). */
 export function tagessieger(s: S): number {
   const max = Math.max(...s.spieler.map((p) => p.gesamt)), gleich = s.spieler.flatMap((p, i) => (p.gesamt === max ? [i] : []));
-  return gleich.includes(s.wer) ? s.wer : gleich[0]!;
+  return gleich.includes(s.loeser) ? s.loeser : gleich[0]!;
 }
 function rundeFertig(s: S, g: number, aufgedeckt: boolean) {
-  const gewinn = s.spieler[g]!.runde + PRAEMIE;
+  const gewinn = s.spieler[g]!.runde; // ohne Prämie (keine Quelle nennt eine)
   s.spieler[g]!.gesamt += gewinn;
   for (const p of s.spieler) { p.runde = 0; p.joker = 0; } // Extradreh gilt nur bis zum Rundenende (de.wikipedia; im Brettspiel dürfen Jetons bleiben)
   s.signal = 0; s.wechsel = null;
   s.gerufen = [...new Set([...s.gerufen, ...buchstabenIn(loesung(s))])];
   // Mit Zusatzrunden folgt nach dem letzten Rätsel noch „weiter“ (die Anzeige zeigt das Ergebnis), dann die Zusatzrunde.
   s.phase = s.nr + 1 < s.raetsel.length || s.folge.length ? 'rundenende' : 'ende';
-  s.letzte = { art: 'geloest', gewinn, aufgedeckt }; s.wer = g; s.betrag = 0; s.frage = null;
+  s.letzte = { art: 'geloest', gewinn, aufgedeckt }; s.wer = g; s.loeser = g; s.betrag = 0; s.frage = null;
 }
 
 /** Was gerade auf der Ratewand steht: das Rätsel der Runde oder das der Bonusrunde bzw. des Superspiels, samt aufgedeckter Buchstaben. */
@@ -194,18 +216,20 @@ const bonusWahlGueltig = (k: unknown, v: unknown) =>
 
 export const regeln: Regeln<S, Z> = {
   // Version 2 (05.12.): Extradreh als Jeton mit Entscheidung (statt Automatik), Vokale kosten immer, Zeitsignal, neue Zugarten und Phasen.
-  // Ketten und Partiekopf mit Version 1 passen nicht mehr (Zugkette lehnt sie sauber ab, nie halb nachgerechnet).
-  id: 'gluecksrad', version: 2,
+  // Version 3 (06.12.): Vokal 300 statt 250, keine Rundenprämie, Superspiel vor der Bonusrunde, Feld „betraege“ (Vorlage Sat.1 1991).
+  // Ketten und Partiekopf älterer Versionen passen nicht mehr (Zugkette lehnt sie sauber ab, nie halb nachgerechnet).
+  id: 'gluecksrad', version: 3,
   start(spieler, optionen) {
     const satz = bereinige(VARIANTEN, optionen?.regelsatz);
     const raetsel = ((optionen?.raetsel as Raetsel[] | undefined) ?? []).slice(0, Number(satz.runden));
     if (!raetsel.length) throw new Error('Glücksrad braucht mindestens ein Rätsel');
     const n = Math.max(1, Math.min(3, spieler)), beginner = Math.max(0, Math.min(n - 1, Number(optionen?.beginner ?? 0)));
-    const folge: S['folge'] = [...(satz.bonus === 'an' ? ['bonus' as const] : []), ...(satz.superspiel === 'an' ? ['super' as const] : [])];
+    // Reihenfolge wie Sat.1 1991 (S91): erst das Superspiel aller, dann die Bonusrunde des Tagessiegers.
+    const folge: S['folge'] = [...(satz.superspiel === 'an' ? ['super' as const] : []), ...(satz.bonus === 'an' ? ['bonus' as const] : [])];
     return {
       n, raetsel, regelsatz: satz, nr: 0, aktiv: beginner, beginner, phase: 'drehen', betrag: 0, gerufen: [],
       spieler: Array.from({ length: n }, () => ({ runde: 0, gesamt: 0, joker: 0, preise: [] })), wechsel: null, signal: 0,
-      frage: null, gefragt: [], folge, schritt: 0, zus: null, letzte: { art: 'start' }, wer: beginner,
+      frage: null, gefragt: [], folge, schritt: 0, zus: null, letzte: { art: 'start' }, wer: beginner, loeser: -1,
     };
   },
   amZug: (s) => s.aktiv,
@@ -322,8 +346,8 @@ export const regeln: Regeln<S, Z> = {
         break;
       }
       case 'ablehnen': s.phase = 'drehen'; s.letzte = { art: 'risiko-abgelehnt' }; break;
-      case 'zusatzstart': {
-        const art = s.folge[s.schritt]!, ausser = s.raetsel.map((r) => r.text);
+      case 'zusatzstart': { // Begriffe weder aus der Partie noch aus einer schon gespielten Zusatzrunde
+        const art = s.folge[s.schritt]!, ausser = [...s.raetsel, ...(s.zus?.raetsel ?? [])].map((r) => r.text);
         const lose = art === 'bonus' ? begriffe(z.los, 1, ausser) : begriffe(z.los, SUPER_BEGRIFFE, ausser);
         s.zus = { art, raetsel: lose, nr: 0, gerufen: [...ERNSTL], slot: 0, geloest: 0 };
         s.phase = art === 'bonus' ? 'bonus-wahl' : 'super'; s.letzte = { art: 'zusatz-start', was: art };
