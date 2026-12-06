@@ -3,10 +3,10 @@
 // Belegt (de.wikipedia „Glücksrad (Spielshow)“, nur lesend, 05.12.): Vokal-Feld, Überraschungspreis (Sachpreis, nicht mehr zu verlieren),
 // Risiko als Betrag mit Zweierfrage (richtig: gutgeschrieben, falsch: abgezogen), Risiko als verdecktes Feld (annehmen oder ablehnen;
 // Verdoppelung, Totalverlust oder Geldgewinn), Bonusrunde (Tagessieger, 15 s, ERNSTL vorgegeben plus zwei Konsonanten und ein Vokal),
-// Superspiel (fünf Begriffe, 90 s, je Kandidat 30 s, ERNSTL, Jackpot gleichmäßig an alle).
+// Superspiel (fünf Begriffe, 90 s, je Kandidat 30 s, ERNSTL, Jackpot gleichmäßig an alle); Reihenfolge Superspiel vor Bonusrunde (Sat.1 1991).
 // NICHT belegt, daher „eigene Festlegung, nicht aus dem Fernsehen“: alle Geldbeträge und Preise unten, wer nach einer Risiko-Frage
 // oder einem Überraschungspreis weiterdreht, was „Guthaben“ beim verdeckten Feld heißt (hier: Rundengeld), die Verteilung der
-// drei Ausgänge, die Reihenfolge der Zusatzrunden, wer im Superspiel beginnt, Gleichstand beim Tagessieger. MPL-2.0
+// drei Ausgänge, wer im Superspiel beginnt, Gleichstand beim Tagessieger. MPL-2.0
 import { RAETSEL, type Raetsel } from './raetsel';
 import { Strom } from '../../kern/zufall';
 
@@ -19,7 +19,7 @@ export const superSekunden = (n: number) => Math.floor(SUPER_SEKUNDEN / Math.max
 /** Zeitsignal (Regelsatzfeld „zeitsignal“): Im Fernsehen ertönt es, wenn ein Rätsel nach einer Zeit nicht gelöst ist (belegt: de.wikipedia); die Länge
  *  nennt keine Quelle. Eigene Festlegung: 240 Sekunden je Rätsel, gemessen von der Oberfläche (die Regeln haben keine Uhr, wie bei Bonusrunde und Superspiel). */
 export const ZEITSIGNAL_SEKUNDEN = 240;
-/** Eigene Festlegung, nicht aus dem Fernsehen: Beträge. */
+/** Eigene Festlegung, nicht aus dem Fernsehen: Beträge (S91: 1991 Sachpreise, im Superspiel Gold; ob und wie der Jackpot über Folgen wuchs, ist unbelegt). */
 export const BONUS_GEWINN = 2000, SUPER_JACKPOT = 6000, RISIKO_GEWINN = 1000;
 
 /** Überraschungspreise: Der Fernsehpreis ist ein Sachpreis. Hier zählt jeder Preis fest als Betrag aufs Konto (eigene Festlegung). */

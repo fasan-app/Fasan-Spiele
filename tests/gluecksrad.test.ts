@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, it, expect } from 'vitest';
-import { regeln, rad, tafel, FELDER, PRAEMIE, VOKAL_PREIS, vergleichbar, wertungsKlasse, type S, type Z } from '../src/spiele/gluecksrad/regeln';
+import { regeln, rad, tafel, FELDER, VOKAL_PREIS, WERTE, hoechster, vergleichbar, wertungsKlasse, type S, type Z } from '../src/spiele/gluecksrad/regeln';
 import { kiZug } from '../src/spiele/gluecksrad/ki';
 import { RAETSEL } from '../src/spiele/gluecksrad/raetsel';
 import { Strom } from '../src/kern/zufall';
@@ -33,8 +33,20 @@ describe('Glücksrad', () => {
     const max = (r: number) => Math.max(...rad(r).flatMap((f) => (f.t === 'geld' ? [f.betrag] : [])));
     expect(max(0)).toBe(500); expect(max(1)).toBe(1000); expect(max(2)).toBe(1500);
     expect(rad(0).filter((f) => f.t === 'bankrott')).toHaveLength(3);
+    // Fassung 1991 (Sat.1): Runde 1 bis 1.000, Runde 3 bis 5.000 (belegt); Runde 2 bis 2.500 (eigene Festlegung); ab Runde 4 wie Runde 3
+    const s91 = bereinige(VARIANTEN, { betraege: '1991' });
+    const max91 = (r: number) => Math.max(...rad(r, s91).flatMap((f) => (f.t === 'geld' ? [f.betrag] : [])));
+    expect([0, 1, 2, 3, 4].map(max91)).toEqual([1000, 2500, 5000, 5000, 5000]);
+    expect([0, 1, 2].map((r) => hoechster(r, s91))).toEqual([1000, 2500, 5000]); expect(hoechster(0)).toBe(500);
+    for (const w of Object.values(WERTE)) for (const zeile of w) { expect(zeile).toHaveLength(10); expect([...zeile].sort((a, b) => a - b)).toEqual([...zeile]); }
+    for (let r = 0; r < 3; r++) expect(rad(r, s91).map((f) => f.t)).toEqual(rad(r).map((f) => f.t)); // gleiche Felder, nur andere Beträge
   });
-  it('Ablauf: Treffer zählt je Vorkommen, Vokal kostet, Bankrott nimmt Rundengeld, Lösen bucht mit Prämie', () => {
+  it('Vokal kostet 300 (Sat.1 1991), Lösen bucht nur das Rundengeld (keine Prämie)', () => {
+    expect(VOKAL_PREIS).toBe(300);
+    const s = regeln.ziehe(regeln.start(2, { raetsel: R('Bodensee', 'See') }), { t: 'loesen', text: 'Bodensee' });
+    expect(s.spieler[0]!.gesamt).toBe(0); expect(s.letzte).toEqual({ art: 'geloest', gewinn: 0, aufgedeckt: false });
+  });
+  it('Ablauf: Treffer zählt je Vorkommen, Vokal kostet, Bankrott nimmt Rundengeld, Lösen bucht das Rundengeld', () => {
     let s = regeln.start(2, { raetsel: R('Eile mit Weile', 'Doppelt hält besser') });
     const geldFeld = rad(0).findIndex((f) => f.t === 'geld' && f.betrag === 300), bank = rad(0).findIndex((f) => f.t === 'bankrott');
     s = regeln.ziehe(s, { t: 'drehen', feld: geldFeld });
@@ -47,7 +59,7 @@ describe('Glücksrad', () => {
     expect(s.spieler[0]!.runde).toBe(0); expect(s.aktiv).toBe(1);
     expect(regeln.erlaubt(s, { t: 'vokal', b: 'I' })).toBe(false); // kein Geld
     s = regeln.ziehe(s, { t: 'loesen', text: 'eile mit weile!' });
-    expect(s.spieler[1]!.gesamt).toBe(PRAEMIE); expect(s.phase).toBe('rundenende');
+    expect(s.spieler[1]!.gesamt).toBe(0); expect(s.phase).toBe('rundenende');
     s = regeln.ziehe(s, { t: 'weiter' });
     expect(s.nr).toBe(1); expect(s.gerufen).toEqual([]); expect(s.aktiv).toBe(1);
   });
@@ -148,6 +160,8 @@ const OPTIONEN: Record<string, unknown>[] = [
   { zeitsignal: 'an', risiko: 'frage', superspiel: 'an', runden: 2 },
   { vokalfeld: 'an', ueberraschung: 'an', risiko: 'frage', bonus: 'an', superspiel: 'an' },
   { vokalfeld: 'an', ueberraschung: 'an', risiko: 'verdeckt', bonus: 'an', superspiel: 'an', joker: 'aus', runden: 2 },
+  { betraege: '1991' }, { betraege: '1991', superspiel: 'an', zeitsignal: 'an' }, { betraege: '1991', superspiel: 'an', runden: 5, risiko: 'verdeckt' },
+  VARIANTEN.vorlagen.sat1991!,
 ];
 const los = (ziel: number, f: (l: string) => number): string => {
   for (let i = 0; i < 5000; i++) { const l = i.toString(16).padStart(32, '0'); if (f(l) === ziel) return l; }
@@ -172,14 +186,18 @@ describe('Glücksrad: Standard bleibt unverändert', () => {
   it('Rad ohne Zutun hat dieselben 24 Felder wie vorher (Sonderfelder bei 2, 5, 9, 12, 16, 18)', () => {
     expect(rad(0).flatMap((f, i) => (f.t === 'geld' ? [] : [`${i}:${f.t}`])).join(' ')).toBe('2:bankrott 5:aussetzen 9:bankrott 12:joker 16:bankrott 18:aussetzen');
   });
-  it('Vorlagen Fernsehen, kurz, lang (alle mit Extradreh und Bonusrunde); jede Abweichung macht die Partie „frei“', () => {
+  it('Vorlagen Fernsehen, kurz, lang, Sat.1 1991 (alle mit Extradreh und Bonusrunde); jede Abweichung macht die Partie „frei“', () => {
     const raetsel = R('Bodensee', 'See', 'Wald', 'Berg', 'Tal');
-    expect(Object.keys(VARIANTEN.vorlagen)).toEqual(['fernsehen', 'fernsehkurz', 'fernsehlang']);
+    expect(Object.keys(VARIANTEN.vorlagen)).toEqual(['fernsehen', 'fernsehkurz', 'fernsehlang', 'sat1991']);
+    const sat = regeln.start(3, { raetsel: raetsel.slice(0, 3), regelsatz: VARIANTEN.vorlagen.sat1991 });
+    expect(wertungsKlasse(sat)).toBe('sat1991'); expect(sat.folge).toEqual(['super', 'bonus']);
+    expect(sat.regelsatz).toMatchObject({ runden: 3, joker: 'an', zeitsignal: 'aus', vokalfeld: 'aus', ueberraschung: 'aus', risiko: 'aus', betraege: '1991' });
+    expect(wertungsKlasse(regeln.start(3, { raetsel: raetsel.slice(0, 3), regelsatz: { ...VARIANTEN.vorlagen.sat1991, betraege: '2016' } }))).toBe('frei');
     for (const v of Object.values(VARIANTEN.vorlagen)) { expect(v.bonus).toBe('an'); expect(v.joker).toBe('an'); }
     expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3) }))).toBe('fernsehen');
     expect(wertungsKlasse(regeln.start(2, { raetsel, regelsatz: { runden: 5 } }))).toBe('fernsehlang');
     expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3), regelsatz: { bonus: 'aus' } }))).toBe('frei'); // ohne Bonusrunde ist es keine Fernsehsendung
-    for (const o of OPTIONEN.filter((x) => Object.keys(x).some((k) => k !== 'runden'))) expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3), regelsatz: o })), JSON.stringify(o)).toBe('frei');
+    for (const o of OPTIONEN.filter((x) => x !== VARIANTEN.vorlagen.sat1991 && Object.keys(x).some((k) => k !== 'runden'))) expect(wertungsKlasse(regeln.start(2, { raetsel: raetsel.slice(0, 3), regelsatz: o })), JSON.stringify(o)).toBe('frei');
   });
   it('Startzustand ohne Optionen: nur die Bonusrunde folgt, keine Preise; ohne Bonus endet die Partie sofort', () => {
     expect(regeln.start(2, { raetsel: R('Bodensee') }).folge).toEqual(['bonus']);
@@ -297,8 +315,8 @@ describe('Glücksrad: Bonusrunde und Superspiel', () => {
   });
   it('Tagessieger: meistes Geld; bei Gleichstand der Löser, sonst der Kleinste', () => {
     const s = bisZusatz({ bonus: 'an' }, 1); expect(tagessieger(s)).toBe(1);
-    s.spieler[0]!.gesamt = s.spieler[1]!.gesamt; expect(tagessieger(s)).toBe(1); s.wer = 0; expect(tagessieger(s)).toBe(0);
-    s.spieler[0]!.gesamt += 1; s.wer = 1; expect(tagessieger(s)).toBe(0);
+    s.spieler[0]!.gesamt = s.spieler[1]!.gesamt; expect(tagessieger(s)).toBe(1); s.loeser = 0; expect(tagessieger(s)).toBe(0);
+    s.spieler[0]!.gesamt += 1; s.loeser = 1; expect(tagessieger(s)).toBe(0);
   });
   it('Bonusrunde: ERNSTL vorgegeben, zwei Konsonanten und ein Vokal gewählt, 15 s, Lösung bringt den Bonus', () => {
     expect(BONUS_GEWINN).toBeGreaterThan(0);
@@ -339,16 +357,22 @@ describe('Glücksrad: Bonusrunde und Superspiel', () => {
     s = fuehre(s, { t: 'superzeit' }, { t: 'superzeit' });
     expect(s.phase).toBe('ende'); expect(s.spieler.map((p) => p.gesamt)).toEqual(vor);
   });
-  it('beide Zusatzrunden: erst Bonusrunde, dann Superspiel; Rätsel der Partie kommen nicht wieder vor', () => {
+  it('beide Zusatzrunden: erst Superspiel, dann Bonusrunde (Sat.1 1991); Rätsel der Partie und des Superspiels kommen nicht wieder vor', () => {
     let s = regeln.start(2, { raetsel: R('Bodensee'), regelsatz: { bonus: 'an', superspiel: 'an' } });
-    s = fuehre(s, { t: 'loesen', text: 'Bodensee' }, { t: 'weiter' });
-    expect(s.folge).toEqual(['bonus', 'super']);
-    s = fuehre(s, { t: 'zusatzstart', los: KEIN_LOS }, { t: 'bonuswahl', k: ['B', 'D'], v: 'A' }, { t: 'bonusloesen', text: '' });
-    expect(s.phase).toBe('zusatz-start'); expect(s.letzte).toEqual({ art: 'bonus-ergebnis', gewinn: 0, text: s.zus!.raetsel[0]!.text });
-    const bonusText = s.zus!.raetsel[0]!.text;
+    s.aktiv = 1; s = fuehre(s, { t: 'loesen', text: 'Bodensee' }, { t: 'weiter' });
+    expect(s.folge).toEqual(['super', 'bonus']); expect(s.aktiv).toBe(0); // Superspiel beginnt beim Ersten (eigene Festlegung)
     s = fuehre(s, { t: 'zusatzstart', los: KEIN_LOS });
-    expect(s.zus!.art).toBe('super'); expect(s.aktiv).toBe(0);
-    expect(s.zus!.raetsel.some((r) => r.text === 'Bodensee')).toBe(false); expect(bonusText).not.toBe('Bodensee');
+    expect(s.zus!.art).toBe('super'); expect(s.zus!.raetsel.some((r) => r.text === 'Bodensee')).toBe(false);
+    const superTexte = s.zus!.raetsel.map((r) => r.text);
+    s = fuehre(s, { t: 'superloesen', text: s.zus!.raetsel[0]!.text }, { t: 'superzeit' }, { t: 'superzeit' });
+    expect(s.phase).toBe('zusatz-start'); expect(s.letzte).toEqual({ art: 'super-ende', gewonnen: false, jeder: 0 });
+    expect(s.aktiv).toBe(1); // Tagessieger: Gleichstand nach dem Superspiel, der Löser des letzten Rätsels spielt die Bonusrunde
+    // gleiches Los wie das Superspiel: die Bonusrunde nimmt trotzdem keinen Begriff von dort
+    s = fuehre(s, { t: 'zusatzstart', los: KEIN_LOS });
+    expect(s.zus!.art).toBe('bonus'); expect(s.phase).toBe('bonus-wahl');
+    expect([...superTexte, 'Bodensee']).not.toContain(s.zus!.raetsel[0]!.text);
+    s = fuehre(s, { t: 'bonuswahl', k: ['B', 'D'], v: 'A' }, { t: 'bonusloesen', text: '' });
+    expect(s.phase).toBe('ende');
   });
   it('Begriffe: gleiches Los gleiche Wahl; Pool groß genug und kurz', () => {
     expect(begriffe(KEIN_LOS, 5, []).map((r) => r.text)).toEqual(begriffe(KEIN_LOS, 5, []).map((r) => r.text));
@@ -384,6 +408,15 @@ describe('Glücksrad: Zufall und Nachrechnen der Sonderzüge', () => {
     expect(regeln.ende(s)).not.toBeNull();
     const t = kette.reduce((x, y) => regeln.ziehe(x, y), regeln.start(3, JSON.parse(JSON.stringify(opt))));
     expect(t).toEqual(s);
+  });
+  it('Laden = Nachrechnen mit der Vorlage Sat.1 1991 (Superspiel, dann Bonusrunde, Beträge 1991)', () => {
+    const z = Strom.frisch(), raetsel = R('Aller Anfang ist schwer', 'Kölner Dom', 'Blauwal');
+    const opt = { raetsel, beginner: 2, regelsatz: VARIANTEN.vorlagen.sat1991 };
+    let s = regeln.start(3, opt); const kette: Z[] = [], arten = new Set<string>();
+    while (!regeln.ende(s) && kette.length < 3000) { const zug = kiZug(s, 4, z); kette.push(zug); s = regeln.ziehe(s, zug); arten.add(s.letzte.art); }
+    expect(regeln.ende(s)).not.toBeNull(); expect(arten.has('super-ende')).toBe(true); expect(arten.has('bonus-ergebnis')).toBe(true);
+    const t = kette.reduce((x, y) => regeln.ziehe(x, y), regeln.start(3, JSON.parse(JSON.stringify(opt))));
+    expect(t).toEqual(s); expect(wertungsKlasse(t)).toBe('sat1991');
   });
   it.each(OPTIONEN.map((o) => [JSON.stringify(o), o] as const))('1000 Partien Computer gegen Computer mit %s laufen fehlerfrei zu Ende', (_n, regelsatz) => {
     const z = Strom.frisch(), gesehen = new Set<string>();
@@ -511,12 +544,13 @@ describe('Glücksrad: Extradreh als Jeton mit Entscheidung', () => {
     const zwei = fuehre(wenig); zwei.spieler[0]!.joker = 2; expect(anteil(zwei, 5)).toBe(1);
     expect(regeln.erlaubt(wenig, kiZug(wenig, 3, z))).toBe(true);
   });
-  it('alte Partien: Kopf mit Regelversion 1 wird sauber abgelehnt, nie halb nachgerechnet', async () => {
+  it('alte Partien: Kopf mit Regelversion 1 oder 2 wird sauber abgelehnt, nie halb nachgerechnet', async () => {
     const { Zugkette } = await import('../src/kern/zugkette');
     const kopf = { partie: 'p-alt', spiel: 'gluecksrad', regelVersion: 1, spieler: ['a', 'b'], optionen: { raetsel: R('Bodensee') }, mindestApp: 1 };
-    expect(regeln.version).toBe(2);
+    expect(regeln.version).toBe(3);
     expect(() => new Zugkette(kopf, regeln)).toThrow('Regeln passen nicht zur Partie');
-    expect(() => new Zugkette({ ...kopf, regelVersion: 2 }, regeln)).not.toThrow();
+    expect(() => new Zugkette({ ...kopf, regelVersion: 2 }, regeln)).toThrow('Regeln passen nicht zur Partie'); // Vokal 250, Prämie 500, Bonus vor Superspiel
+    expect(() => new Zugkette({ ...kopf, regelVersion: 3 }, regeln)).not.toThrow();
   });
 });
 
