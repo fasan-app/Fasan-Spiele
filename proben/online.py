@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     kw = {'executable_path': '/usr/bin/google-chrome'} if BR == 'chromium' else {}
     br = typ.launch(**kw)
     def seite(name):
-        ctx = br.new_context(viewport={'width': 393, 'height': 851}, device_scale_factor=2, has_touch=True)
+        ctx = br.new_context(viewport={'width': 393, 'height': 851}, device_scale_factor=2, has_touch=True, locale='de-DE')
         ctx.add_init_script(INIT)
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: fehler.append(name + ': ' + str(e)[:300]))

@@ -6,6 +6,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Strom } from '../src/kern/zufall';
 import { vierRegeln, type VierZustand } from '../src/spiele/vier/regeln';
+import type { RaumSicht } from '../src/netz/sicht';
 import { TestRelay, bis } from './hilfen/relay';
 import { einig, raumMit, spielen, starten } from './hilfen/raumspiel';
 import { regeln as sperrRegeln, type S as SperrS, type Z as SperrZ } from '../src/spiele/sperrsteine/regeln';
@@ -68,7 +69,7 @@ describe('Sperrsteine online', () => {
     const relay = await relayStarten();
     const { geraete, tag } = await raumMit('sperrsteine', 4, relay.url, aufraeumen);
     const o = { min: 2, max: 4 };
-    const sichten = [];
+    const sichten: RaumSicht<SperrS, SperrZ>[] = [];
     for (const g of geraete) sichten.push(await g.sicht<SperrS, SperrZ>(tag, sperrRegeln, o));
     await bis(() => sichten.every((s) => s.lage.phase === 'lobby' && s.lage.teilnehmer.length === 4), 6000, 'Lobby');
     // B und C bereit, D schaut zu
