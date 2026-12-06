@@ -74,7 +74,7 @@
   /* Die Fläche des Spiels füllt diesen Platz (absolut, im Seitenverhältnis); auf sehr kleinen Bildschirmen mindestens 300 px hoch. */
   .flaeche { flex: 1; min-height: 300px; position: relative; }
   .leiste { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--a2); align-items: center; }
-  .leiste.mitAktion { grid-template-columns: 1fr 1fr 1fr; }
-  .leiste :global(.knopf) { padding: 0 var(--a2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .leiste.mitAktion { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .leiste :global(.knopf) { padding: 0 var(--a2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stufe { font-size: 14px; padding: 0 var(--a2); white-space: nowrap; }
 </style>

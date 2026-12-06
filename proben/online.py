@@ -37,7 +37,7 @@ def dialog_zu(pg):
     pg.wait_for_timeout(400)
     if pg.locator('dialog[open]').count(): pg.click('dialog[open] .fuss button'); pg.wait_for_timeout(300)
 def z1(pg):
-    return pg.locator('.z1 span').first.inner_text() if pg.locator('.z1 span').count() else ''
+    return pg.locator('.z1 > span:last-child').first.inner_text() if pg.locator('.z1 > span:last-child').count() else ''
 
 # ---- Züge je Spiel: zug(pg) macht einen Zug, wenn diese Seite dran ist, und liefert True ----
 def vier_zug(pg, n):
