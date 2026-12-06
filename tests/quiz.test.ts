@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, it, expect } from 'vitest';
-import { FRAGEN, QUIZ_KATEGORIEN, punkte, mischeAntworten } from '../src/spiele/quiz/fragen';
+import { FRAGEN, QUIZ_KATEGORIEN, punkte, mischeAntworten, type QuizKategorie } from '../src/spiele/quiz/fragen';
 import { Strom } from '../src/kern/zufall';
 
 describe('Quiz', () => {
@@ -47,6 +47,26 @@ describe('Quiz', () => {
       if (d > 18 && r > d * 1.3) schlecht.push(f.id);
     }
     expect(schlecht).toEqual([]);
+  });
+  it('Mindestens 150 Fragen je Thema (Auftrag A22); OFFEN schrumpft, bis alle Themen voll sind', () => {
+    const ZIEL = 150;
+    const OFFEN = new Set<QuizKategorie>(['mythen', 'tiere', 'pflanzen', 'koerper', 'geld', 'psychologie', 'ernaehrung', 'politik', 'medien', 'gesundheit', 'gesellschaft', 'umwelt']);
+    for (const k of Object.keys(QUIZ_KATEGORIEN) as QuizKategorie[]) {
+      const n = FRAGEN.filter((f) => f.kategorie === k && !f.entwurf).length;
+      if (OFFEN.has(k)) expect(n, `${k} hat ${n}: aus OFFEN streichen`).toBeLessThan(ZIEL);
+      else expect(n, k).toBeGreaterThanOrEqual(ZIEL);
+    }
+  });
+  it('Keine Dubletten: keine Frage doppelt, jede hat vier verschiedene Antworten und eine Quelle', () => {
+    const norm = (x: string) => x.toLowerCase().replace(/[\s.;:!?„“"'()\-–]/g, '');
+    const gesehen = new Map<string, string>();
+    for (const f of FRAGEN) {
+      const n = norm(f.frage);
+      expect(gesehen.get(n), `${f.id} doppelt mit ${gesehen.get(n)}`).toBeUndefined(); gesehen.set(n, f.id);
+      expect(new Set(f.antworten.map(norm)).size, f.id).toBe(4);
+      expect((f.quelle.titel || f.quelle.rechnung || '').trim().length, f.id).toBeGreaterThan(3);
+      expect(f.erklaerung.trim().length, f.id).toBeGreaterThan(20);
+    }
   });
   it('Feste Reihenfolge bleibt, sonst wird gemischt', () => {
     const z = Strom.frisch();

@@ -5,10 +5,11 @@ import { GELD } from './daten/geld';
 import { POLITIK } from './daten/politik';
 import { GESELLSCHAFT } from './daten/gesellschaft';
 import { UMWELT } from './daten/umwelt';
+import { ZUFALL } from './daten/zufall';
 import type { Frage } from './bau';
 export * from './bau';
 
-export const FRAGEN: Frage[] = [...NATUR, ...GELD, ...POLITIK, ...GESELLSCHAFT, ...UMWELT];
+export const FRAGEN: Frage[] = [...NATUR, ...GELD, ...POLITIK, ...GESELLSCHAFT, ...UMWELT, ...ZUFALL];
 
 /** Antworten in neuer Reihenfolge; „richtig“ zeigt danach auf dieselbe Antwort. So lernt niemand die Position. Feste Reihenfolge bleibt. */
 export function mischeAntworten(f: Frage, mische: <T>(a: T[]) => T[]): Frage {
