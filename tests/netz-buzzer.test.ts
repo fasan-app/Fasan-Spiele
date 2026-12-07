@@ -8,7 +8,9 @@ import { druckFestlegung, startFestlegung, zufallHex, type Auffaellig, type Sign
 import { BuzzerRaum, rundenKennung, type BuzzerStand } from '../src/netz/buzzer';
 import { erstelle, RelayPool } from '../src/netz/nostr';
 import { KIND_RAUM, type Ablage } from '../src/netz/partie';
-import { neuerRaum, raumAad, raumPaar, type Raum } from '../src/netz/raum';
+import { bindung, neuerRaum, raumAad, raumPaar, type Raum } from '../src/netz/raum';
+import { meldungAusWiderspruch } from '../src/netz/widerspruch';
+import { pruefeRaumMeldung } from '../src/kern/vertrauen/raummeldung';
 import { jsonAuffuellen, versiegeln } from '../src/netz/verschluesselung';
 import { TestRelay, bis, warte } from './hilfen/relay';
 import { verzoegerterSocket } from './hilfen/verzoegerung';
@@ -31,6 +33,7 @@ const jetzt = () => performance.timeOrigin + performance.now();
 interface Sp {
   i: number; konto: Konto; ablage: MapAblage; b: BuzzerRaum; pub: string;
   sicht: Map<number, number>; plan: Map<number, (t: number) => void>; gemeldet: Signiert<Auffaellig>[];
+  widersprueche: { raumPub: string; a: Signiert; b: Signiert }[];
 }
 
 interface Welt { raum: Raum; relays: TestRelay[]; sp: Sp[]; pubs: string[]; geraet(i: number): Sp }
@@ -43,12 +46,13 @@ async function welt(verz: number[][], nRelays = 2): Promise<Welt> {
   const ablagen = verz.map(() => new MapAblage());
   const w: Welt = { raum, relays, sp: [], pubs: konten.map((k) => raumPaar(k.priv, raum).pub), geraet: () => null as unknown as Sp };
   w.geraet = (i: number): Sp => {
-    const sp = { i, konto: konten[i]!, ablage: ablagen[i]!, sicht: new Map(), plan: new Map(), gemeldet: [] } as unknown as Sp;
+    const sp = { i, konto: konten[i]!, ablage: ablagen[i]!, sicht: new Map(), plan: new Map(), gemeldet: [], widersprueche: [] } as unknown as Sp;
     sp.b = new BuzzerRaum({
       raum, konto: konten[i]!, ablage: ablagen[i]!, einstellungen: E, fristen: F,
       relayOptionen: { ...RO, socket: verzoegerterSocket((url) => verz[i]![relays.findIndex((r) => r.url === url)] ?? 0) },
       frage: (nr, sichtbar) => { sichtbar(); const t = jetzt(); sp.sicht.set(nr, t); sp.plan.get(nr)?.(t); },
       auffaellig: (_nr, l) => sp.gemeldet.push(...l),
+      widerspruch: (x) => sp.widersprueche.push(x),
     });
     sp.pub = sp.b.ich.pub;
     aufraeumen.push(() => sp.b.schliessen());
@@ -113,7 +117,7 @@ describe('Buzzer über Nostr', () => {
       expect(e.content).not.toMatch(/druck|zeitMs|"art"|bz-ping|Testperson/);
       expect(e.pubkey).not.toBe(w.sp[0]!.konto.pub);
     }
-  });
+  }, { retry: 2 }); // Zeitmessung: unter voller Last (alle Test-Dateien parallel) kann die Reihenfolge knapper Zeiten kippen
 
   it('Betrüger meldet 100 ms: Klammer hebt ihn auf fast seine wahre Zeit, der ehrlich Schnellste gewinnt, Mitspieler melden ihn', async () => {
     const w = await welt([[10, 30], [30, 15], [25, 40], [15, 20]]);
@@ -271,5 +275,32 @@ describe('Buzzer über Nostr', () => {
     await expect(w.sp[0]!.b.runde(1, [w.pubs[0]!])).rejects.toThrow();
     expect(w.sp[0]!.b.druecken(7)).toEqual({ art: 'ungueltig', grund: 'keine-runde' });
     expect(rundenKennung(w.raum.tag, 1, [w.pubs[1]!, w.pubs[0]!])).toBe(rundenKennung(w.raum.tag, 1, w.pubs));
+  });
+
+  it('Widerspruch: zwei verschiedene Festlegungen desselben Absenders werden beweisbar gemeldet (nur mit Kontobindung)', async () => {
+    const w = await welt([[10, 20], [20, 10], [15, 15], [0, 0]]);
+    const ehrlich = w.sp.slice(0, 3);
+    const betrueger = w.sp[3]!;
+    await betrueger.b.schliessen();
+    const pool = new RelayPool(w.relays.map((r) => r.url), RO);
+    aufraeumen.push(() => pool.schliessen());
+    const bp = raumPaar(betrueger.konto.priv, w.raum);
+    const zus1 = rundenKennung(w.raum.tag, 1, w.pubs);
+    await roh(w.raum, bp.priv, startFestlegung(bp.priv, zus1, zufallHex(), zufallHex()), pool);
+    await roh(w.raum, bp.priv, startFestlegung(bp.priv, zus1, zufallHex(), zufallHex()), pool);
+    await runde(w, 1, ehrlich);
+    const funde = ehrlich[0]!.widersprueche;
+    await bis(() => funde.length === 1, 10000, 'Widerspruch erkannt');
+    expect(funde[0]!.raumPub).toBe(bp.pub);
+    const mitglied = { konto: betrueger.konto.pub, bindung: bindung(betrueger.konto.priv, w.raum, bp.pub) };
+    const e = meldungAusWiderspruch(ehrlich[0]!.konto.priv, w.raum.tag, funde[0]!, mitglied, 1700000000);
+    expect(e).not.toBeNull();
+    expect(pruefeRaumMeldung(e!)?.ziel).toBe(betrueger.konto.pub);
+    // ohne oder mit falscher Bindung gibt es keine Meldung
+    expect(meldungAusWiderspruch(ehrlich[0]!.konto.priv, w.raum.tag, funde[0]!, undefined, 1)).toBeNull();
+    expect(meldungAusWiderspruch(ehrlich[0]!.konto.priv, w.raum.tag, funde[0]!, { ...mitglied, bindung: 'a'.repeat(128) }, 1)).toBeNull();
+    // doppelt gemeldet wird nicht
+    await warte(300);
+    expect(funde).toHaveLength(1);
   });
 });

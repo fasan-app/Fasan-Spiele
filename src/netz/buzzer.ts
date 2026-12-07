@@ -21,6 +21,7 @@ import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 import { summe } from '../kern/hash';
+import { widerspruchGilt } from '../kern/vertrauen/raummeldung';
 import {
   DruckRunde, Laufzeiten, Reaktionsuhr, StartRunde, STANDARD, druckFestlegung, formOk, fruehMelden, signalSenden, signalZeitOk,
   signalgeberAusgleich, startAufdeckung, startFestlegung, startVerzoegerung, unterschreibe, zeitAufdecken,
@@ -74,6 +75,9 @@ export interface BuzzerOptionen {
   rauschMs?: number;
   /// Ausreißer-Datensätze nach Abschluss einer Runde (für A30). Nichts davon wird gesendet.
   auffaellig?: (nr: number, liste: Signiert<Auffaellig>[]) => void;
+  /// Zwei verschiedene, gültig signierte Datensätze desselben Absenders am selben Platz (beweisbar, siehe kern/vertrauen/raummeldung.ts).
+  /// Der Aufrufer baut daraus mit netz/widerspruch.ts die Meldung; hier wird nichts gesendet.
+  widerspruch?: (w: { raumPub: string; a: Signiert; b: Signiert }) => void;
 }
 
 export type BuzzerPhase = 'festlegen' | 'aufdecken' | 'warten' | 'frage' | 'auswerten' | 'fertig' | 'abgebrochen';
@@ -117,6 +121,8 @@ interface Runde {
   sr: StartRunde;
   ein: [Ereignis, number][];
   festVon: Set<string>; aufVon: Set<string>;
+  /// erster Datensatz je Platz (Art, Absender, Versuch): ein zweiter, anderer, signierter am selben Platz ist ein beweisbarer Widerspruch
+  erst: Map<string, Signiert>; widerspruchVon: Set<string>;
   startBeginn: number; aufBeginn: number | null;
   festGesendet: boolean; aufGesendet: boolean;
   start: StartErgebnis | null; startmarke: number;
@@ -267,6 +273,10 @@ export class BuzzerRaum {
   // ---- Datensätze einer Runde ----
 
   private datensatz(r: Runde, d: Signiert, ankunft: number): void {
+    const platz = `${d.art}:${d.von}:${(d as { versuch?: number }).versuch ?? 0}`;
+    const alt = r.erst.get(platz);
+    if (!alt) r.erst.set(platz, d);
+    else if (!r.widerspruchVon.has(d.von) && widerspruchGilt(alt, d, d.von)) { r.widerspruchVon.add(d.von); this.o.widerspruch?.({ raumPub: d.von, a: alt, b: d }); }
     switch (d.art) {
       case 'start': case 'startauf': {
         const a = r.sr.annehmen(d, ankunft);
@@ -548,7 +558,7 @@ export class BuzzerRaum {
     const sperreVorher = vorher ? { ...vorher.start?.sperren, ...(vorher.dr && vorher.fertig ? vorher.dr.ergebnis().sperren : {}) } : {};
     const r: Runde = {
       nr, zus, teil, dabei: teil.includes(this.ich.pub), sr: new StartRunde(zus, teil, this.e), ein: [],
-      festVon: new Set(), aufVon: new Set(), startBeginn: this.uhr(), aufBeginn: null, festGesendet: false, aufGesendet: false,
+      festVon: new Set(), aufVon: new Set(), erst: new Map(), widerspruchVon: new Set(), startBeginn: this.uhr(), aufBeginn: null, festGesendet: false, aufGesendet: false,
       start: null, startmarke: 0, versuch: 0, signalGesendet: new Set(), signalPuffer: [], signal: null, dr: null, puffer: [], ersterDruck: null,
       druckVon: new Set(), zeitVon: new Set(), fruehVon: new Set(), beobPaare: new Set(),
       messzeit: 0, reaktion: null as unknown as Reaktionsuhr, meinDruck: null, gedrueckt: false, sichtbarSeit: null, neuGeladen: false,
