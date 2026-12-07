@@ -1,6 +1,13 @@
 # Stand Fasan Spiele
 
-## ÜBERGABE (07.12. 05:40) – zuerst lesen
+## ÜBERGABE (07.12. 12:50) – zuerst lesen
+- Live: 0.5.7 (4499acf), CI grün. Enthält Echtes-Spiel-Design Sperrsteine, getrennte Tonschalter, schnelle Bedien-Prüfung (A42, `npm run e2e:schnell`).
+- Glücksrad-Ton: in 45 Runden keine Abnahme messbar (Chromium); Ursache vermutlich Gerät/Browser. Absicherung drin. Nutzer meldet, falls erneut.
+- Buzzer: offen sind Obergrenze (Vorschlag 150 ms, weltweit 100 ms) und Signalgeber-Ausgleich (Vorschlag an). Oberfläche braucht erst einen Entwurf mit Freigabe.
+- `auffaellig` → `kern/vertrauen`: NICHT anschließen ohne Entscheidung. Meldungen brauchen ein Beweis-Ereignis des Kontos, der Buzzer nutzt Raum-Schlüssel (Anonymität). Nur beweisbare Gründe (`vor-signal`, `unmoeglich`, `widerspruch`, `kein-aufdecken`) dürften Meldung werden, `statistik` und `unter-schranke` nur lokaler Hinweis.
+- Nächste Punkte: Ranking über mehrere Relays mit Ausfallsicherung, Online-Glücksrad/Tauziehen, Computergegner für weitere Spiele, A35/A36.
+
+## ÜBERGABE (07.12. 05:40) – älter
 
 **Live:** 0.5.5 · 5627d19. **Lokal fertig, committet (674c9dc), NICHT gepusht** (Push wurde vom Berechtigungsprüfer abgelehnt, solange der Nutzer das Design nicht freigegeben hat): 0.5.6 mit Standard-Design „Echtes Spiel“ (Holzbrett, Kegel von oben, runde Sperrsteine, Patina je Teil), Ziehen von Figuren und Sperrstein (mit/ohne Bestätigung), Würfelflug mit Sprüngen, CC0-Aufnahmen (src/ui/proben-klang), getrennte Tonschalter (Alle/Klicks/Spiel/Inhalt), Ton-Härtung (28 Stimmen, Kontext wieder aufnehmen), Brettdesign-Auswahl in den Einstellungen. Geprüft: check 0 Fehler, vitest grün (Buzzer-Zeittest nur unter Last rot, allein grün), e2e 21/21.
 **Fragen für morgen früh:** (1) Design „Echtes Spiel“ freigeben, damit gepusht wird? (2) Ton-Fehler Glücksrad: auf dem Handy nach 0.5.6 erneut prüfen, welches Gerät und welcher Browser? (3) Buzzer: Obergrenze und Signalgeber-Ausgleich (A29). (4) Quiz bleibt zurückgestellt. (5) 3D-Brett als weiteres Design: Aufwand hoch, ja oder später?
