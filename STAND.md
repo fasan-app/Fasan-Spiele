@@ -1,6 +1,12 @@
 # Stand Fasan Spiele
 
-## ÜBERGABE (06.12. 06:45) – zuerst lesen
+## ÜBERGABE (07.12. 05:40) – zuerst lesen
+
+**Live:** 0.5.5 · 5627d19. **Lokal fertig, committet (674c9dc), NICHT gepusht** (Push wurde vom Berechtigungsprüfer abgelehnt, solange der Nutzer das Design nicht freigegeben hat): 0.5.6 mit Standard-Design „Echtes Spiel“ (Holzbrett, Kegel von oben, runde Sperrsteine, Patina je Teil), Ziehen von Figuren und Sperrstein (mit/ohne Bestätigung), Würfelflug mit Sprüngen, CC0-Aufnahmen (src/ui/proben-klang), getrennte Tonschalter (Alle/Klicks/Spiel/Inhalt), Ton-Härtung (28 Stimmen, Kontext wieder aufnehmen), Brettdesign-Auswahl in den Einstellungen. Geprüft: check 0 Fehler, vitest grün (Buzzer-Zeittest nur unter Last rot, allein grün), e2e 21/21.
+**Fragen für morgen früh:** (1) Design „Echtes Spiel“ freigeben, damit gepusht wird? (2) Ton-Fehler Glücksrad: auf dem Handy nach 0.5.6 erneut prüfen, welches Gerät und welcher Browser? (3) Buzzer: Obergrenze und Signalgeber-Ausgleich (A29). (4) Quiz bleibt zurückgestellt. (5) 3D-Brett als weiteres Design: Aufwand hoch, ja oder später?
+**Nächste Schritte nach Freigabe:** Push und Live-Prüfung, danach Online Glücksrad/Tauziehen, Buzzer-Oberfläche, Ranglisten-Relays mit Ausfallsicherung.
+
+## ÜBERGABE (06.12. 06:45) – älter
 
 **Live:** 0.5.3 · 5c54555 (CI grün, e2e 21/21). Seit 00:15 erledigt: CI-Rot behoben (Test Glücksrad online bediente die Extradreh-Phase nicht), Glücksrad Vokal 300 / keine Rundenprämie / Vorlage Sat.1 1991 mit Superspiel, Buzzer-Netzmodul `src/netz/buzzer.ts` (ohne Oberfläche), Quiz Thema Zufall 156 Fragen.
 1. **Online Vier und Sperrsteine: erledigt (0.5.4 live).** Frühere Meldung „Brett online leer“ war ein Fehler der Probe (leerer Textabgriff, keine deutsche Sprache), nicht der App. Offen: Glücksrad (Rätsel nicht lesbar), Quiz, Tauziehen online; iPhone ungeprüft.
