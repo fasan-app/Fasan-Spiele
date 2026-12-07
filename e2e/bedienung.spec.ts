@@ -6,7 +6,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { SPIELE } from '../src/spiele/katalog';
 
 const STILE = ['ruhe', 'spieltisch', 'bauhaus'] as const;
-const WEGE = ['#/', '#/suche', '#/freunde', '#/ranglisten', '#/sammlung/alle', '#/sammlung/gemeinsam', '#/einstellungen', '#/statistik', ...SPIELE.map((s) => `#/spiel/${s.id}`)];
+const RAHMEN = ['#/', '#/suche', '#/freunde', '#/ranglisten', '#/sammlung/alle', '#/sammlung/gemeinsam', '#/einstellungen', '#/statistik'];
+// E2E_WEGE: "alle" (Standard), "keine" (nur Start) oder Spiel-Kennungen mit Komma (scripts/e2e-betroffen.mjs); so prüft jede Änderung nur, was sie berührt
+const AUSWAHL = process.env.E2E_WEGE || 'alle';
+const SPIELWEGE = SPIELE.map((s) => s.id);
+const WEGE = AUSWAHL === 'alle' ? [...RAHMEN, ...SPIELWEGE.map((i) => `#/spiel/${i}`)]
+  : ['#/', ...AUSWAHL.split(',').filter((i) => SPIELWEGE.includes(i)).map((i) => `#/spiel/${i}`)];
 // Zellen in Spielbrettern dürfen kleiner sein (Minensuche, Fluten, Blöcke, Zahlentafel …), dort zählt die Brettgröße
 const ZELLEN = '.feld, .zelle, .block, .lampe, .stein, .farbe, .taste, .b';
 
@@ -17,7 +22,7 @@ async function pruefe(page: Page, weg: string, nachStart = false) {
   if (!nachStart) {
     await page.goto(weg);
     await page.waitForFunction(() => (window as unknown as { fasanBereit?: number }).fasanBereit);
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(150);
   }
   const breite = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   expect(breite[0], `${weg}: ragt seitlich heraus`).toBeLessThanOrEqual(breite[1]! + 1);
@@ -37,19 +42,20 @@ async function pruefe(page: Page, weg: string, nachStart = false) {
   // Spiele: Anleitung (V1) schließen, auf der Vorschaltseite (V2) „Spielen“ tippen und das Spiel selbst ebenso prüfen
   if (weg.startsWith('#/spiel/') && !nachStart) {
     const anleitung = page.locator('dialog[open] .fuss button');
-    if (await anleitung.count()) { await anleitung.click(); await page.waitForTimeout(200); }
+    if (await anleitung.count()) { await anleitung.click(); await page.waitForTimeout(100); }
     const spielen = page.locator('.vorschalt .haupt');
-    if (await spielen.count()) { await spielen.click(); await page.waitForTimeout(500); await pruefe(page, weg, true); }
+    if (await spielen.count()) { await spielen.click(); await page.waitForTimeout(250); await pruefe(page, weg, true); }
   }
 }
 
-for (const stil of STILE) for (const hell of ['hell', 'dunkel'] as const) {
-  test(`alle Bildschirme · ${stil} · ${hell}`, async ({ page }) => {
-    test.setTimeout(300_000); // jedes Spiel zweimal: Vorschaltseite und Spiel selbst
+// Eine Prüfung je Bildschirm (statt einer langen Schleife): läuft auf allen Kernen und zeigt genau, welcher Bildschirm scheitert.
+for (const stil of STILE) for (const hell of ['hell', 'dunkel'] as const) for (const weg of WEGE) {
+  test(`${stil} · ${hell} · ${weg}`, async ({ page }) => {
+    test.setTimeout(60_000); // Vorschaltseite und Spiel selbst
     await page.addInitScript(([s, h]) => {
       // Einstellungen vor dem Start setzen (über IndexedDB wäre langsamer; die App liest sie beim Start)
       (window as unknown as { __fasanTest?: object }).__fasanTest = { stil: s, hell: h };
     }, [stil, hell]);
-    for (const w of WEGE) await pruefe(page, w);
+    await pruefe(page, weg);
   });
 }

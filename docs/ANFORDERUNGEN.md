@@ -48,3 +48,10 @@ Jede Anweisung des Nutzers sinngemäß, mit Datum und Stand. Stand: `neu` (nicht
 - **A40 (07.12., Nutzer): Ton wird nach mehreren Glücksrad-Runden leiser, dann zeitweise weg.** Im Test mit Chromium nicht nachzustellen (12 Runden, Pegel stabil). Gegenmaßnahmen 0.5.6: höchstens 28 gleichzeitige Klänge, Ton-Kontext nach Unterbrechung sofort wieder aufnehmen. Auf dem Handy zu prüfen; Rückmeldung des Nutzers nötig.
 - **A41 (07.12., Nutzer): Standard-Design „Echtes Spiel“, weitere Designs wählbar.** Holzbrett mit Patina, Holzkegel, Holzwürfel; einheitliche Ansicht von oben (kein Mischwinkel), runde Sperrsteine, Figuren mittig; kein Teil gleicht dem anderen (feste Abweichung je Teil, nur Optik). Wählbar: Glas, Sand, Nacht, Wiese, Klar. Später 3D. Geräusche: freie CC0-Aufnahmen (proben-klang/LIZENZEN.md), je Aufruf andere Aufnahme, Tonhöhe, Lautstärke, Lage. Würfel fliegt über das Brett, springt dreimal, bleibt auf der gewürfelten Zahl liegen (Ergebnis kommt aus dem gemeinsamen Zufall).
 - **Entscheidung 07.12.:** Quizfragen vorerst zurückgestellt (zu tokenintensiv). Vorrang haben Online-Spiele, Freunde einladen, Rangliste mit mehreren Relays, Computergegner.
+
+## A42 Schnelle Bedien-Prüfung (07.12.)
+Wunsch: e2e darf bei kleiner Änderung nicht mehr alles prüfen. Stand: erledigt in 0.5.7.
+- Eine Prüfung je Bildschirm statt einer langen Schleife (paralleler, Fehler zeigen den Bildschirm). Feste Wartezeiten gekürzt.
+- Handy-Chromium: alle 3 Stile × hell/dunkel. Desktop und Firefox je 2 Stilkombinationen (andere Breite/Motor, nicht anderer Stil).
+- `scripts/e2e-betroffen.mjs`: Änderung nur in `src/spiele/<Spiel>/` → nur dieses Spiel; nur Doku/Tests/Proben → nur Start; alles andere → alle. CI nutzt den Stand vor dem Push als Basis. `npm run e2e:schnell` lokal, `npm run e2e` voll.
+- Messung: voll 9,1 Min. (vorher ca. 17), Spiel allein ca. 40 s.
