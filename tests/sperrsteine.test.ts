@@ -8,7 +8,7 @@ import { Zugkette } from '../src/kern/zugkette';
 function partie(n: number, stufen: number[], z: Strom): { s: S; zuege: Z[] } {
   let s = R.start(n, { beginner: z.zahl(n) });
   const zuege: Z[] = [];
-  for (let i = 0; i < 20000 && !R.ende(s); i++) { const zug = kiZug(s, stufen[s.aktiv]!, z); s = R.ziehe(s, zug); zuege.push(zug); }
+  for (let i = 0; i < 100000 && !R.ende(s); i++) { const zug = kiZug(s, stufen[s.aktiv]!, z); s = R.ziehe(s, zug); zuege.push(zug); }
   return { s, zuege };
 }
 
@@ -25,6 +25,15 @@ describe('Sperrsteine – Brett', () => {
     expect(gesehen.size).toBe(FELDER.length);
     const mitte = Math.max(...FELDER.map((f) => f.x)) / 2;
     for (const f of FELDER) expect(feldBei(2 * mitte - f.x, f.y)).toBeGreaterThanOrEqual(0);
+  });
+  it('Wegenetz wie das Vorbild: 112 Felder, 17 in der untersten Reihe, 11 Sperrsteine, alle Häuser gleich weit vom Ziel', () => {
+    expect(FELDER).toHaveLength(112);
+    expect(FELDER.filter((f) => f.y === 0)).toHaveLength(17);
+    expect(SPERREN_START).toHaveLength(11);
+    const ab = new Map([[ZIEL, 0]]); const rest = [ZIEL];
+    for (let i = 0; i < rest.length; i++) for (const n of NACHBARN[rest[i]!]!) if (!ab.has(n)) { ab.set(n, ab.get(rest[i]!)! + 1); rest.push(n); }
+    const d = AUSGANG.map((a) => ab.get(a)!);
+    expect(new Set(d).size).toBe(1); // wie im Vorbild: alle vier Häuser gleich weit vom Ziel (39 Felder)
   });
   it('Sperrsteine liegen nur auf sperrbaren Feldern, nie im Ziel oder in der Starthöhe', () => {
     for (const f of SPERREN_START) expect(sperrbar(f)).toBe(true);

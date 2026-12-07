@@ -22,7 +22,7 @@
   import { OnlineRaum } from '../../app/netz/raum.svelte';
   import { sperreText } from '../../netz/texte';
 
-  const C = 60, CY = 78; // Abstand der Spalten und der Reihen in Brett-Einheiten (Reihen weiter, damit das Brett die Höhe des Telefons nutzt)
+  const C = 60, CY = 84; // Abstand der Spalten und der Reihen in Brett-Einheiten (Reihen weiter, damit das Brett die Höhe des Telefons nutzt)
   let bewegt = $state(-1); // Zugzahl, deren Zug gerade gezeigt wird (nur nach echtem Ziehen, nicht nach dem Laden)
   let alt = $state.raw<S | null>(null);
   let beruhigt = $state(true); // Würfel ist ausgerollt, Eingaben gelten
@@ -95,14 +95,16 @@
   $effect(() => { if (vonSet.size === 1) wahl = [...vonSet][0]!; else if (wahl !== null && !vonSet.has(wahl)) wahl = null; });
 
   const fx = (f: number) => FELDER[f]!.x * C + C / 2, fy = (f: number) => (HOEHE - 1 - FELDER[f]!.y) * CY + CY / 2;
-  const SLOT: [number, number][] = [[-17, -21], [17, -21], [0, 0], [-17, 21], [17, 21]];
-  const hausX = (p: number) => HAUS_X[z!.haus[p]!]! * C + C / 2, hausY = (HOEHE - 2) * CY + CY / 2;
+  const SLOT: [number, number][] = [[-56, -15], [-28, 15], [0, -15], [28, 15], [56, -15]];
+  /** Häuser liegen unter der untersten Reihe: Oberkante, Höhe und Mitte in Brett-Einheiten. */
+  const HAUS_Y0 = (HOEHE - 0.5) * CY + 38, HAUS_H = 100, HAUS_B = 3.5 * C;
+  const hausX = (p: number) => HAUS_X[z!.haus[p]!]! * C + C / 2, hausY = HAUS_Y0 + HAUS_H / 2;
   /** Mittelpunkt einer Figur: auf dem Feld oder im Haus (Platz k). */
   const ort = (p: number, k: number, f: number): [number, number] => (f >= 0 ? [fx(f), fy(f)] : [hausX(p) + SLOT[k]![0], hausY + SLOT[k]![1]]);
   const frisch = $derived(bewegt === laenge && !!alt);
   const MARKEN = ['', 'ring', 'punkt', 'raute'] as const;
 
-  const edges = (() => { let d = ''; for (let f = 0; f < FELDER.length; f++) for (const n of NACHBARN[f]!) if (n > f) d += `M${fx(f)} ${fy(f)}L${fx(n)} ${fy(n)}`; return d; })();
+  const edges = (() => { let d = ''; for (let f = 0; f < FELDER.length; f++) for (const n of NACHBARN[f]!) if (n > f) d += `M${fx(f)} ${fy(f)}L${fx(n)} ${fy(n)}`; for (const x of HAUS_X) d += `M${x * C + C / 2} ${(HOEHE - 0.5) * CY}L${x * C + C / 2} ${HAUS_Y0}`; return d; })();
 
   function nahe(px: number, py: number, kand: { id: number; x: number; y: number }[], radius: number): number | null {
     let best: number | null = null, d = radius * radius;
@@ -177,14 +179,14 @@
 
 {#snippet brettBild()}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <svg class="sperr" viewBox="0 0 {BREITE * C} {HOEHE * CY}" role="img" aria-label={t('sperr.brett')} onclick={tippe}>
+  <svg class="sperr" viewBox="0 0 {BREITE * C} {HAUS_Y0 + HAUS_H + 6}" role="img" aria-label={t('sperr.brett')} onclick={tippe}>
     {#each HAUS_X as _, h (h)}
       {@const besitzer = z!.haus.indexOf(h)}
-      <rect x={(HAUS_X[h]! - 1) * C + 3} y={(HOEHE - 3) * CY + 3} width={3 * C - 6} height={3 * CY - 6} rx="22"
+      <rect x={HAUS_X[h]! * C + C / 2 - HAUS_B / 2} y={HAUS_Y0} width={HAUS_B} height={HAUS_H} rx="26"
         style:fill={besitzer >= 0 ? `color-mix(in srgb, var(--sp${besitzer}) 20%, transparent)` : 'var(--flaeche2)'} opacity={besitzer >= 0 ? 1 : 0.5} />
     {/each}
     <path d={edges} fill="none" stroke="var(--text)" stroke-opacity="0.32" stroke-width="7" stroke-linecap="round" />
-    {#each FELDER as _, f (f)}<circle cx={fx(f)} cy={fy(f)} r="14" fill="var(--loch)" stroke="var(--text)" stroke-opacity="0.32" stroke-width="3" />{/each}
+    {#each FELDER as _, f (f)}<circle cx={fx(f)} cy={fy(f)} r="17" fill="var(--loch)" stroke="var(--text)" stroke-opacity="0.32" stroke-width="3" />{/each}
     <!-- Ziel oben: goldener Stern -->
     <circle cx={fx(ZIEL)} cy={fy(ZIEL)} r="30" fill="#E9B23C" />
     <path transform="translate({fx(ZIEL)} {fy(ZIEL)}) scale(1.15)" d="M0 -17L5 -6 17 -5 8 3 11 15 0 9 -11 15 -8 3 -17 -5 -5 -6Z" fill="#fff" fill-opacity="0.95" />
@@ -217,7 +219,7 @@
       {/each}
     {/each}
     {#if kann && z!.phase === 'zug' && vonSet.has(-1)}
-      <circle cx={hausX(z!.aktiv)} cy={hausY} r="40" fill="none" stroke={wahl === -1 ? 'var(--akzent)' : 'var(--text)'} stroke-opacity={wahl === -1 ? 1 : 0.35} stroke-width="5" stroke-dasharray={wahl === -1 ? '0' : '9 8'} />
+      <rect x={hausX(z!.aktiv) - HAUS_B / 2 - 4} y={HAUS_Y0 - 4} width={HAUS_B + 8} height={HAUS_H + 8} rx="30" fill="none" stroke={wahl === -1 ? 'var(--akzent)' : 'var(--text)'} stroke-opacity={wahl === -1 ? 1 : 0.35} stroke-width="5" stroke-dasharray={wahl === -1 ? '0' : '9 8'} />
     {/if}
   </svg>
 {/snippet}

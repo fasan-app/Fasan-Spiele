@@ -5,40 +5,39 @@
 // Grundregeln der Spielidee (Würfelspiel mit Sperrsteinen, nur lesend recherchiert am 05.12.2026): Wikipedia „Malefiz“,
 // https://en.wikipedia.org/wiki/Malefiz – genaue Augenzahl, Richtung frei, aber kein Zurück im selben Zug; Figuren überspringen,
 // Sperrsteine nicht; geschlagene Figuren zurück ins Haus; genommene Sperrsteine auf ein freies Feld außer der untersten Reihe;
-// kein Zug möglich → aussetzen; das erste Feld vor dem Haus zählt als erster Schritt. Name und Spielbrett sind eigene: Das Brett
-// unten ist ein eigener Entwurf (13 Felder breit, zwei getrennte Hälften unten, nach oben enger, 11 Sperrsteine), für 2–4 Spieler gleich weit.
+// kein Zug möglich → aussetzen; das erste Feld vor dem Haus zählt als erster Schritt. Der Name ist eigen („Sperrsteine“); das Wegenetz folgt dem
+// Vorbild (Foto des Nutzers), die Gestaltung ist eigen. Das Brett ist nicht für alle Häuser gleich weit (wie das Vorbild); zu zweit sitzen
+// die Spieler spiegelgleich (Haus 0 und 3).
 // Reine Regeln nach dem Vertrag in kern/regeln.ts: Der Wurf ist ein eigener Zug (Augen aus dem Zufallsstrom der Partie), so lässt
 // sich jede Partie aus ihren Zügen nachrechnen. MPL-2.0
 import type { Regeln, Ende } from '../../kern/regeln';
 
 /** Bauplan des Bretts von unten (Reihe 0) nach oben: je Reihe die Spalten mit Feldern; eine Spanne „a-b“ ist ein waagerechter Weg,
- *  einzelne Zahlen sind Felder, die nur senkrecht verbinden. Das Brett ist spiegelgleich, und die beiden Häuser jeder Hälfte liegen
- *  spiegelgleich zu ihrem Ausgang (Spalte 3 bzw. 11): Jedes Haus hat genau einen Nachbarn in der Nähe. */
+ *  einzelne Zahlen sind Felder, die nur senkrecht verbinden. Wegenetz nach dem Spielplan des Vorbilds (Foto des Nutzers, 06.12.2026):
+ *  17 Spalten, unten die 17er-Reihe, darüber Stockwerke mit Verbindungen, oben zwei Reihen, die nur an den Rändern verbunden sind,
+ *  Ziel mittig darüber. Das Brett ist spiegelgleich; die vier Häuser liegen unter der untersten Reihe (Spalte 2, 6, 10, 14). */
 const BAUPLAN: string[] = [
-  '0-2 4-6 8-10 12-14', // 0: unterste Reihe; jedes Haus hat darüber seinen eigenen kleinen Vorhof
-  '0 2 4 6 8 10 12 14',
-  '0-2 4-6 8-10 12-14',
-  '1 5 9 13',
-  '1-5 9-13', // je zwei Vorhöfe münden in einen Weg
-  '3 11',
-  '3-11',
-  '3 7 11',
-  '3-11',
-  '5 9',
-  '5-9',
-  '5 9',
-  '5-9',
-  '7',
-  '6-8',
-  '7',
-  '7', // 16: Ziel
+  '0-16', // 0: unterste Reihe (hier darf kein Sperrstein liegen)
+  '0 4 8 12 16',
+  '0-16',
+  '2 6 10 14',
+  '2-14',
+  '4 12',
+  '4-12',
+  '6 10',
+  '6-10',
+  '8',
+  '0-16',
+  '0 16',
+  '0-16',
+  '8', // 13: Ziel
 ];
-export const BREITE = 15; // Spalten 0–14 (Felder von 1 bis 13)
+export const BREITE = 17; // Spalten 0–16
 export const HOEHE = BAUPLAN.length;
-export const HAUS_X = [1, 5, 9, 13];
+export const HAUS_X = [2, 6, 10, 14];
 export const FIGUREN = 5;
 export const MAX_SPIELER = 4;
-/** Welche Häuser bei wie vielen Spielern besetzt sind. Alle Häuser sind gleich weit vom Ziel (Test). Bei zwei Spielern je eins pro
+/** Welche Häuser bei wie vielen Spielern besetzt sind. Haus 0 und 3 (sowie 1 und 2) sind spiegelgleich gleich weit vom Ziel (Test). Bei zwei Spielern je eins pro
  *  Hälfte (spiegelgleich). Bei drei hat einer seine Hälfte für sich (unten weniger Gedränge, in Probeläufen ein Vorteil); welches
  *  Haus frei bleibt, entscheidet darum der Zufall der Partie (Option „frei“, 0–3). */
 export function haeuser(n: number, frei = 3): number[] {
@@ -62,10 +61,10 @@ const BRETT = baue();
 export const FELDER: readonly Feld[] = BRETT.felder;
 export const NACHBARN: readonly (readonly number[])[] = BRETT.nachbarn;
 export const feldBei = (x: number, y: number): number => BRETT.index.get(`${x},${y}`) ?? -1;
-export const ZIEL = feldBei(7, HOEHE - 1);
+export const ZIEL = feldBei(8, HOEHE - 1);
 export const AUSGANG = HAUS_X.map((x) => feldBei(x, 0));
-/** Sperrsteine zu Beginn: an den Engstellen, spiegelgleich. */
-export const SPERREN_START = [[7, 15], [7, 13], [5, 11], [9, 11], [5, 9], [9, 9], [3, 7], [7, 7], [11, 7], [3, 5], [11, 5]].map(([x, y]) => feldBei(x!, y!));
+/** Sperrsteine zu Beginn: auf den elf markierten Feldern des Vorbild-Bretts (spiegelgleich). */
+export const SPERREN_START = [[8, 12], [8, 10], [8, 9], [8, 8], [6, 6], [10, 6], [0, 2], [4, 2], [8, 2], [12, 2], [16, 2]].map(([x, y]) => feldBei(x!, y!));
 /** In der untersten Reihe und auf dem Ziel darf kein Sperrstein stehen. */
 export const sperrbar = (f: number): boolean => FELDER[f]!.y > 0 && f !== ZIEL;
 
