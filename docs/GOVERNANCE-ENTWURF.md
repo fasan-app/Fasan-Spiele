@@ -1,28 +1,29 @@
-# Governance – Entwurf (07.12.), noch nicht beschlossen
+# Governance – Entwurf 2 (07.12. 22:50), noch nicht beschlossen
 
-Ziel: Niemand allein hat Macht über Fasan Spiele. Die Gemeinschaft entscheidet über das Was, wenige Schlüssel setzen es um, jeder darf abspalten.
+Leitbild (Nutzer 07.12.): wie Bitcoin. Niemand hat Macht über alle. Es gibt keine Maintainer-Rolle, keine bindende Abstimmung, keinen Host, an den Autorität gebunden ist. Jeder Nutzer entscheidet selbst, welche Version er laufen lässt.
 
 ## Grundsätze
-1. **Lizenz:** MPL-2.0 bleibt. Änderungen an unseren Dateien bleiben offen.
-2. **Fork-Recht:** Jeder darf jederzeit abspalten. Das ist die letzte Instanz.
-3. **Keine einzelne Person und keine einzelne Plattform** darf Code, Releases oder Spendengelder allein kontrollieren.
+1. **Protokoll statt Projekt.** Ereignis-Arten, `Regeln<S,Z>`-Vertrag, Raum- und Einladungsversionen sind offen beschrieben (`docs/protokoll/`, noch zu schreiben). Jeder darf einen kompatiblen Client bauen. Relays sind austauschbar.
+2. **Jeder darf Releases signieren.** Ein Release ist ein signiertes Ereignis (Version, Prüfsumme, Fundstellen). Es gibt keine Stelle, die Signierer zulässt oder sperrt.
+3. **Nutzer wählen, wem sie trauen.** Das Gerät installiert nie von selbst. Es zeigt, wer signiert hat und wie viele aus dem eigenen Vertrauensnetz (`kern/vertrauen`) auch signiert haben. Aktualisiert wird erst auf Antippen. Eine Vorschlagsliste ist änderbar.
+4. **Vorschläge statt Abstimmungen.** Änderungen am Protokoll sind offene Texte (wie BIPs). Zustimmung zeigt sich an der Nutzung (welche Version läuft), nie an Stimmen. Stimmen sind kostenlos zu fälschen und dürfen darum nichts verbindlich entscheiden.
+5. **Kompatibel abspalten.** Jede Abspaltung bleibt im Netz, solange sie die Versionsfelder beachtet. Alte Versionen lesen weiter, was sie verstehen; was sie nicht verstehen, lehnen sie ab (wie `Einladung v2`).
+6. **Lizenz:** MPL-2.0.
 
-## Rollen
-- **Gemeinschaft:** stimmt beratend über Roadmap und neue Spiele ab (Nostr-Umfrage NIP-88, Stimmen gewichtet über das Vertrauensnetz aus `kern/vertrauen`, nicht nach Konto-Anzahl).
-- **Maintainer (mind. 3):** prüfen Code und geben frei. Änderung an Regeln, Netz, Krypto oder Konto: Freigabe von 2 Maintainern.
-- **Release-Schlüssel:** Ein Release gilt nur mit Signaturen von 2 von 3 Maintainer-Schlüsseln. Die Prüfsumme steht als signiertes Nostr-Ereignis.
+## Ehrliche Grenzen
+- **Keine Kosten pro Stimme:** darum keine bindenden Abstimmungen (Punkt 4).
+- **Ladequelle:** Eine Web-App kann ihren Host nicht prüfen. Ziel: installierte, angepinnte App mit Signaturprüfung. Die erste Installation bleibt unsicher.
+- **Pflege:** Ohne Chef und Geld muss sich jemand finden. Nichts garantiert das.
+- **Aufspaltung:** Zu viele inkompatible Abspaltungen zerlegen das Netz. Gegenmittel sind Versionsfelder und kleine, stabile Protokolle.
 
-## Technik (Reihenfolge)
-1. GitHub-Organisation statt persönlichem Konto, geschützter Hauptzweig, 2 Prüfer.
-2. Zweite Heimat: Mirror auf Codeberg, danach NIP-34 (ngit) über Nostr.
-3. Reproduzierbarer Bau, damit jeder die Prüfsumme nachrechnen kann.
-4. Spielpaket-Format: reine Regeln (`Regeln<S,Z>`) + Beschreibung + Ansicht. Fremde Ansichten nur in einer Sandbox.
-5. WASM-4-Importweg für kleine Retro-Spiele prüfen.
-
-## Geld
-Spenden über einen Fiskalträger (z. B. Open Source Europe), nie an eine Einzelperson. Offene Bücher. Projekt nicht an einen Träger binden.
+## Reihenfolge (nur Vorschlag)
+1. Protokoll aufschreiben und einfrieren (Ereignisse, Versionen, Prüfregeln).
+2. Signierte Releases, Prüfsumme nachrechenbar (reproduzierbarer Bau).
+3. App prüft Update gegen eigene Vertrauensliste, aktualisiert nur auf Antippen.
+4. Quelltext an mehreren Orten, GitHub nur einer davon.
+5. Spielpaket-Format mit Sandbox für fremde Ansichten.
 
 ## Offene Fragen
-- Wer sind die ersten drei Maintainer und wie kommen Schlüssel dazu und weg?
-- Wie wird eine Abstimmung gegen Fake-Konten geschützt, bevor sie bindend wird?
-- Was passiert, wenn ein Maintainer ausfällt oder Schlüssel verliert?
+- Wie werden Signierer sichtbar, ohne eine Stelle, die sie zulässt?
+- Wie klein muss das Protokoll sein, damit Abspaltungen kompatibel bleiben?
+- Wie wird die Pflege getragen (Spenden ohne Einzelperson)?
