@@ -498,8 +498,8 @@ export class OnlinePartie<S, Z> {
     const e = erstelle(this.ich.priv, { kind, tags: [['t', this.o.raum.tag]], content: inhalt, created_at: this.uhr() });
     this.gelesen.set(e.id, m);
     this.aufnehmen(e, null);
-    const r = await this.pool.senden(e);
-    for (const x of r.je) if (x.ok) { const s = this.vonRelay.get(x.relay) ?? new Set<string>(); s.add(e.id); this.vonRelay.set(x.relay, s); }
+    // schnell: ein hängendes Relay hält den Zug nicht auf; wer später antwortet, wird trotzdem vermerkt
+    const r = await this.pool.senden(e, undefined, { schnell: true, je: (x) => { if (x.ok) { const s = this.vonRelay.get(x.relay) ?? new Set<string>(); s.add(e.id); this.vonRelay.set(x.relay, s); } } });
     return r.ok;
   }
 

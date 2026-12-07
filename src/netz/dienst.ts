@@ -56,6 +56,8 @@ export interface DienstOptionen {
   abgleichFrist?: number;
   /// Einstellung „Ergebnisse öffentlich teilen“ (Standard: aus). Wird bei jedem Senden neu gefragt.
   oeffentlich?: () => boolean;
+  /// Relays für einen neuen Raum (z. B. gemessene Auswahl); fehlt sie, gilt die eingestellte Liste
+  relaysFuerRaum?: () => Promise<readonly string[]>;
   /// Ersatz-Relays für Ergebnisse, wenn aktive ausfallen (Standard: ERSATZ_RELAYS; leer = keine)
   ersatzRelays?: readonly string[];
 }
@@ -200,7 +202,9 @@ export class NetzDienst {
 
   async raumErstellen(spielId: string, optionen: Record<string, unknown> = {}): Promise<{ link: string; tag: string }> {
     await this.pflicht();
-    const raum = neuerRaum(spielId, this.relays);
+    // eigene Liste des Nutzers gilt unverändert; sonst die zuletzt gemessenen schnellsten Relays (Rückfall: Standard)
+    const relays = this.o.relaysFuerRaum ? await this.o.relaysFuerRaum().catch(() => this.relays) : this.relays;
+    const raum = neuerRaum(spielId, relays);
     const e = await this.liste.hinzufuegen(raum, optionen);
     await this.veroeffentlichen();
     return { link: einladungsLink(raum, this.o.basis), tag: e.tag };

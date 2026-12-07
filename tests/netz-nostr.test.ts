@@ -136,3 +136,31 @@ describe('Relay-Verbindung', () => {
     expect(() => new WebSocket('wss://relay.damus.io')).toThrow(/fremden Dienst/);
   });
 });
+
+describe('Senden an mehrere Relays', () => {
+  it('schnell: ein stummes Relay hält die Rückkehr nicht auf, das zweite Ergebnis kommt trotzdem', async () => {
+    const gut = await relay(), still = await relay();
+    still.stumm = true;
+    const p = pool([still.url, gut.url]);
+    const e = erstelle(A, { kind: 4078, tags: [['t', 'x']], content: 'erfunden', created_at: 1700000000 });
+    await warte(100);
+    const spaet: boolean[] = [];
+    const t0 = Date.now();
+    const r = await p.senden(e, undefined, { schnell: true, je: (x) => spaet.push(x.ok) });
+    expect(r.ok).toBe(true);
+    expect(Date.now() - t0).toBeLessThan(600); // okFrist im Test: 1000 ms
+    await bis(() => spaet.length === 2, 3000, 'beide Antworten');
+    expect(spaet.filter(Boolean)).toHaveLength(1); // das stumme meldet nach der Frist: nicht ok
+  });
+  it('Standard wartet weiter auf alle (bis zur Frist)', async () => {
+    const gut = await relay(), still = await relay();
+    still.stumm = true;
+    const p = pool([still.url, gut.url]);
+    const e = erstelle(A, { kind: 4078, tags: [['t', 'y']], content: 'erfunden', created_at: 1700000001 });
+    await warte(100);
+    const t0 = Date.now();
+    const r = await p.senden(e);
+    expect(r.ok).toBe(true);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(900);
+  });
+});

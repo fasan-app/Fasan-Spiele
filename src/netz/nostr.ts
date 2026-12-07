@@ -316,11 +316,28 @@ export class RelayPool {
     return { schliessen: () => abos.forEach((a) => a.schliessen()) };
   }
 
-  /// An alle Relays; ok, wenn mindestens eines angenommen hat.
-  async senden(e: Ereignis, nur?: readonly string[]): Promise<{ ok: boolean; je: SendeErgebnis[] }> {
+  /// An alle Relays; ok, wenn mindestens eines angenommen hat. Standard: wartet auf alle (auch auf ein stummes bis zur Frist).
+  /// `schnell`: kehrt zurück, sobald das erste Relay angenommen hat (oder alle geantwortet haben); die übrigen Antworten kommen
+  /// danach einzeln über `je` (so hält ein hängendes Relay keinen Spielzug auf).
+  async senden(e: Ereignis, nur?: readonly string[], o: { schnell?: boolean; je?: (x: SendeErgebnis) => void } = {}): Promise<{ ok: boolean; je: SendeErgebnis[] }> {
     const ziel = nur ? this.relays.filter((r) => nur.includes(r.url)) : this.relays;
-    const je = await Promise.all(ziel.map((r) => r.senden(e)));
-    return { ok: je.some((x) => x.ok), je };
+    if (!o.schnell) {
+      const je = await Promise.all(ziel.map((r) => r.senden(e)));
+      for (const x of je) o.je?.(x);
+      return { ok: je.some((x) => x.ok), je };
+    }
+    return new Promise((fertig) => {
+      const je: SendeErgebnis[] = [];
+      let aus = false;
+      const ende = (ok: boolean): void => { if (!aus) { aus = true; fertig({ ok, je: [...je] }); } };
+      if (!ziel.length) return ende(false);
+      for (const r of ziel) {
+        void r.senden(e).then((x) => {
+          je.push(x); o.je?.(x);
+          if (x.ok) ende(true); else if (je.length === ziel.length) ende(false);
+        });
+      }
+    });
   }
 
   wecken(): void { this.relays.forEach((r) => r.wecken()); }

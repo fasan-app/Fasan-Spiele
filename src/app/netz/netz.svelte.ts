@@ -4,6 +4,7 @@
 // und Beitreten wartet nichts auf das Netz (imHintergrund). Die Relay-Liste ist Konfiguration (netz/relays.ts). MPL-2.0
 import { NetzDienst, type KontoStatus, type RaumInfo } from '../../netz/dienst';
 import { RaumSicht, type SichtOptionen } from '../../netz/sicht';
+import { relaysFuerRaum } from '../../netz/relaywahl';
 import { relaysLesen, relaysPruefen, relaysSchreiben, type RelayProblem } from '../../netz/relays';
 import type { Regeln } from '../../kern/regeln';
 import type { Varianten } from '../../kern/varianten';
@@ -18,7 +19,7 @@ export function dienst(): Promise<NetzDienst> {
   dienstP ??= (async () => {
     const r = await relaysLesen();
     netz.relays = r.relays; netz.eigeneRelays = r.eigene;
-    const d = new NetzDienst({ relays: r.relays, imHintergrund: true, basis: location.origin + import.meta.env.BASE_URL, oeffentlich: () => einst.ergebnisseTeilen,
+    const d = new NetzDienst({ relays: r.relays, relaysFuerRaum: async () => (netz.eigeneRelays ? [...netz.relays] : relaysFuerRaum()), imHintergrund: true, basis: location.origin + import.meta.env.BASE_URL, oeffentlich: () => einst.ergebnisseTeilen,
       // nur Browser-Prüfung: `window.__fasanNetz.ersatz` ersetzt die Ersatz-Relays (sonst Standard)
       ersatzRelays: (globalThis as unknown as { __fasanNetz?: { ersatz?: string[] } }).__fasanNetz?.ersatz });
     netz.konto = await d.kontoStatus();

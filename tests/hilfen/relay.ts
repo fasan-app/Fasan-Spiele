@@ -12,6 +12,8 @@ export class TestRelay {
   private wss: WebSocketServer | null = null;
   private subs = new Map<WebSocket, Map<string, Filter[]>>();
   port = 0;
+  /// nimmt Ereignisse an, antwortet aber nie mit OK (ein hängendes Relay)
+  stumm = false;
 
   get url(): string { return `ws://127.0.0.1:${this.port}`; }
 
@@ -36,7 +38,7 @@ export class TestRelay {
       if (!gueltig(e)) { ws.send(JSON.stringify(['OK', (e as Ereignis)?.id ?? '', false, 'invalid: signature'])); return; }
       this.gesehen.push(e);
       const neu = this.annehmen(e);
-      ws.send(JSON.stringify(['OK', e.id, true, neu ? '' : 'duplicate: already have this event']));
+      if (!this.stumm) ws.send(JSON.stringify(['OK', e.id, true, neu ? '' : 'duplicate: already have this event']));
       if (neu) for (const [s, subs] of this.subs) for (const [id, f] of subs) if (passtEiner(f, e)) s.send(JSON.stringify(['EVENT', id, e]));
     } else if (m[0] === 'REQ' && typeof m[1] === 'string') {
       const f = m.slice(2) as Filter[];
