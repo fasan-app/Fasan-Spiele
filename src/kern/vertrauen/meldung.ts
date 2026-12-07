@@ -5,6 +5,7 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { ART, type Parameter, type Schluessel, type Stufe } from './typen';
 import { pruefeEinspruchOderEntlastung, pruefeMeldung, wirksam, type GepruftMeldung, type GepruftZiel } from './ereignisse';
 import { paarSchluessel, type Netz } from './netz';
+import { pruefeRaumMeldung } from './raummeldung';
 import type { Ereignis } from '../../netz/nostr';
 
 const halb = (alter: number, halbwert: number): number => Math.pow(0.5, Math.max(0, alter) / halbwert);
@@ -39,7 +40,7 @@ export function sammle(meldungen: readonly Ereignis[], einsprueche: readonly Ere
   const ms = new Map<Schluessel, GepruftMeldung[]>();
   const gesehen = new Set<string>();
   for (const e of meldungen) {
-    const m0 = pruefeMeldung(e);
+    const m0 = pruefeMeldung(e) ?? pruefeRaumMeldung(e);
     const m = m0 && { ...m0, zeit: wirksam(m0.zeit, [m0.id], eingang) };
     if (!m || m.zeit > jetzt || jetzt - m.zeit > p.meldeMaxAlter || gesehen.has(m.id)) continue;
     gesehen.add(m.id);

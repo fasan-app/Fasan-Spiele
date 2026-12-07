@@ -14,8 +14,8 @@
 //   Die eigene Zeit liegt bis zum Aufdecken nur als fertiges, verschlüsseltes Ereignis in der Ablage.
 // - Runde = (Nummer, Teilnehmer). Die Kennung enthält den Fingerabdruck der Teilnehmerliste; verschiedene Listen mischen sich nie.
 // - Ausreißer-Datensätze `auffaellig` (A30): gehen an `auffaellig` (Rückruf) und in den Stand. kern/vertrauen hat dafür noch
-//   keine Schnittstelle (Meldungen dort brauchen ein Beweis-Ereignis des Kontos, nicht des Raum-Schlüssels); hier wird nichts
-//   gesendet und nichts gezählt. Offen, siehe Doku.
+//   nur für den Grund „widerspruch“ eine Schnittstelle: kern/vertrauen/raummeldung.ts (zwei signierte Datensätze + Kontobindung aus
+//   der Begrüßung). Statistik und Laufzeit-Verdacht bleiben lokale Hinweise (Nutzer 07.12.); hier wird nichts gesendet.
 // Nie in fremde Dienste schreiben (Beschluss 02.11.): Tests laufen nur gegen das lokale Test-Relay. MPL-2.0
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -57,10 +57,10 @@ export interface BuzzerOptionen {
   pool?: RelayPool;
   relayOptionen?: RelayOptionen;
   ablage?: Ablage;
-  /// Kern-Einstellungen. Obergrenze der Toleranz bleibt beim Kern-Standard (150 ms), bis der Nutzer entscheidet (offen).
+  /// Kern-Einstellungen. Obergrenze der Toleranz: Kern-Standard 150 ms (Nutzer bestätigt 07.12.; für weltweite Ranglisten 100 ms wählbar).
   einstellungen?: Partial<Einstellungen>;
   fristen?: Partial<BuzzerFristen>;
-  /// Signalgeber zeigt die Frage um den Median der Einweg-Laufzeiten später an. Standard aus wie bisher; Entscheidung offen.
+  /// Signalgeber zeigt die Frage um den Median der Einweg-Laufzeiten später an. Standard an (Nutzer bestätigt 07.12.).
   signalgeberAusgleich?: boolean;
   /// monotone Uhr in ms. Standard: performance.timeOrigin + performance.now() (übersteht auch das Neuladen ungefähr)
   uhr?: () => number;
@@ -313,7 +313,7 @@ export class BuzzerRaum {
       };
       if (this.o.frage) this.o.frage(r.nr, fertig); else fertig();
     };
-    const ausgleich = d.von === this.ich.pub && this.o.signalgeberAusgleich ? signalgeberAusgleich(this.lauf, r.start.gueltig.filter((x) => x !== this.ich.pub)) : 0;
+    const ausgleich = d.von === this.ich.pub && (this.o.signalgeberAusgleich ?? true) ? signalgeberAusgleich(this.lauf, r.start.gueltig.filter((x) => x !== this.ich.pub)) : 0;
     if (ausgleich > 0) { const h = setTimeout(() => { r.extra.delete(h); zeigen(); }, ausgleich); r.extra.add(h); } else zeigen();
   }
 

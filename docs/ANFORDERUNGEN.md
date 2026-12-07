@@ -55,3 +55,7 @@ Wunsch: e2e darf bei kleiner Änderung nicht mehr alles prüfen. Stand: erledigt
 - Handy-Chromium: alle 3 Stile × hell/dunkel. Desktop und Firefox je 2 Stilkombinationen (andere Breite/Motor, nicht anderer Stil).
 - `scripts/e2e-betroffen.mjs`: Änderung nur in `src/spiele/<Spiel>/` → nur dieses Spiel; nur Doku/Tests/Proben → nur Start; alles andere → alle. CI nutzt den Stand vor dem Push als Basis. `npm run e2e:schnell` lokal, `npm run e2e` voll.
 - Messung: voll 9,1 Min. (vorher ca. 17), Spiel allein ca. 40 s.
+
+## A29/A30 Entscheidungen 07.12. (Nutzer)
+- Buzzer: Obergrenze 150 ms (weltweite Ranglisten 100 ms wählbar), Signalgeber-Ausgleich an. Anti-Cheat im Browser nie perfekt: sehr schwer machen, vor allem nie für ehrliche Nutzer zufällig auslösen.
+- `auffaellig`: nur beweisbare Gründe dürfen Meldungen werden; Statistik/Laufzeit nur lokaler Hinweis. Gebaut: `kern/vertrauen/raummeldung.ts` (Widerspruch = zwei signierte Datensätze + Kontobindung, von jedem prüfbar, in `meldung.ts` eingehängt, Tests `vertrauen-raummeldung`). Offen: Anschluss im Raum (Datensatzpaar mitschreiben, Bindung aus „hallo“), `vor-signal`/`kein-aufdecken` brauchen Mehrfach-Beweise, Buzzer-Oberfläche (erst Entwurf).

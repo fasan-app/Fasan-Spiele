@@ -100,13 +100,13 @@ export function raumPaar(kontoPriv: string, r: Raum): Paar {
   }
 }
 
-const bindungsText = (r: Raum, raumPub: string) => sha256(utf8ToBytes(`fasan-spiele/bindung/v1:${r.tag}:${raumPub}`));
+const bindungsText = (r: Pick<Raum, 'tag'>, raumPub: string) => sha256(utf8ToBytes(`fasan-spiele/bindung/v1:${r.tag}:${raumPub}`));
 
 /// Das Konto bestätigt: „Dieser Raum-Schlüssel gehört mir.“ Nur im verschlüsselten Inhalt, nie offen.
 export const bindung = (kontoPriv: string, r: Raum, raumPub: string): string =>
   bytesToHex(schnorr.sign(bindungsText(r, raumPub), hexToBytes(kontoPriv)));
 
-export function bindungPasst(kontoPub: string, r: Raum, raumPub: string, sig: string): boolean {
+export function bindungPasst(kontoPub: string, r: Pick<Raum, 'tag'>, raumPub: string, sig: string): boolean {
   try { return schnorr.verify(hexToBytes(sig), bindungsText(r, raumPub), hexToBytes(kontoPub)); } catch { return false; }
 }
 
