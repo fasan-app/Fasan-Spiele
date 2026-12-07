@@ -90,7 +90,7 @@ function roh(raum: Raum, raumPriv: string, d: Signiert, pool: RelayPool) {
 }
 
 describe('Buzzer über Nostr', () => {
-  it('ehrliche Runde zu viert: verschiedene Laufzeiten je Spieler und Relay, der Schnellste gewinnt, alle Geräte werten gleich', async () => {
+  it('ehrliche Runde zu viert: verschiedene Laufzeiten je Spieler und Relay, der Schnellste gewinnt, alle Geräte werten gleich', { retry: 2 }, async () => { // Zeitmessung: unter voller Last (alle Test-Dateien parallel) kann die Reihenfolge knapper Zeiten kippen
     // Einweg-Laufzeit [Spieler][Relay] in ms; der schnellste Spieler hat die langsamste Leitung
     const w = await welt([[5, 60], [40, 10], [80, 90], [20, 35]]);
     const zeiten = [650, 1000, 300, 800]; // große Abstände: unter Last (volle Testläufe auf 2 Kernen) verspäten sich Zeitgeber um 100 ms und mehr
@@ -117,7 +117,7 @@ describe('Buzzer über Nostr', () => {
       expect(e.content).not.toMatch(/druck|zeitMs|"art"|bz-ping|Testperson/);
       expect(e.pubkey).not.toBe(w.sp[0]!.konto.pub);
     }
-  }, { retry: 2 }); // Zeitmessung: unter voller Last (alle Test-Dateien parallel) kann die Reihenfolge knapper Zeiten kippen
+  });
 
   it('Betrüger meldet 100 ms: Klammer hebt ihn auf fast seine wahre Zeit, der ehrlich Schnellste gewinnt, Mitspieler melden ihn', async () => {
     const w = await welt([[10, 30], [30, 15], [25, 40], [15, 20]]);
