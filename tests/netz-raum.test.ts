@@ -2,7 +2,9 @@
 // Fasan Spiele – Raum: Einladungslink (Schlüssel nur nach „#“), abgeschnittene Links, Raum-Schlüssel je Konto, Bindung. MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { kontoAnlegen } from '../src/konto/konto';
-import { STANDARD_RELAYS } from '../src/netz/nostr';
+import { STANDARD_RELAYS, STANDARD_RELAYS_V1 } from '../src/netz/nostr';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { concatBytes } from '@noble/hashes/utils.js';
 import { bindung, bindungPasst, einladungLesen, einladungsCode, einladungsLink, neuerRaum, raumAusSchluessel, raumPaar, wurfBeitrag } from '../src/netz/raum';
 import { netzText } from '../src/netz/texte';
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -21,6 +23,7 @@ describe('Einladung', () => {
     expect(x.raum.tag).toBe(r.tag);
     expect(x.raum.relays).toEqual([...STANDARD_RELAYS]);
     expect(x.raum.spiel).toBe('vier');
+    expect(l.length).toBeLessThan(110);
     // der Kennung sieht man den Schlüssel nicht an
     expect(l).not.toContain(r.tag);
   });
@@ -75,5 +78,21 @@ describe('Schlüssel im Raum', () => {
     expect(wurfBeitrag(a.priv, 'z1')).toEqual(wurfBeitrag(a.priv, 'z1'));
     expect(wurfBeitrag(a.priv, 'z1')).not.toEqual(wurfBeitrag(a.priv, 'z2'));
     expect(wurfBeitrag(a.priv, 'z1')).not.toEqual(wurfBeitrag(b.priv, 'z1'));
+  });
+});
+
+describe('Einladungen Version 1 (bis 0.5.7)', () => {
+  const b64 = (u: Uint8Array): string => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  it('„Standard“ meint die alte Liste, nicht die neue; Version 2 trägt die neue', () => {
+    const r = neuerRaum('vier');
+    const spiel = new TextEncoder().encode('vier');
+    const k = Uint8Array.from([1, 0, ...r.schluessel, spiel.length, ...spiel]);
+    const alt = einladungLesen(b64(concatBytes(k, sha256(k).subarray(0, 3))));
+    if (!('raum' in alt)) throw new Error(alt.problem);
+    expect(alt.raum.relays).toEqual([...STANDARD_RELAYS_V1]);
+    const neu = einladungLesen(einladungsCode(r));
+    if (!('raum' in neu)) throw new Error(neu.problem);
+    expect(neu.raum.relays).toEqual([...STANDARD_RELAYS]);
+    expect([...STANDARD_RELAYS]).not.toEqual([...STANDARD_RELAYS_V1]);
   });
 });

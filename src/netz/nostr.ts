@@ -29,8 +29,12 @@ export interface Filter {
   [tag: `#${string}`]: string[] | undefined;
 }
 
-/// Relays wie in Split (collab/nostr.dart defaultRelays). Nur Vorgabe; jeder Raum trägt seine eigene Liste.
-export const STANDARD_RELAYS: readonly string[] = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
+/// Standardliste bis 0.5.7 (wie Split, collab/nostr.dart defaultRelays). Eingefroren: Einladungen der Version 1 meinen genau diese.
+export const STANDARD_RELAYS_V1: readonly string[] = Object.freeze(['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net']);
+/// Standardliste ab 0.5.9 (Einladungen der Version 2). Fünf freie Relays verschiedener Betreiber; am 07.12.2026 von der Cloud-Sitzung
+/// aus mit je einem verschlüsselten Wegwerf-Ereignis getestet (Schreiben und Zurücklesen ok), siehe docs/ANFORDERUNGEN.md. Damus
+/// lief dort in die Frist und ist nur noch Kandidat. Nur Vorgabe; jeder Raum trägt seine eigene Liste.
+export const STANDARD_RELAYS: readonly string[] = Object.freeze(['wss://nos.lol', 'wss://relay.primal.net', 'wss://offchain.pub', 'wss://nostr.mom', 'wss://relay.nostr.net']);
 
 const HEX64 = /^[0-9a-f]{64}$/, HEX128 = /^[0-9a-f]{128}$/;
 
