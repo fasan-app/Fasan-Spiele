@@ -238,5 +238,5 @@ fast nur im Start: ohne Flutter 8- bis 13-mal schneller in Firefox. Entscheidung
 - Offen: siehe `docs/recherche/ranglisten.md` (Eingangszeit, Ersatzzeugnis, Relay-Liste, Weitergabe an Freunde, Glücksrad online, Sprung-/Scrollproben).
 
 ## Übergabe 07.12. 19:50 (0.5.13)
-- Buzzer spielbar (online, 2–8): Fläche nach Entwurf A (`ui/BuzzerFlaeche.svelte`), Rahmen-Regeln `spiele/buzzer/regeln.ts` (eine Partie = eine Runde, Platz 0 sendet „fertig“), `BuzzerRaum` über denselben Relay-Pool wie die Partie (`PartieGriff.buzzer`). Probe: `proben/buzzer.py <chromium|firefox> <hell|dunkel>` (zwei Browser, lokales Relay): beide Browser zeigen dieselbe Rangfolge.
-- Offen: Fällt Platz 0 während der Runde aus, endet die Partie nicht (neuer Raum nötig). Widerspruch-Meldung noch nicht in der Oberfläche. Tests mit Drücken unter ~100 ms zählen nicht (Mensch unmöglich): Proben warten deshalb 260 ms.
+- Buzzer spielbar (online, 2–8): Fläche nach Entwurf A (`ui/BuzzerFlaeche.svelte`), Rahmen-Regeln `spiele/buzzer/regeln.ts` (eine Partie = eine Runde, jeder darf „fertig“ senden (`Regeln.jederDarf`, gestaffelt nach Platz)), `BuzzerRaum` über denselben Relay-Pool wie die Partie (`PartieGriff.buzzer`). Probe: `proben/buzzer.py <chromium|firefox> <hell|dunkel>` (zwei Browser, lokales Relay): beide Browser zeigen dieselbe Rangfolge.
+- 0.5.14: Fällt Platz 0 aus, beendet der nächste Platz die Runde. Offen: Widerspruch-Meldung noch nicht in der Oberfläche. Tests mit Drücken unter ~100 ms zählen nicht (Mensch unmöglich): Proben warten deshalb 260 ms.

@@ -26,6 +26,7 @@
   let stand = $state.raw<BuzzerStand | null>(null);
   let nr = -1, partieKennung = '';
   let fertigGemeldet = '';
+  let fertigUhr: ReturnType<typeof setTimeout> | undefined;
   const ol = $derived(raum.lage);
 
   /** Raumschlüssel → Anzeigename und Farbe (Teilnehmer der Lobby, sonst „Spieler n“ nach Sitz) */
@@ -35,7 +36,7 @@
 
   onMount(() => {
     if (raumTag) void raum.oeffnen(raumTag); else void vorwaermen('buzzer');
-    return () => { abBeobachten?.(); abBeobachten = null; raum.zerstoeren(); };
+    return () => { clearTimeout(fertigUhr); abBeobachten?.(); abBeobachten = null; raum.zerstoeren(); };
   });
 
   /** Neue Partie im Raum = neue Runde: gleiche Nummer und Teilnehmer auf allen Geräten, aus dem Kopf der Partie */
@@ -56,7 +57,7 @@
     void rb.abgleich().then(() => rb.runde(meine, kopf.spieler)).then((s) => { if (meine === nr) stand = s; }).catch(() => { /* Runde ungültig: Lobby zeigt den Grund */ });
   });
 
-  /** Platz 0 beendet die Partie, sobald die Runde fertig ist; dann geht „Nächste Runde“ (Start durch die Lobby) */
+  /** Sobald die Runde fertig ist, beendet ein Mitspieler die Partie; dann geht „Nächste Runde“ (Start durch die Lobby) */
   $effect(() => {
     const l = ol, s = stand;
     if (!l || !s || s.phase === 'warten' || s.phase === 'frage') return;
@@ -64,7 +65,10 @@
     const kopf = l.stand.kopf;
     if (!kopf || fertigGemeldet === kopf.partie) return;
     fertigGemeldet = kopf.partie;
-    if (l.meinPlatz === 0) raum.zug('fertig');
+    // gestaffelt nach Platz: meist beendet Platz 0; fällt er aus, übernimmt der nächste (doppelte Züge verwirft die Zugkette)
+    const platz = l.meinPlatz;
+    if (platz === null) return;
+    fertigUhr = setTimeout(() => { if (!raum.lage?.stand.ende) raum.zug('fertig'); }, platz * 1500);
   });
 
   /** Rückmeldung: Ton und Vibration bei Signal und Ergebnis, nie vor dem Druck (kein Vorsprung durch Ton) */

@@ -9,6 +9,8 @@ export interface Regeln<S, Z> {
   readonly id: string;
   /// Version der Regeln; eine Partie läuft bis zum Ende mit der Version, mit der sie begann.
   readonly version: number;
+  /// Jeder Mitspieler darf jederzeit ziehen (nicht nur, wer „am Zug“ ist). Für Rahmen-Regeln ohne Reihenfolge (Buzzer). Gleichzeitige Züge löst die Gabelregel der Zugkette.
+  readonly jederDarf?: boolean;
   start(spieler: number, optionen?: Record<string, unknown>): S;
   amZug(s: S): number;
   erlaubt(s: S, z: Z): boolean;

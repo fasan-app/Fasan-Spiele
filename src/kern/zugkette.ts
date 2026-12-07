@@ -80,7 +80,7 @@ export class Zugkette<S, Z> {
   private pruefe(g: Glied<Z>): Antwort {
     if (g.vor !== this.letzteSumme) return { ok: false, grund: 'veraltet' };
     if (this.regeln.ende(this.zustand)) return { ok: false, grund: 'beendet' };
-    if (this.amZug !== g.von) return { ok: false, grund: 'nicht-am-zug' };
+    if (this.regeln.jederDarf ? !this.kopf.spieler.includes(g.von) : this.amZug !== g.von) return { ok: false, grund: 'nicht-am-zug' };
     if (!this.regeln.erlaubt(this.zustand, g.zug)) return { ok: false, grund: 'regelwidrig' };
     return { ok: true };
   }

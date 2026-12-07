@@ -109,7 +109,7 @@ export class RaumSicht<S, Z> {
     else if (!kopf) sperre = 'keine-partie';
     else if (meinPlatz === null) sperre = 'zuschauer';
     else if (st.ende) sperre = 'vorbei';
-    else if (st.amZug !== st.ich) sperre = 'nicht-am-zug';
+    else if (!this.griff.jederDarf && st.amZug !== st.ich) sperre = 'nicht-am-zug';
     else if (!offen) sperre = 'offline';
     else sperre = null;
     const andere = teilnehmer.filter((x) => !x.ich && x.bereit).length;

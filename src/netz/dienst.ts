@@ -24,6 +24,7 @@ export type RaumInfo = Omit<RaumEintrag, 'schluessel'>;
 
 export interface PartieGriff<S, Z> {
   readonly tag: string;
+  readonly jederDarf: boolean;
   readonly aktuell: Stand<S, Z>;
   zug(z: Z): Promise<ZugAntwort>;
   beobachten(f: (s: Stand<S, Z>) => void): () => void;
@@ -266,6 +267,7 @@ export class NetzDienst {
     let br: BuzzerRaum | null = null;
     return {
       tag,
+      jederDarf: !!regeln.jederDarf,
       get aktuell() { return q.aktuell; },
       zug: (z) => q.zug(z),
       beobachten: (f) => q.beobachten(f),

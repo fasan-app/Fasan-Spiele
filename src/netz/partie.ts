@@ -559,7 +559,7 @@ export class OnlinePartie<S, Z> {
     if (this.app < st.kopf.mindestApp) return { ok: false, grund: 'app-zu-alt' };
     if (!st.kopf.spieler.includes(this.ich.pub)) return { ok: false, grund: 'nicht-dabei' };
     if (st.ende) return { ok: false, grund: 'beendet' };
-    if (st.amZug !== this.ich.pub) return { ok: false, grund: 'nicht-am-zug' };
+    if (!this.o.regeln.jederDarf && st.amZug !== this.ich.pub) return { ok: false, grund: 'nicht-am-zug' };
     const r = this.o.regeln;
     let erlaubt = false;
     try { erlaubt = r.erlaubt(st.zustand, z); } catch { erlaubt = false; }
