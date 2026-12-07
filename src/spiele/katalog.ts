@@ -34,6 +34,7 @@ for (const k of KAT) Object.defineProperty(KATEGORIEN, k, { get: () => t(`katego
 
 export const SPIELE: SpielEintrag[] = [
   spiel({ id: 'reaktion', vorschalt: 'eigen', spieler: '1', kategorie: 'reaktion', farben: ['#C2410C', '#E9B23C'], form: 'kreis', laden: () => import('./reaktion/Ansicht.svelte') }),
+  spiel({ id: 'buzzer', vorschalt: 'eigen', online: true, spieler: '2–8', kategorie: 'reaktion', farben: ['#C2410C', '#E9B23C'], form: 'kreis', laden: () => import('./buzzer/Ansicht.svelte') }),
   spiel({ id: 'gruen', vorschalt: 'eigen', spieler: '1', kategorie: 'reaktion', farben: ['#009E73', '#D55E00'], form: 'kreis', laden: () => import('./gruen/Ansicht.svelte') }),
   spiel({ id: 'wahl', vorschalt: 'eigen', spieler: '1', kategorie: 'reaktion', farben: ['#0072B2', '#E9B23C'], form: 'balken', laden: () => import('./wahl/Ansicht.svelte') }),
   spiel({ id: 'farbwort', vorschalt: 'eigen', spieler: '1', kategorie: 'reaktion', farben: ['#D55E00', '#0072B2'], form: 'quadrat', laden: () => import('./farbwort/Ansicht.svelte') }),

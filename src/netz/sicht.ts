@@ -147,6 +147,9 @@ export class RaumSicht<S, Z> {
     return this.griff.zug(z);
   }
 
+  /// Reaktionsrunden dieses Raums (Spiel „Buzzer“) über dieselben Verbindungen
+  buzzer(o?: Parameters<PartieGriff<S, Z>['buzzer']>[0]) { return this.griff.buzzer(o); }
+
   async bereit(b: boolean): Promise<boolean> {
     if (this.offen() === 0) return false;
     return this.griff.bereit(b);

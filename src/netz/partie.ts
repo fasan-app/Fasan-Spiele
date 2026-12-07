@@ -520,6 +520,8 @@ export class OnlinePartie<S, Z> {
   // ---- Schnittstelle für die Ansicht ----
 
   get aktuell(): Stand<S, Z> { return this.stand; }
+  /// Verbindungen dieses Raums; andere Teile desselben Raums (Buzzer) nutzen sie mit, statt eigene zu öffnen
+  get verbindungen(): RelayPool { return this.pool; }
 
   beobachten(f: (s: Stand<S, Z>) => void): () => void {
     this.beobachter.add(f);

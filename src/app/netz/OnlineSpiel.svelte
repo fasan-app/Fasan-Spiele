@@ -46,7 +46,7 @@
     <Verbindung netz={lage.netz} abgeglichen={lage.stand.abgeglichen} {erneut} />
     <div class="status" aria-live="polite">
       <p class="z1">{@render punkt?.()}<span>{zeile1}</span></p>
-      <p class="z2 leise">{zeile2}</p>
+      <p class="z2 leise" class:leer={!zeile2}>{zeile2}</p>
     </div>
     <div class="flaeche">{@render flaeche()}</div>
     <div class="leiste" class:mitAktion={!!aktion}>
@@ -70,6 +70,7 @@
   .status p { margin: 0; text-align: center; text-wrap: balance; hyphens: manual; overflow-wrap: normal; }
   .z1 { height: 24px; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: var(--a2); }
   .z1 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .z2.leer { height: 0; }
   .z2 { height: 40px; font-size: 14px; line-height: 20px; overflow: hidden; }
   /* Die Fläche des Spiels füllt diesen Platz (absolut, im Seitenverhältnis); auf sehr kleinen Bildschirmen mindestens 300 px hoch. */
   .flaeche { flex: 1; min-height: 300px; position: relative; }

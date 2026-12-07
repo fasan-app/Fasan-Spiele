@@ -7,7 +7,7 @@
   import type { BuzzerStand } from '../netz/buzzer';
   import type { Ausschluss } from '../kern/reaktion';
 
-  let { stand, name, farbe, ausgleich = true, obergrenzeMs = 150, startbar = false, onStart, onDruck, onNaechste, onVerlassen, onBeenden }: {
+  let { stand, name, farbe, ausgleich = true, obergrenzeMs = 150, startbar = false, onStart, onDruck, onVerlassen }: {
     stand: BuzzerStand | null;
     name: (pub: string) => string;
     farbe: (pub: string) => string;
@@ -18,9 +18,7 @@
     onStart?: () => void;
     /** zeitpunkt auf der Uhr performance.timeOrigin + performance.now() */
     onDruck: (zeitpunkt: number) => void;
-    onNaechste?: () => void;
     onVerlassen?: () => void;
-    onBeenden?: () => void;
   } = $props();
 
   const phase = $derived(stand?.phase ?? 'festlegen');
@@ -61,7 +59,7 @@
       case 'frueh': return ['✕', t('buzz.fruehBand')];
       case 'gesperrt': return ['✕', t('buzz.gesperrtBand')];
       case 'abbruch': return ['!', stand?.abbruch ? t(`buzz.abbruch.${stand.abbruch.grund}`) : ''];
-      case 'ergebnis': return stand?.ergebnis?.sieger ? ['🏆', t('buzz.sieger', name(stand.ergebnis.sieger))] : ['•', t('buzz.keinSieger')];
+      case 'ergebnis': return stand?.ergebnis?.sieger ? ['🏆', stand.ergebnis.sieger === stand.ich ? t('buzz.siegerDu') : t('buzz.sieger', name(stand.ergebnis.sieger))] : ['•', t('buzz.keinSieger')];
       default: return stand?.neuGeladen ? ['!', t('buzz.neuGeladen')] : ['✓', phase === 'festlegen' || phase === 'aufdecken' ? t('buzz.vorbereiten') : t('buzz.bereitAlle', String(dabeiAnzahl)) + ' ' + t(ausgleich ? 'buzz.ausgleichAn' : 'buzz.ausgleichAus')];
     }
   });
@@ -110,21 +108,11 @@
       {/each}
       <div class="band erkl"><b>{t('buzz.gerechnet')}</b><span class="leise">{t('buzz.gerechnetText', String(obergrenzeMs))}</span></div>
     </div>
-    <div class="fuss">
-      {#if onNaechste}<button class="knopf gross-knopf" onclick={onNaechste}>{t('buzz.naechste')}</button>{/if}
-      {#if onBeenden}<button class="knopf leise" onclick={onBeenden}>{t('buzz.beenden')}</button>{/if}
-    </div>
-  {/if}
-  {#if ansicht === 'abbruch'}
-    <div class="fuss">
-      {#if onNaechste}<button class="knopf gross-knopf" onclick={onNaechste}>{t('buzz.naechste')}</button>{/if}
-      {#if onBeenden}<button class="knopf leise" onclick={onBeenden}>{t('buzz.beenden')}</button>{/if}
-    </div>
   {/if}
 </div>
 
 <style>
-  .bz { display: flex; flex-direction: column; gap: var(--a2); flex: 1; min-height: 0; }
+  .bz { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--a2); overflow-y: auto; overscroll-behavior: contain; }
   .band { margin: 0; display: flex; gap: var(--a2); align-items: center; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r2); padding: var(--a2); min-height: 48px; font-size: 15px; }
   .band .sy { flex: none; width: 20px; text-align: center; }
   .erkl { flex-direction: column; align-items: flex-start; gap: var(--a1); font-size: 14px; }

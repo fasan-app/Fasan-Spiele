@@ -64,6 +64,8 @@ export class OnlineRaum<S, Z> {
     void this.sicht.zug(z).then((r) => { if (!r.ok) this.zugFehler = r.grund; });
     return true;
   }
+  /** Reaktionsrunden dieses Raums (Spiel „Buzzer“) auf denselben Verbindungen; erst nach `oeffnen` */
+  buzzer(o?: Parameters<RaumSicht<S, Z>['buzzer']>[0]) { return this.sicht?.buzzer(o) ?? null; }
   bereit(b: boolean): void { void this.sicht?.bereit(b); }
   starten(): void { void this.sicht?.starten(); }
   wecken(): void { this.sicht?.wecken(); }

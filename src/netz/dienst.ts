@@ -10,6 +10,7 @@ import {
 } from '../konto/konto';
 import { Raumliste, type RaumEintrag } from '../konto/raeume';
 import { RelayPool, STANDARD_RELAYS, type RelayOptionen } from './nostr';
+import { BuzzerRaum, type BuzzerOptionen } from './buzzer';
 import { OnlinePartie, type Ablage, type Mitspieler, type Stand, type StartGrund, type ZugAntwort } from './partie';
 import { einladungsLink, neuerRaum, type EinladungsProblem } from './raum';
 import { ausgaenge, KLASSE_STANDARD } from '../kern/rangliste/zeugnis';
@@ -34,6 +35,8 @@ export interface PartieGriff<S, Z> {
   wecken(): void;
   verbindung(): { offen: number; gesamt: number };
   verbindungBeobachten(f: () => void): () => void;
+  /// Reaktionsrunden desselben Raums über dieselben Verbindungen (Spiel „Buzzer“); mit dem Griff geschlossen
+  buzzer(o?: Pick<BuzzerOptionen, 'einstellungen' | 'fristen' | 'signalgeberAusgleich' | 'frage' | 'widerspruch' | 'auffaellig'>): BuzzerRaum;
   schliessen(): Promise<void>;
 }
 
@@ -260,6 +263,7 @@ export class NetzDienst {
       await p.geladen();
     }
     const q = p;
+    let br: BuzzerRaum | null = null;
     return {
       tag,
       get aktuell() { return q.aktuell; },
@@ -271,7 +275,8 @@ export class NetzDienst {
       wecken: () => q.wecken(),
       verbindung: () => q.verbindung(),
       verbindungBeobachten: (f) => q.verbindungBeobachten(f),
-      schliessen: async () => { await q.schliessen(); this.offen.delete(tag); },
+      buzzer: (o) => (br ??= new BuzzerRaum({ raum: Raumliste.raum(e), konto: { priv: k.priv }, pool: q.verbindungen, ablage: this.ablage, ...o })),
+      schliessen: async () => { await br?.schliessen(); br = null; await q.schliessen(); this.offen.delete(tag); },
     };
   }
 
