@@ -8,13 +8,23 @@ import { spiele, marimba, type Rezept } from './klang';
 type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende';
 
 let ctx: AudioContext | null = null;
-function audio(): AudioContext | null {
+export type TonArt = 'klicks' | 'spiel' | 'inhalt';
+function audio(art: TonArt = 'inhalt'): AudioContext | null {
   if (!einst.ton) return null;
+  if (art === 'klicks' && !einst.tonKlicks) return null;
+  if (art === 'spiel' && !einst.tonSpiel) return null;
+  if (art === 'inhalt' && !einst.tonInhalt) return null;
   try {
     const nav = navigator as Navigator & { audioSession?: { type: string } };
     if (nav.audioSession) nav.audioSession.type = 'ambient';
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx && ctx.state === 'closed') ctx = null;
+    if (!ctx) {
+      ctx = new AudioContext();
+      // Browser (Handy) unterbrechen den Ton gern (Bildschirm, Anruf, anderer Tab): sofort wieder aufnehmen
+      ctx.addEventListener('statechange', () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && document.visibilityState === 'visible') void ctx.resume().catch(() => {}); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); });
+    }
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     return ctx;
   } catch { return null; }
 }
@@ -24,7 +34,7 @@ const REZEPT: Record<Art, Rezept> = { tick: 'klick', setzen: 'holz', falsch: 'fe
 const MUSTER: Record<Art, number[]> = { tick: [8], setzen: [18], falsch: [20, 60, 20], dran: [40, 80, 40], gut: [15, 40, 15], ende: [30, 60, 60] };
 
 function ton(art: Art): void {
-  const a = audio();
+  const a = audio(art === 'tick' ? 'klicks' : 'spiel');
   if (a) spiele(a, REZEPT[art]);
 }
 
@@ -50,7 +60,7 @@ export function melde(art: Art): void { ton(art); vibration(art); }
 
 /// Ton bereit machen – muss in einer Nutzeraktion (Tippen) passieren. Browser lassen Ton erst nach einer Geste zu; ohne diesen
 /// Aufruf blieben Töne stumm, die später per Zeitgeber starten (gefunden bei der Ton-Folge: vorgemacht stumm, nachgespielt hörbar).
-export function tonBereit(): void { audio(); }
+export function tonBereit(): void { audio('inhalt'); audio('spiel'); audio('klicks'); }
 
 /// Gemeinsamer Audio-Kontext für Spiele mit eigener Klangerzeugung (z. B. Bühne). null, wenn Ton aus ist.
 export function audioKontext(): AudioContext | null { return audio(); }
@@ -63,6 +73,11 @@ export function spieleTon(frequenz: number, dauer = 0.4): void {
 
 /// Ein Rezept direkt abspielen (z. B. Stift am Glücksrad mit Stärke je Radgeschwindigkeit).
 export function spieleKlang(rezept: Rezept, staerke = 1, hoehe = 1): void {
-  const a = audio();
+  const a = audio('spiel');
   if (a) spiele(a, rezept, staerke, hoehe);
+}
+
+/// Kurzer Stoß (z. B. Würfel schlägt auf): nur Vibration, kein Ton; folgt dem Vibrationsschalter.
+export function vibriere(ms: number): void {
+  if (einst.vibration && typeof navigator.vibrate === 'function') navigator.vibrate(ms);
 }

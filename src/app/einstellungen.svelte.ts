@@ -12,13 +12,19 @@ export interface Einstellungen {
   retro: boolean; // Arcade-Spiele im Retro-Look (grobe Pixel, wenige Farben, feste Zeilenstreifen)
   hell: 'system' | 'hell' | 'dunkel';
   akzent: string | null;
-  ton: boolean;
+  ton: boolean; // Hauptschalter: alle Töne
+  tonKlicks: boolean; // Klicks beim Tippen und Bedienen
+  tonSpiel: boolean; // Spielgeräusche (Holz, Würfel, Rad, Erfolg)
+  tonInhalt: boolean; // Töne, die selbst zum Spiel gehören (Bühne, Tonfolge, Morse): nie durch Klicks-Schalter stumm
   vibration: boolean;
   weniger: boolean; // weniger Bewegung (zusätzlich zur Systemeinstellung)
   sprache: string; // 'system' oder ein Sprachcode aus src/texte
+  figurenZeichen: boolean; // Zeichen auf den Figuren (Hilfe bei Farbschwäche), Standard aus
+  zugBestaetigung: boolean; // Züge per Knopf bestätigen (Brettspiele mit Ziehen)
+  brett: 'glas' | 'sand' | 'nacht' | 'holz' | 'wiese' | 'klar'; // Brettdesign (nur Optik, nur auf diesem Gerät)
   ergebnisseTeilen: boolean; // Partie-Ergebnisse öffentlich teilen (nur Schlüssel-Pseudonym, kein Name); Standard aus (A31)
 }
-const STANDARD: Einstellungen = { stil: 'ruhe', optik: 'plastisch', retro: true, hell: 'system', akzent: null, ton: true, vibration: true, weniger: false, sprache: 'system', ergebnisseTeilen: false };
+const STANDARD: Einstellungen = { stil: 'ruhe', optik: 'plastisch', retro: true, hell: 'system', akzent: null, ton: true, tonKlicks: true, tonSpiel: true, tonInhalt: true, vibration: true, weniger: false, sprache: 'system', figurenZeichen: false, zugBestaetigung: false, brett: 'holz', ergebnisseTeilen: false };
 
 export const einst: Einstellungen = $state({ ...STANDARD });
 

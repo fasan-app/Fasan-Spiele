@@ -86,7 +86,7 @@
       <p class="leise klein">{t('buehne.beiBluetoothKopfhoerernKommt')}</p>
       <label class="regler">{t('buehne.ausgleich', latenz)} <input type="range" min="0" max="300" step="10" bind:value={latenz} /></label>
     </details>
-    {#if !einst.ton}<p class="karte hinweis">{t('buehne.derTonIstIn')}</p>{/if}
+    {#if !einst.ton || !einst.tonInhalt}<p class="karte hinweis">{t('buehne.derTonIstIn')}</p>{/if}
     {/snippet}
     {#snippet stand()}
       {@const r = rekorde[schluessel()]}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
-// Fasan Spiele – zentrale Klangerzeugung (Web Audio, alles selbst erzeugt, keine Dateien, keine fremden Server).
+// Fasan Spiele – zentrale Klangerzeugung (Web Audio). Holz, Würfel und Aufprall: echte freie Aufnahmen (CC0, siehe proben-klang/LIZENZEN.md),
+// jeder Aufruf mit anderer Aufnahme, Tonhöhe, Lautstärke und Lage; alles andere erzeugt. Keine fremden Server.
 // Statt nackter Sinus- und Rechtecktöne: Rauschen durch Filter (Klick, Holz, Würfel), modale Resonanzen (Holz, Marimba),
 // FM-Glocken (Erfolg), weiche Hüllkurven ohne Knacken, ein erzeugter kurzer Raumhall und ein Begrenzer am Ausgang.
 // Jeder Aufruf variiert Tonhöhe und Lautstärke leicht, damit Wiederholungen nicht maschinell klingen.
@@ -84,9 +85,51 @@ export function marimba(ctx: AudioContext, f: number, dauer = 0.4, laut = 0.22, 
   mode(k, t, f * 2, laut * 0.08, Math.max(0.02, dauer * 0.4));
 }
 
+// ---- Echte Aufnahmen (CC0): je Rezept mehrere Varianten, zufällig gewählt, nie zweimal dieselbe hintereinander ----
+const URLS = import.meta.glob('./proben-klang/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const GRUPPE: Partial<Record<Rezept, string>> = { holz: 'schritt', aufprall: 'schlag', wuerfel: 'wurf' };
+const puffer = new Map<string, AudioBuffer[]>();
+const zuletzt = new Map<string, number>();
+let ladeCtx: AudioContext | null = null;
+
+/** Lädt und dekodiert alle Aufnahmen einmal (gleiche Herkunft, kein Fremdserver); bis dahin klingt die erzeugte Fassung. */
+function ladeProben(ctx: AudioContext): void {
+  if (ladeCtx === ctx) return;
+  ladeCtx = ctx; puffer.clear();
+  for (const [pfad, url] of Object.entries(URLS)) {
+    const gruppe = pfad.split('/').pop()!.split('-')[0]!;
+    void fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((buf) => {
+      const l = puffer.get(gruppe) ?? []; l.push(buf); puffer.set(gruppe, l);
+    }).catch(() => { /* ohne Aufnahme bleibt die erzeugte Fassung */ });
+  }
+}
+
+function probe(k: Kette, rezept: Rezept, t: number, s: number, hoehe: number): boolean {
+  const g = GRUPPE[rezept], l = g ? puffer.get(g) : undefined;
+  if (!g || !l || !l.length) return false;
+  let i = Math.floor(Math.random() * l.length);
+  if (l.length > 1 && i === zuletzt.get(g)) i = (i + 1 + Math.floor(Math.random() * (l.length - 1))) % l.length;
+  zuletzt.set(g, i);
+  const q = k.ctx.createBufferSource(); q.buffer = l[i]!;
+  q.playbackRate.value = streu(hoehe, 0.07);
+  const gain = k.ctx.createGain(); gain.gain.value = streu(0.9 * s, 0.14);
+  const pan = k.ctx.createStereoPanner(); pan.pan.value = Math.random() * 0.3 - 0.15;
+  q.connect(gain).connect(pan).connect(k.ein); q.start(t);
+  return true;
+}
+
 /** Spielt ein Rezept. stärke 0…1 skaliert Lautstärke (z. B. Fallhöhe). */
+const stimmen: number[] = [];
+const MAX_STIMMEN = 28; // gleichzeitig klingende Aufrufe; mehr überlastet schwache Handys (Aussetzer, leiser werdend)
+
 export function spiele(ctx: AudioContext, rezept: Rezept, staerke = 1, hoehe = 1): void {
+  const jetzt = ctx.currentTime;
+  while (stimmen.length && stimmen[0]! < jetzt) stimmen.shift();
+  if (stimmen.length >= MAX_STIMMEN && staerke < 0.7) return; // leise Nebengeräusche zuerst opfern
+  stimmen.push(jetzt + 0.6); stimmen.sort((a, b) => a - b);
   const k = klangKette(ctx), t = ctx.currentTime + 0.005, s = Math.max(0.15, Math.min(1, staerke));
+  ladeProben(ctx);
+  if (GRUPPE[rezept] && probe(k, rezept, t, s, hoehe)) return;
   switch (rezept) {
     case 'klick': rauschStoss(k, t, 'highpass', 3800, 0.7, 0.10 * s, 0.012); break;
     case 'knopf': rauschStoss(k, t, 'bandpass', 2600, 1.2, 0.07 * s, 0.018); mode(k, t, streu(1900), 0.025 * s, 0.03); break;
@@ -105,14 +148,17 @@ export function spiele(ctx: AudioContext, rezept: Rezept, staerke = 1, hoehe = 1
       rauschStoss(k, t + 0.085, 'bandpass', 900, 2, 0.08 * s, 0.03);
       break;
     }
-    case 'wuerfel': { // mehrere Anschläge, immer dichter und leiser, leicht im Raum verteilt
-      let z = 0;
-      for (let i = 0; i < 7; i++) {
-        z += 0.03 + Math.random() * 0.06 * (1 - i / 9);
-        const pan = Math.random() * 0.6 - 0.3, l = (1 - i / 8) * s;
-        rauschStoss(k, t + z, 'bandpass', 1600 + Math.random() * 1600, 2.5, 0.16 * l, 0.025, pan);
-        mode(k, t + z, 700 + Math.random() * 700, 0.05 * l, 0.03, pan);
+    case 'wuerfel': { // Würfel springt über den Tisch: Abstände schrumpfen wie bei einem springenden Ball, jeder Anschlag klingt anders
+      const n = 5 + Math.floor(Math.random() * 4), r = 0.6 + Math.random() * 0.14, hart = 0.8 + Math.random() * 0.5;
+      let z = 0, d = 0.10 + Math.random() * 0.05, l = s;
+      for (let i = 0; i < n; i++) {
+        const pan = Math.random() * 0.8 - 0.4;
+        rauschStoss(k, t + z, 'bandpass', 1500 * hart + Math.random() * 1500, 2.2 + Math.random(), 0.2 * l, 0.02 + 0.015 * l, pan);
+        mode(k, t + z, 380 + Math.random() * 520, 0.07 * l, 0.025 + 0.02 * l, pan);
+        mode(k, t + z, 1400 + Math.random() * 900, 0.025 * l * hart, 0.012, pan);
+        z += d * (0.85 + Math.random() * 0.3); d *= r; l *= 0.62 + Math.random() * 0.12;
       }
+      rauschStoss(k, t + z * 0.7, 'lowpass', 500 + Math.random() * 300, 0.7, 0.05 * s, z * 0.5 + 0.08); // Auslaufen: kurzes Kullern
       break;
     }
     case 'karte': { // Wischen: Rauschen mit wanderndem Filter

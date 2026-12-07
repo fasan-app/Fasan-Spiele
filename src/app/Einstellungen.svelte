@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <!-- Fasan Spiele – Einstellungen: Stil, Hell/Dunkel, Akzent, Ton, Vibration, Bewegung. Wirkt sofort. -->
 <script lang="ts">
+  const BRETTER = [['glas', 'einst.brett.glas'], ['sand', 'einst.brett.sand'], ['nacht', 'einst.brett.nacht'], ['holz', 'einst.brett.holz'], ['wiese', 'einst.brett.wiese'], ['klar', 'einst.brett.klar']] as const;
   import VollbildKnopf from '../ui/VollbildKnopf.svelte';
   import { einst, aendern, type Stil, type Optik } from './einstellungen.svelte';
   import { melde } from '../ui/rueckmeldung';
@@ -63,10 +64,24 @@
   </section>
 
   <section class="karte">
+    <h2>{t('einst.brett')}</h2>
+    {#each BRETTER as [b, name] (b)}
+      <label class="schalter"><input type="radio" name="brett" checked={einst.brett === b} onchange={() => { void aendern({ brett: b as typeof einst.brett }); melde('tick'); }} /> {t(name)}</label>
+    {/each}
+  </section>
+
+  <section class="karte">
     <h2>{t('einst.rueckmeldung')}</h2>
     <label class="schalter"><input type="checkbox" checked={einst.ton} onchange={(e) => { void aendern({ ton: e.currentTarget.checked }); melde('tick'); }} /> {t('einst.toene')}</label>
+    {#if einst.ton}
+      <label class="schalter"><input type="checkbox" checked={einst.tonKlicks} onchange={(e) => { void aendern({ tonKlicks: e.currentTarget.checked }); melde('tick'); }} /> {t('einst.tonKlicks')}</label>
+      <label class="schalter"><input type="checkbox" checked={einst.tonSpiel} onchange={(e) => { void aendern({ tonSpiel: e.currentTarget.checked }); melde('setzen'); }} /> {t('einst.tonSpiel')}</label>
+      <label class="schalter"><input type="checkbox" checked={einst.tonInhalt} onchange={(e) => { void aendern({ tonInhalt: e.currentTarget.checked }); }} /> {t('einst.tonInhalt')}</label>
+    {/if}
     <label class="schalter"><input type="checkbox" checked={einst.vibration} onchange={(e) => { void aendern({ vibration: e.currentTarget.checked }); melde('tick'); }} /> {t('einst.vibration')}</label>
     {#if !vibrationMoeglich}<p class="leise">{t('einst.keineVibration')}</p>{/if}
+    <label class="schalter"><input type="checkbox" checked={einst.figurenZeichen} onchange={(e) => aendern({ figurenZeichen: e.currentTarget.checked })} /> {t('einst.figurenZeichen')}</label>
+    <label class="schalter"><input type="checkbox" checked={einst.zugBestaetigung} onchange={(e) => { void aendern({ zugBestaetigung: e.currentTarget.checked }); melde('tick'); }} /> {t('einst.zugBestaetigung')}</label>
     <label class="schalter"><input type="checkbox" checked={einst.weniger} onchange={(e) => aendern({ weniger: e.currentTarget.checked })} /> {t('einst.weniger')}</label>
     <p class="leise">{t('einst.stumm')}</p>
   </section>
