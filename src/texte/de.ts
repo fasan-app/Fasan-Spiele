@@ -1081,6 +1081,7 @@ export const de = {
   'profil.gespeichert': 'Gespeichert.',
   'profil.standardName': 'Spieler',
   'profil.woerterTitel': 'Deine 12 Wörter',
+  'speicher.iosHinweis': 'Auf dem iPhone löscht Safari Daten nach 7 Tagen ohne Besuch. Tippe auf Teilen, dann „Zum Home-Bildschirm“ und öffne die App von dort. Sichere außerdem deine 12 Wörter.',
   'profil.woerterHinweis': 'Schreib sie auf Papier und bewahre sie sicher auf. Wer sie kennt, kann als du spielen. Ohne sie kannst du dein Profil auf einem neuen Gerät nicht wiederherstellen, und niemand kann sie für dich finden.',
   'profil.kopieren': 'Wörter kopieren',
   'profil.kopiert': 'Kopiert',

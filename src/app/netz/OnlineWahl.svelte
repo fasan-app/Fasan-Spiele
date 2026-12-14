@@ -21,6 +21,8 @@
   import type { RaumInfo } from '../../netz/dienst';
   import { netz, kontoNeuLesen, raeumeVon, raumBeitreten, raumErstellen } from './netz.svelte';
   import ProfilForm from './ProfilForm.svelte';
+  import { geraetSicht, iosImBrowserTab } from '../../kern/geraet';
+  const iosHinweis = iosImBrowserTab(geraetSicht());
 
   let { spielId, knopfText = $bindable(''), arbeitet = $bindable(false) }: { spielId: string; knopfText?: string; arbeitet?: boolean } = $props();
   // svelte-ignore state_referenced_locally
@@ -60,6 +62,7 @@
 </script>
 
 <div class="online">
+  {#if iosHinweis}<p class="ios-hinweis" role="note">{t('speicher.iosHinweis')}</p>{/if}
   {#if schritt === 'profil'}
     <p class="leise">{t('online.profilNoetig')}</p>
     <ProfilForm bind:this={form} bind:nameFeld bind:zeigtWoerter={woerterAn} knopfSichtbar={false} fertig={async () => { await kontoNeuLesen(); await lesen(); schritt = 'raeume'; }} />
@@ -93,6 +96,7 @@
 </div>
 
 <style>
+  .ios-hinweis { margin: 0; font-size: 14px; line-height: 1.4; padding: var(--a2); border-radius: var(--r2); background: var(--flaeche2); border-left: 4px solid var(--akzent); }
   .online { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a4); min-height: 120px; }
   p { margin: 0; line-height: 1.4; }
   .klein { font-size: 14px; }

@@ -1046,6 +1046,7 @@ export const en: Tabelle = {
   'profil.gespeichert': 'Saved.',
   'profil.standardName': 'Player',
   'profil.woerterTitel': 'Your 12 words',
+  'speicher.iosHinweis': 'On iPhone, Safari deletes site data after 7 days without a visit. Tap Share, then “Add to Home Screen”, and open the app from there. Also keep your 12 words safe.',
   'profil.woerterHinweis': 'Write them down on paper and keep them safe. Anyone who knows them can play as you. Without them you cannot restore your profile on a new device, and nobody can find them for you.',
   'profil.kopieren': 'Copy words',
   'profil.kopiert': 'Copied',
