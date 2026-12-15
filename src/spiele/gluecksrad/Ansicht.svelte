@@ -9,7 +9,7 @@
   import Werte from '../../ui/Werte.svelte';
   import Regelwahl from '../../ui/Regelwahl.svelte';
   import { tick, untrack } from 'svelte';
-  import { regeln, rad, tafel, wand, FELDER, KONSONANTEN, VOKALE, VOKAL_PREIS, VARIANTEN, wertungsKlasse, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
+  import { regeln, rad, tafel, wand, KONSONANTEN, VOKALE, VOKAL_PREIS, VARIANTEN, wertungsKlasse, konsonantenOffen, vokalPreis, type S, type Z } from './regeln';
   import { PREISE, BONUS_SEKUNDEN, ZEITSIGNAL_SEKUNDEN, SUPER_BEGRIFFE, RISIKO_GEWINN, ERNSTL, FRAGEN, losAus, superSekunden } from './zusatz';
   import { klasse as klasseVon, gewertet, type Regelsatz } from '../../kern/varianten';
   import { buchen, bilanz as bilanzLesen, type Bilanz } from '../../kern/wertung';
@@ -18,6 +18,7 @@
   import { kiZug, STUFEN } from './ki';
   import { RAETSEL, type Raetsel } from './raetsel';
   import Rad from './Rad.svelte';
+  import { klemme, OMEGA_MIN, RAUSCHEN } from './physik';
   import { Strom } from '../../kern/zufall';
   import { melde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { protokolliere } from '../../kern/protokoll';
@@ -29,11 +30,12 @@
   const TASTEN = ['ABCDEFGH', 'IJKLMNOP', 'QRSTUVWX', 'YZÄÖÜ'].map((z) => z.split(''));
   const geld = (n: number) => format(n);
   const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const KI_OMEGA_MIN = 600, KI_OMEGA_SPANNE = 1900; // Schwung des Computers: wie eine mittlere bis kräftige Wischgeste
 
   let modus: 'computer' | 'geraet' = $state('computer'), anzahl = $state(3), stufe = $state(3);
   let ansicht: 'start' | 'spiel' = $state('start');
   let s = $state<S | null>(null), namen: string[] = $state([]), arten: Art[] = $state([]);
-  let radOffen = $state(false), radWartet = $state(false), radText = $state(''), beschaeftigt = $state(false);
+  let radOffen = $state(false), radWartet = $state(false), radMensch = $state(false), radText = $state(''), beschaeftigt = $state(false);
   let loesenOffen = $state(false), eingabe = $state(''), meldung = $state(''), feldEl: HTMLInputElement | undefined = $state();
   let radKomp: Rad | undefined = $state(), radFlaeche: HTMLElement | undefined = $state();
   let gesehen: string[] = $state([]), kiStrom = Strom.frisch();
@@ -238,17 +240,21 @@
     gebucht = b ? { art: 'gewertet', klasse: k, b } : { art: 'frei' };
   }
 
-  /** Rad öffnen; Menschen wischen selbst, Computer drehen nach kurzer Pause */
+  /** Rad öffnen; Menschen wischen selbst, Computer drehen nach kurzer Pause mit zufälligem Schwung */
   async function radAuf(menschlich: boolean) {
     radText = menschlich ? t('gr.radWisch') : t('gr.radDreht', namen[s!.aktiv]!);
-    radOffen = true; radWartet = menschlich; await tick();
-    if (!menschlich) { await warte(650); await drehen(kiStrom.bruch() * 1.6 + 0.4); }
+    radMensch = menschlich; radOffen = true; radWartet = menschlich; await tick();
+    if (!menschlich) { await warte(650); await drehen(KI_OMEGA_MIN + kiStrom.bruch() * KI_OMEGA_SPANNE); }
   }
-  async function drehen(schwung: number) {
+  /**
+   * Das Rad dreht mit dem Schwung der Wischgeste (Grad/s). Das Feld ergibt sich aus der Physik; der Zufall ist ein Krypto-Rauschen
+   * auf der Geschwindigkeit (Beschluss 03.12.: Sensoren und Gesten nur als Geste, Zufall immer Krypto), so bleibt es unvorhersagbar.
+   */
+  async function drehen(omega: number) {
     if (!s || !radKomp) return;
+    if (!(omega >= OMEGA_MIN)) { radText = t('gr.radZuSchwach'); return; } // zu langsam oder gegen den Uhrzeigersinn: Rad bleibt, nochmal versuchen
     radWartet = false; beschaeftigt = true; radText = t('gr.radLaeuft');
-    const z = Strom.frisch(), ziel = z.zahl(FELDER); // Ergebnis steht beim Anstoßen fest
-    await radKomp.drehen(ziel, schwung);
+    const ziel = await radKomp.drehen(klemme(omega) * (1 + (Strom.frisch().bruch() - 0.5) * RAUSCHEN));
     const f = felder[ziel]!;
     radText = f.t === 'geld' ? `${geld(f.betrag)}!` : t(`gr.feld.${f.t}`);
     if (f.t === 'bankrott' || f.t === 'aussetzen') { melde('falsch'); ruetteln(radFlaeche, 8); } else melde('gut');
@@ -395,12 +401,14 @@
     <div class="wand" aria-label={t('gr.wand')}>
       {#each zellen as zeile, y (y)}
         {#each zeile as c, x (`${wandId}-${y}-${x}`)}
-          <span class="zelle {c.art}" class:offen={c.art === 'b' && sichtbar(c.z)} style:--v="{verzug.get(`${y}-${x}`) ?? 0}ms" aria-hidden="true">{#if c.art === 'b'}<i class="prisma" use:leuchte={{ offen: sichtbar(c.z), v: verzug.get(`${y}-${x}`) ?? 0 }}><b class="f0"></b><b class="f1">{sichtbar(c.z) ? c.z : ''}</b><b class="f2"></b></i>{:else if c.art === 'z'}{c.z}{/if}</span>
+          <span class="zelle {c.art}" class:offen={c.art === 'b' && sichtbar(c.z)} style:--v="{verzug.get(`${y}-${x}`) ?? 0}ms" style:--j="{((x * 7 + y * 13) % 5) * 11}ms" style:--w="{(((x * 5 + y * 3) % 7) - 3) * 0.35}deg" aria-hidden="true">{#if c.art === 'b'}<i class="prisma" use:leuchte={{ offen: sichtbar(c.z), v: verzug.get(`${y}-${x}`) ?? 0 }}><b class="f0"></b><b class="f1">{sichtbar(c.z) ? c.z : ''}</b><b class="f2"></b></i>{:else if c.art === 'z'}{c.z}{/if}</span>
         {/each}
       {/each}
     </div>
     <p class="kategorie"><span>{wand(s).raetsel.kategorie}</span><span class="leise zahl">{rechts}</span></p>
     <p class="nur-leser" aria-live="polite">{meldung}</p>
+    <div class="unten">
+    <div class="steuer" inert={radOffen} class:weg={radOffen}>
     <div class="status"><p class="m1">{meldung}</p><p class="m2 leise">{aufforderung()}</p></div>
 
     <button class="knopf drehen" onclick={() => void radAuf(true)} disabled={!kannDrehen}>
@@ -418,17 +426,16 @@
       <button class="taste loesen" disabled={!kannLoesen} onclick={loesenAuf}>{t('gr.loesen')}</button>
     </div>
     <p class="leise hinweis">{t('gr.hinweis', KONSONANTEN.length - KONSONANTEN.filter((k) => s!.gerufen.includes(k)).length, geld(preis))}</p>
-  </div>
-
-  <!-- Ebene: Rad -->
-  <div class="ebene" class:offen={radOffen} inert={!radOffen}>
-    <div class="radkarte" bind:this={radFlaeche}>
+    </div>
+    <!-- Rad im Spielfluss: ersetzt nur Knöpfe und Tastatur, Tafel und Buchstaben bleiben im Bild, nichts springt (kein fixed) -->
+    <div class="radpanel" class:offen={radOffen} class:mensch={radMensch} inert={!radOffen} bind:this={radFlaeche}>
       <Rad bind:this={radKomp} {felder} wartet={radWartet} onschwung={(v) => void drehen(v)} />
       <p class="radtext" aria-live="polite">{radText}</p>
       <div class="radknoepfe" style:visibility={radWartet ? "visible" : "hidden"}>
-        <button class="knopf" disabled={!radWartet} onclick={() => void drehen(1)}>{t('gr.drehen')}</button>
         <button class="knopf leise" disabled={!radWartet} onclick={() => (radOffen = false)}>{t('app.zurueck')}</button>
+        <button class="knopf" disabled={!radWartet} onclick={() => void drehen(1200)}>{t('gr.drehen')}</button>
       </div>
+    </div>
     </div>
   </div>
 
@@ -539,7 +546,8 @@
   .chip { min-height: var(--ziel); min-width: var(--ziel); padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; font-weight: 600; }
   .gross { min-height: 56px; font-size: 18px; margin-top: var(--a2); }
 
-  .spiel { display: grid; gap: var(--a2); max-width: 640px; width: 100%; margin: 0 auto; padding-bottom: var(--a4); }
+  /* Feste Spielfläche ohne Scrollen (Nutzer 15.12.): Das Spiel füllt den Rahmen, die Tastaturzeilen dehnen sich mit; erst unter dem Mindestmaß scrollt der Rahmen */
+  .spiel { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; max-width: 640px; width: 100%; margin: 0 auto; }
   .spieler { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
   .sp { display: grid; gap: 0; padding: 6px var(--a2); border-radius: var(--r2); background: var(--flaeche); border: 2px solid var(--linie); min-width: 0; transition: border-color var(--dauer), background var(--dauer); }
   .sp.dran { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche)); }
@@ -558,23 +566,30 @@
   /* Drehkörper wie im Studio: dreiseitiges Prisma (leer / Buchstabe / Rückseite), jede Drehung 120° um die Hochachse.
      Tiefe des Prismas = Inkreisradius der Kachel (Breite · 0,2887); Kachelbreite aus dem Container der Wand */
   .zelle.b { transform-style: preserve-3d; --a: calc((100cqw - 39px) / 14 * 0.2887); }
-  .prisma { font-style: normal; position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--a) * -1)); transition: transform 560ms cubic-bezier(.3, 1.3, .5, 1) var(--v); will-change: transform; }
+  .prisma { font-style: normal; position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--a) * -1)); transition: transform 620ms cubic-bezier(.3, 1.4, .5, 1) calc(var(--v) + var(--j, 0ms)); will-change: transform; }
   .zelle.b.offen .prisma { transform: translateZ(calc(var(--a) * -1)) rotateY(-120deg); }
   .prisma b { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 3px; background: #FAFAF6; backface-visibility: hidden; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12); font-weight: 900; }
   .prisma .f0 { transform: translateZ(var(--a)); }
   .prisma .f1 { transform: rotateY(120deg) translateZ(var(--a)); }
   .prisma .f2 { transform: rotateY(240deg) translateZ(var(--a)); background: #15574A; box-shadow: none; }
-  @media (prefers-reduced-motion: reduce) { .prisma { transition: none; } }
+  /* unperfekter Realismus (Nutzer 15.12.): jedes Täfelchen dreht eine Spur versetzt, kippt beim Einrasten leicht und federt nach */
+  @keyframes wackel { 0%, 100% { transform: none; } 40% { transform: rotateZ(var(--w, 0deg)) translateY(-1.5px); } 66% { transform: rotateZ(calc(var(--w, 0deg) * -.5)) translateY(.6px); } }
+  .zelle.b.offen { animation: wackel 560ms ease-out calc(var(--v) + var(--j, 0ms) + 180ms) backwards; }
+  @media (prefers-reduced-motion: reduce) { .prisma { transition: none; } .zelle.b.offen { animation: none; } }
   .kategorie { display: flex; justify-content: space-between; align-items: center; margin: 0; min-height: 28px; font-weight: 800; letter-spacing: .02em; }
   .kategorie span:first-child { background: #0B3B32; color: #FFF6D8; padding: 3px 12px; border-radius: 999px; font-size: 14px; }
   .kategorie .zahl { font-weight: 400; font-size: 14px; }
-  .status { min-height: 64px; display: grid; align-content: center; gap: 2px; }
+  .unten { position: relative; flex: 1 1 auto; display: grid; }
+  .steuer { display: grid; gap: 6px; grid-template-rows: auto auto minmax(0, 1fr) auto; transition: opacity 160ms; }
+  .steuer.weg { opacity: 0; visibility: hidden; transition: opacity 160ms, visibility 0s linear 160ms; }
+  .status { min-height: 60px; display: grid; align-content: center; gap: 2px; }
   .status p { margin: 0; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .m1 { font-weight: 700; min-height: 1.35em; }
   .m2 { font-size: 14px; min-height: 1.35em; }
-  .drehen { min-height: 52px; font-size: 17px; gap: var(--a2); width: 100%; }
-  .tastatur { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
-  .taste { position: relative; min-height: 46px; border-radius: var(--r1); border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); font-size: 18px; font-weight: 800; cursor: pointer; padding: 0; transition: background var(--dauer), opacity var(--dauer); }
+  .drehen { min-height: 48px; font-size: 17px; gap: var(--a2); width: 100%; }
+  .tastatur { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(4, minmax(36px, 1fr)); gap: 5px; }
+  @media (max-height: 680px) { .hinweis { display: none; } }
+  .taste { position: relative; min-height: 36px; border-radius: var(--r1); border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); font-size: 18px; font-weight: 800; cursor: pointer; padding: 0; transition: background var(--dauer), opacity var(--dauer); }
   .taste.vokal { background: color-mix(in srgb, #3B82F6 14%, var(--flaeche)); }
   .taste .preis { position: absolute; bottom: 1px; left: 0; right: 0; font-size: 9px; font-weight: 600; color: var(--leise); }
   .taste[disabled] { opacity: .5; cursor: default; }
@@ -585,12 +600,15 @@
   .preise.hat { color: #7C3AED; }
   .wertung { margin: 0 0 var(--a3); font-size: 14px; min-height: 20px; line-height: 20px; }
 
-  .ebene { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgb(0 0 0 / .55); opacity: 0; visibility: hidden; transition: opacity 220ms, visibility 0s linear 220ms; padding: var(--a3); }
-  .ebene.offen { opacity: 1; visibility: visible; transition: opacity 220ms, visibility 0s; }
-  .radkarte { display: grid; justify-items: center; gap: var(--a2); background: var(--flaeche); border-radius: var(--r4); padding: var(--a4); box-shadow: 0 20px 50px rgb(0 0 0 / .35); transform: scale(.96); transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
-  .ebene.offen .radkarte { transform: none; }
-  .radtext { margin: 0; min-height: 2.5em; line-height: 1.25; font-size: 22px; font-weight: 900; text-align: center; text-wrap: balance; display: grid; align-items: center; }
-  .radknoepfe { display: flex; gap: var(--a2); min-height: 48px; }
+  /* Radpanel: liegt über Knöpfen und Tastatur (gleiche Fläche, kein fixed); das Rad passt sich der Höhe an (Containerhöhe cqh) */
+  .radpanel { position: absolute; inset: 0; container-type: size; display: grid; justify-items: center; align-content: center; gap: 6px; opacity: 0; visibility: hidden; transition: opacity 160ms, visibility 0s linear 160ms;
+    --unter: 36px; --rw: min(100cqw, 440px, calc((100cqh - var(--unter) - 6px) / 1.4641)); }
+  .radpanel.mensch { --unter: 90px; }
+  .radpanel.offen { opacity: 1; visibility: visible; transition: opacity 160ms, visibility 0s; }
+  .radtext { margin: 0; height: 1.3em; line-height: 1.3; font-size: 18px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .radknoepfe { display: flex; gap: var(--a2); min-height: 48px; width: 100%; max-width: 360px; }
+  .radknoepfe .knopf { flex: 1; }
+  .radpanel:not(.mensch) .radknoepfe { display: none; } /* Computer dreht: keine Knöpfe, die Fläche gehört dem Rad */
 
   /* Blätter von unten: ui/Blatt.svelte (kein fixed) */
   :global(.blatt) h3 { margin: 0 0 var(--a3); font-size: 19px; }

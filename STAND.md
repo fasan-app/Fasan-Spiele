@@ -1,5 +1,7 @@
 # Stand Fasan Spiele
 
+**15.12. (0.5.17):** Glücksrad-Realismus nach Entwurf C gebaut (Finger-Dreh mit Schwung, dünne rote Zunge, Nahsicht, Rad im Spielfluss ohne Scrollen, ein Zapfenton, Täfelchen-Wackeln), siehe docs/ANFORDERUNGEN.md A43. Proben: `proben/radmass.py` (Höhen), `proben/radbild.py` (Fotos, Sprungwächter), `proben/radton.py` (Ton). Tonabbruch auf dem Handy weiter nicht bewiesen: bei Wiederholung Einstellungen → Protokoll → Kopieren.
+
 ## ÜBERGABE (07.12. 12:50) – zuerst lesen
 - Live: 0.5.7 (4499acf), CI grün. Enthält Echtes-Spiel-Design Sperrsteine, getrennte Tonschalter, schnelle Bedien-Prüfung (A42, `npm run e2e:schnell`).
 - Glücksrad-Ton: in 45 Runden keine Abnahme messbar (Chromium); Ursache vermutlich Gerät/Browser. Absicherung drin. Nutzer meldet, falls erneut.

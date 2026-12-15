@@ -6,9 +6,10 @@
 // Rattern; wird es langsam, reicht der Schwung manchmal gerade noch über den Stift – oder die Feder drückt das Rad ein Stück zurück
 // und es bleibt vor dem Stift stehen. Beides folgt aus der Rechnung, nichts ist aufgesetzt.
 //
-// Das Ergebnis steht vorher fest (Krypto-Zufall): `bahnZu` sucht die Anfangsgeschwindigkeit, bei der das Rad im Zielfeld ausrollt, und
-// gibt die fertige Bahn zurück. Die Oberfläche spielt sie nur ab (Compositor); Klang und Haptik richten sich nach der Geschwindigkeit
-// beim jeweiligen Anschlag. Zahlen und Rechenweg stehen in docs/recherche (Abschnitt Glücksrad).
+// Das Ergebnis folgt aus dem Schwung (Nutzer 15.12.: „die Art des Schwunges ist ausschlaggebend“): `simuliere` rechnet die ganze Bahn
+// vorab aus der Startgeschwindigkeit, das Feld ist, wo das Rad ausrollt. Der Zufall steckt im Krypto-Rauschen auf der Geschwindigkeit
+// (Ansicht, `RAUSCHEN`); die Geste ist nur die Geste. Die Oberfläche spielt die Bahn ab (Compositor); Klang und Haptik richten sich
+// nach der Geschwindigkeit beim jeweiligen Anschlag. Zahlen und Rechenweg stehen in docs/recherche (Abschnitt Glücksrad).
 
 /** Zapfen je Feld (an den Grenzen und dazwischen, wie am echten Rad). */
 export const ZAPFEN = 3;
@@ -17,14 +18,18 @@ export const TAKT = 240; // gespeicherte Stützstellen je Sekunde (Abspielen lä
 const FEDER = 2.2; // Rückstellung der Zunge je Grad Auslenkung (in Grad/s² je Grad, Masse des Rades = 1): sehr leicht wie beim echten Rad
 const VORSPANNUNG = 0.6; // Grad: Grundspannung der Feder; sie ist schwächer als die Reibung, das Rad bleibt also mit gebogener Zunge am Stift stehen
 const AUSLENKUNG_MAX = 5.5; // Grad Radweg, bis der Stift an der Zunge vorbei ist (bei kleinem Zapfenabstand kleiner)
-const STOSS = 0.025; // Massenverhältnis Zunge/Rad: so viel Schwung nimmt jeder Aufprall
-const ZAEHIGKEIT = 0.12; // 1/s: Luft und Lager (bremst schnelle Drehung stärker)
-const TROCKEN = 9; // Grad/s²: trockene Reibung (bringt das Rad zuletzt zum Stehen)
-const ZUNGE_FREI = 36000; // Eigenfrequenz² der freien Zunge (Zurückschnappen, ca. 30 Hz)
-const ZUNGE_DAEMPF = 110;
+const STOSS = 0.004; // Massenverhältnis Zunge/Rad: so viel Schwung nimmt jeder Aufprall (leichte Zunge, schweres Rad: viele Umdrehungen)
+const ZAEHIGKEIT = 0.05; // 1/s: Luft und Lager (sehr leicht gelagert: bremst schnelle Drehung nur wenig)
+const TROCKEN = 20; // Grad/s²: trockene Reibung (bringt das Rad zuletzt zum Stehen)
+const ZUNGE_FREI = 10100; // Eigenfrequenz² der freien Zunge (ca. 16 Hz): so langsam, dass man das Nachschwingen sieht und es bei 60 Bildern/s nicht flimmert
+const ZUNGE_DAEMPF = 24; // Dämpfung (Grad/s je Grad/s): etwa 4 sichtbare Schwünge, nach rund 0,3 s Ruhe
 const MAX_ZEIT = 16; // Sekunden
 
 export interface Anschlag { t: number; /** Radgeschwindigkeit beim Anschlag in Grad/s (mit Vorzeichen). */ v: number; art: 'stift' | 'schnapp' }
+/** Mindest- und Höchstgeschwindigkeit eines Schwungs in Grad/s: darunter dreht das Rad nicht richtig (Original: mindestens eine Umdrehung). */
+export const OMEGA_MIN = 400, OMEGA_MAX = 3000;
+/** Krypto-Rauschen auf der Geschwindigkeit (Anteil, ± die Hälfte): macht das Feld unvorhersagbar, ohne den Schwung zu entwerten. */
+export const RAUSCHEN = 0.12;
 export interface Bahn {
   /** Radwinkel je Stützstelle (Grad, im Uhrzeigersinn positiv). */ winkel: Float32Array;
   /** Zungenausschlag je Stützstelle (Grad Radweg). */ zunge: Float32Array;
@@ -56,15 +61,15 @@ export function simuliere(felder: number, start: number, omega0: number, zungeSt
       kontakt = true;
       if (w > 0) { anschlaege.push({ t, v: w, art: 'stift' }); w /= 1 + STOSS; }
     } else if (kontakt && r > abstand / 2) { kontakt = false; p = 0; pv = 0; } // rückwärts abgerutscht (Rad hat sich zurückgedreht)
-    else if (kontakt && r > max) { kontakt = false; p = max; pv = w; } // Zapfen vorbei: Zunge schnappt zurück
+    else if (kontakt && r > max) { kontakt = false; p = max; pv = w; anschlaege.push({ t, v: w, art: 'schnapp' }); } // Zapfen vorbei: Zunge rutscht ab, schnalzt und schwingt nach (das einzige Geräusch je Zapfen)
     let kraft = 0;
     if (kontakt) { p = r; pv = w; kraft = -FEDER * (p + VORSPANNUNG); }
     else {
-      // freie Zunge: Feder, Dämpfung, Anschlag bei 0 (dort prallt sie kurz ab und gibt das „Klack“ des Zurückschnappens)
+      // freie Zunge: dünnes Blatt, schwingt um die Ruhelage auf beide Seiten und klingt ab (kein Anschlag, nur Feder und Dämpfung)
       const pa = -ZUNGE_FREI * p - ZUNGE_DAEMPF * pv;
       pv += pa * SCHRITT; p += pv * SCHRITT;
       if (p > max * 1.2) { p = max * 1.2; if (pv > 0) pv = 0; }
-      if (p < 0) { if (pv < -60) anschlaege.push({ t, v: pv, art: 'schnapp' }); p = 0; pv = pv < 0 ? -pv * 0.3 : 0; }
+      if (p < -max) { p = -max; if (pv < 0) pv = 0; }
     }
     // Rad: Feder der Zunge, Zähigkeit, trockene Reibung. Ist die Reibung stärker als die Feder, bleibt das Rad mit gebogener Zunge stehen.
     let acc = kraft - ZAEHIGKEIT * w;
@@ -78,42 +83,28 @@ export function simuliere(felder: number, start: number, omega0: number, zungeSt
     if (w < 0 && !zurueck) zurueck = true;
     a += w * SCHRITT;
     if (i % proTakt === 0) { winkel.push(a); zunge.push(p); }
-    if (w === 0 && Math.abs(pv) < 0.5 && (kontakt || p < 0.02)) { if (++ruhe > 240) break; } else ruhe = 0;
+    if (w === 0 && Math.abs(pv) < 0.5 && (kontakt || Math.abs(p) < 0.02)) { if (++ruhe > 240) break; } else ruhe = 0;
   }
   return { winkel: Float32Array.from(winkel), zunge: Float32Array.from(zunge), anschlaege, dauer: i * SCHRITT, ende: a, feld: feldVon(a, felder), omega0, zurueck, zungeEnde: p };
 }
 
-/**
- * Sucht die Bahn, die im Feld `ziel` ausrollt. Beginnt bei der Geschwindigkeit der Wischgeste und weicht Schritt für Schritt aus,
- * so bleibt der Schwung spürbar, das Ergebnis aber gesetzt. Gibt nie eine falsche Bahn zurück (sonst Ausnahme).
- */
-export function bahnZu(felder: number, ziel: number, start: number, wunsch: number, zungeStart = 0): Bahn {
-  const unten = 520, oben = 1500, mitte = Math.min(oben, Math.max(unten, wunsch));
-  for (let n = 0; n < 6000; n++) {
-    for (const vorz of n === 0 ? [1] : [1, -1]) {
-      const o = mitte * (1 + vorz * n * 0.0012);
-      if (o < unten * 0.8 || o > oben * 1.25) continue;
-      const b = simuliere(felder, start, o, zungeStart);
-      if (b.feld === ziel && b.dauer < MAX_ZEIT - 1) return b;
-    }
-  }
-  throw new Error('Keine Bahn zum Zielfeld gefunden');
-}
+/** Klemmt eine gemessene Wischgeschwindigkeit auf den zulässigen Bereich (Grad/s). */
+export const klemme = (omega: number): number => Math.min(OMEGA_MAX, Math.max(OMEGA_MIN, omega));
 
 let arbeiter: Worker | null | undefined;
 let zaehler = 0;
-/** Wie `bahnZu`, aber in einem Worker (kein ausgelassenes Bild beim Anstoßen); ohne Worker rechnet es direkt. */
-export function bahnAsync(felder: number, ziel: number, start: number, wunsch: number, zungeStart = 0): Promise<Bahn> {
+/** Wie `simuliere`, aber in einem Worker (kein ausgelassenes Bild beim Anstoßen); ohne Worker rechnet es direkt. */
+export function bahnAsync(felder: number, start: number, omega0: number, zungeStart = 0): Promise<Bahn> {
   if (arbeiter === undefined) {
     try { arbeiter = new Worker(new URL('./physik.worker.ts', import.meta.url), { type: 'module' }); } catch { arbeiter = null; }
   }
   const w = arbeiter;
-  if (!w) return Promise.resolve(bahnZu(felder, ziel, start, wunsch, zungeStart));
+  if (!w) return Promise.resolve(simuliere(felder, start, omega0, zungeStart));
   const id = ++zaehler;
   return new Promise((ok) => {
     const fertig = (e: MessageEvent<{ id: number; bahn: Bahn }>) => { if (e.data.id !== id) return; w.removeEventListener('message', fertig); ok(e.data.bahn); };
     w.addEventListener('message', fertig);
-    w.addEventListener('error', () => { arbeiter = null; ok(bahnZu(felder, ziel, start, wunsch, zungeStart)); }, { once: true });
-    w.postMessage({ id, felder, ziel, start, wunsch, zungeStart });
+    w.addEventListener('error', () => { arbeiter = null; ok(simuliere(felder, start, omega0, zungeStart)); }, { once: true });
+    w.postMessage({ id, felder, start, omega0, zungeStart });
   });
 }

@@ -133,16 +133,17 @@ export const zapfenStatistik = { gespielt: 0, verworfen: 0 };
 function lcg(seed: number): () => number { let x = seed >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); }
 
 function zapfenBaue(ctx: AudioContext): AudioBuffer[] {
-  const sr = ctx.sampleRate, n = Math.floor(sr * 0.05), liste: AudioBuffer[] = [];
+  const sr = ctx.sampleRate, n = Math.floor(sr * 0.07), liste: AudioBuffer[] = [];
   for (let v = 0; v < ZAPFEN_VARIANTEN; v++) {
     const r = lcg(7919 * (v + 1)), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
-    const f1 = 1750 * (1 + (r() - 0.5) * 0.05), f2 = 3900 * (1 + (r() - 0.5) * 0.06), f3 = 640 * (1 + (r() - 0.5) * 0.05);
+    const f1 = 1750 * (1 + (r() - 0.5) * 0.05), f2 = 3900 * (1 + (r() - 0.5) * 0.06), f3 = 640 * (1 + (r() - 0.5) * 0.05), f4 = 230 * (1 + (r() - 0.5) * 0.04), f5 = 2650 * (1 + (r() - 0.5) * 0.05);
     let lp = 0;
     for (let i = 0; i < n; i++) {
       const t = i / sr, rausch = r() * 2 - 1;
       lp += 0.35 * (rausch - lp); // gedämpftes Rauschen: das „Tick“ des Anschlags
       const knack = (rausch - lp) * Math.exp(-t * 900) * 0.5;
-      const ton = Math.sin(2 * Math.PI * f1 * t) * Math.exp(-t * 260) * 0.55 + Math.sin(2 * Math.PI * f2 * t) * Math.exp(-t * 520) * 0.18 + Math.sin(2 * Math.PI * f3 * t) * Math.exp(-t * 170) * 0.3;
+      const ton = Math.sin(2 * Math.PI * f1 * t) * Math.exp(-t * 260) * 0.55 + Math.sin(2 * Math.PI * f2 * t) * Math.exp(-t * 520) * 0.18 + Math.sin(2 * Math.PI * f3 * t) * Math.exp(-t * 170) * 0.3
+        + Math.sin(2 * Math.PI * f4 * t) * Math.exp(-t * 70) * 0.12 + Math.sin(2 * Math.PI * f5 * t) * Math.exp(-t * 380) * 0.1; // f4: Körper des Rades, f5: dünnes Blatt
       const an = Math.min(1, i / (sr * 0.0004)); // 0,4 ms Anstieg: kein Knacken
       d[i] = (knack + ton) * an;
     }
@@ -166,7 +167,7 @@ export function zapfen(ctx: AudioContext, staerke = 1, hoehe = 1): boolean {
   const g = ctx.createGain(); g.gain.value = Math.max(0.05, Math.min(1, staerke)) * streu(0.8, 0.06);
   q.connect(g).connect(k.ein);
   q.start(jetzt + 0.002);
-  zapfenLetzter = jetzt; zapfenStimmen.push(jetzt + 0.06); zapfenStatistik.gespielt++;
+  zapfenLetzter = jetzt; zapfenStimmen.push(jetzt + 0.08); zapfenStatistik.gespielt++;
   return true;
 }
 

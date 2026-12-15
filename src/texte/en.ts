@@ -472,6 +472,7 @@ export const en: Tabelle = {
   'gr.e.neueRunde': 'New puzzle. {0} goes first.',
   'gr.radWisch': 'Swipe across the wheel or tap it.',
   'gr.radDreht': '{0} is spinning …',
+  'gr.radZuSchwach': 'Too weak. Swipe harder, clockwise.',
   'gr.radLaeuft': 'The wheel is spinning …',
   'gr.feld.bankrott': 'Bankrupt',
   'gr.feld.aussetzen': 'Lose a Turn',
