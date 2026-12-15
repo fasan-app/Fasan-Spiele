@@ -3,7 +3,9 @@
      der Wischgeste ändert nur, wie viele Runden es dreht. Stifte klicken hörbar und fühlbar, das Rad rollt wie mit Reibung aus. -->
 <script lang="ts">
   import type { Feld } from './regeln';
-  import { melde, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
+  import { spieleKlang, tonBereit, tonZustand, vibriere } from '../../ui/rueckmeldung';
+  import { zapfenStatistik } from '../../ui/klang';
+  import { protokolliere } from '../../kern/protokoll';
   import { t, gross } from '../../texte';
   import { still } from '../../ui/effekte';
   import { bahnAsync, TAKT, ZAPFEN } from './physik';
@@ -52,29 +54,40 @@
     }
     const opt = { duration: still() ? Math.min(dauerMs, 1200) : dauerMs, easing: 'linear', fill: 'forwards' as const };
     const aw = scheibe.animate(kw, opt), az = zeiger?.animate(kz, opt), as = spitze?.animate(ks, opt), t0 = performance.now();
-    let k = 0, aktiv = true, letztesV = 600;
+    let k = 0, aktiv = true, letztesV = 600, vorher = performance.now(), langsamster = 0, uebersprungen = 0, vibr = 0;
+    const statistik0 = { ...zapfenStatistik };
     const horch = () => {
       if (!aktiv) return;
-      const t = (performance.now() - t0) / 1000;
+      const jetzt = performance.now(), t = (jetzt - t0) / 1000;
+      langsamster = Math.max(langsamster, jetzt - vorher); vorher = jetzt;
+      // Stockt ein Bild, sind auf einmal viele Anschläge fällig: nur die letzten drei werden gespielt, sonst entsteht ein Stoß aus Dutzenden Tönen
+      let faellig = 0;
+      while (k + faellig < bahn.anschlaege.length && bahn.anschlaege[k + faellig]!.t <= t) faellig++;
+      if (faellig > 3) { uebersprungen += faellig - 3; k += faellig - 3; }
       while (k < bahn.anschlaege.length && bahn.anschlaege[k]!.t <= t) {
         const a = bahn.anschlaege[k]!, v = Math.abs(a.v);
         if (a.art === 'schnapp') {
-          // das „Klack“: Zunge schlägt zurück. Stärke nach Schnalz-Tempo, Höhe nach Radtempo (schnell hell, langsam dumpf)
-          spieleKlang('stift', Math.min(1, 0.3 + v / 650), Math.max(0.8, Math.min(1.45, 1.45 - letztesV / 2400)));
-          if (v > 250) melde('tick');
-        } else { letztesV = v; spieleKlang('klick', Math.min(0.7, 0.2 + 150 / (v + 200))); } // Stift hebt die Zunge an: leises Aufsetzen
+          // das „Klack“: Zunge schlägt zurück. Dieselbe Klangfamilie wie das Aufsetzen, nur lauter; Höhe nach Radtempo (schnell hell, langsam dumpf)
+          spieleKlang('zapfen', Math.min(1, 0.35 + v / 650), Math.max(0.94, Math.min(1.08, 1.08 - letztesV / 9000)));
+          if (v > 250 && jetzt - vibr > 45) { vibr = jetzt; vibriere(5); }
+        } else { letztesV = v; spieleKlang('zapfen', Math.min(0.45, 0.12 + 70 / (v + 250)), 1.04); } // Stift hebt die Zunge an: leiser Verwandter
         k++;
       }
       requestAnimationFrame(horch);
     };
     requestAnimationFrame(horch);
+    const ende = () => {
+      aktiv = false;
+      const g = zapfenStatistik.gespielt - statistik0.gespielt, v = zapfenStatistik.verworfen - statistik0.verworfen;
+      protokolliere('gluecksrad', 'ton', `spin field=${ziel} hits=${bahn.anschlaege.length} played=${g} dropped=${v} skipped=${uebersprungen} longestFrameMs=${Math.round(langsamster)} audio=${tonZustand()}`);
+    };
     return aw.finished.then(() => {
-      aktiv = false; winkel = bahn.ende % 360;
+      ende(); winkel = bahn.ende % 360;
       zungeRest = bahn.zungeEnde;
       // Steht das Rad mit gebogener Zunge an einem Zapfen, bleibt die Zunge gebogen (Pose festschreiben, nicht zurückspringen lassen)
       try { aw.commitStyles(); az?.commitStyles(); as?.commitStyles(); aw.cancel(); az?.cancel(); as?.cancel(); } catch { /* Element weg */ }
       scheibe!.style.transform = `rotate(${winkel}deg)`; dreht = false;
-    }, () => { aktiv = false; dreht = false; });
+    }, () => { ende(); dreht = false; });
   }
 
   let wisch: { x: number; y: number; t: number } | null = null;

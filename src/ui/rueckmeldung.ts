@@ -4,6 +4,7 @@
 // Darum ist jede Rückmeldung zusätzlich sichtbar. Audiotyp „ambient“: respektiert den Stummschalter, unterbricht keine Musik. MPL-2.0
 import { einst } from '../app/einstellungen.svelte';
 import { spiele, marimba, type Rezept } from './klang';
+import { protokolliere } from '../kern/protokoll';
 
 type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende';
 
@@ -21,7 +22,7 @@ function audio(art: TonArt = 'inhalt'): AudioContext | null {
     if (!ctx) {
       ctx = new AudioContext();
       // Browser (Handy) unterbrechen den Ton gern (Bildschirm, Anruf, anderer Tab): sofort wieder aufnehmen
-      ctx.addEventListener('statechange', () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && document.visibilityState === 'visible') void ctx.resume().catch(() => {}); });
+      ctx.addEventListener('statechange', () => { if (ctx) protokolliere('audio', 'state', `audio=${ctx.state} page=${document.visibilityState}`); if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && document.visibilityState === 'visible') void ctx.resume().catch(() => {}); });
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); });
     }
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
@@ -61,6 +62,9 @@ export function melde(art: Art): void { ton(art); vibration(art); }
 /// Ton bereit machen – muss in einer Nutzeraktion (Tippen) passieren. Browser lassen Ton erst nach einer Geste zu; ohne diesen
 /// Aufruf blieben Töne stumm, die später per Zeitgeber starten (gefunden bei der Ton-Folge: vorgemacht stumm, nachgespielt hörbar).
 export function tonBereit(): void { audio('inhalt'); audio('spiel'); audio('klicks'); }
+
+/// Zustand des Audio-Kontexts als Text (für das Protokoll).
+export const tonZustand = (): string => (ctx ? ctx.state : 'keiner');
 
 /// Gemeinsamer Audio-Kontext für Spiele mit eigener Klangerzeugung (z. B. Bühne). null, wenn Ton aus ist.
 export function audioKontext(): AudioContext | null { return audio(); }

@@ -20,6 +20,7 @@
   import Rad from './Rad.svelte';
   import { Strom } from '../../kern/zufall';
   import { melde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
+  import { protokolliere } from '../../kern/protokoll';
   import { konfetti, ruetteln, still } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { t, format, type Schluessel } from '../../texte';
@@ -187,13 +188,25 @@
     }
   }
 
+  /** Eine Protokollzeile je Zug: wer, welche Phase, was, mit Rätsel und Lösungsversuch (Fehlersuche, nur im Gerät). */
+  function zugZeile(vor: S, z: Z, ergebnis: string): string {
+    const kopf = `seat=${vor.aktiv + 1} phase=${vor.phase} puzzle=${vor.nr + 1} move=${z.t}`;
+    const gerufen = vor.gerufen.length ? ` called=${vor.gerufen.join('')}` : '';
+    if (z.t === 'loesen') return `${kopf} guess="${z.text}" solution="${vor.raetsel[vor.nr]!.text}" result=${ergebnis}${gerufen}`;
+    if ('b' in z) return `${kopf} letter=${z.b} result=${ergebnis}${gerufen}`;
+    if ('feld' in z) return `${kopf} field=${z.feld} result=${ergebnis}`;
+    return `${kopf} result=${ergebnis}${gerufen}`;
+  }
+
   /** Zug ausführen, danach Ton, Text und Wartezeit fürs Aufdecken */
   async function ausfuehren(z: Z) {
     if (!s || !regeln.erlaubt(s, z)) return;
     beschaeftigt = true;
     const t = regeln.ziehe(s, z);
+    const vor = s;
     s = t; meldung = beschreibe(t);
     const l = t.letzte;
+    protokolliere('gluecksrad', 'zug', zugZeile(vor, z, l.art));
     if (l.art === 'treffer' || (l.art === 'vokal' && l.anzahl)) {
       const n = l.anzahl;
       // jedes Täfelchen klackt und läutet in der Mitte seiner Drehung, Töne steigen mit jedem Täfelchen
@@ -334,6 +347,7 @@
     const uhr = setTimeout(async () => {
       if (s !== zustand) return;
       const zug = kiZug(zustand, a, kiStrom);
+      protokolliere('gluecksrad', 'ki', `seat=${zustand.aktiv + 1} level=${a} phase=${zustand.phase} choice=${zug.t}${'text' in zug ? ` guess="${zug.text}"` : ''}${'b' in zug ? ` letter=${zug.b}` : ''}`);
       if (zug.t === 'drehen') { await radAuf(false); return; }
       beschaeftigt = true;
       // Sonderzüge (Risiko, Zusatzrunden) tragen keinen Buchstaben: keine Ankündigung, die Ergebnismeldung folgt dem Zug
@@ -575,7 +589,7 @@
   .ebene.offen { opacity: 1; visibility: visible; transition: opacity 220ms, visibility 0s; }
   .radkarte { display: grid; justify-items: center; gap: var(--a2); background: var(--flaeche); border-radius: var(--r4); padding: var(--a4); box-shadow: 0 20px 50px rgb(0 0 0 / .35); transform: scale(.96); transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
   .ebene.offen .radkarte { transform: none; }
-  .radtext { margin: 0; min-height: 1.5em; font-size: 22px; font-weight: 900; text-align: center; }
+  .radtext { margin: 0; min-height: 2.5em; line-height: 1.25; font-size: 22px; font-weight: 900; text-align: center; text-wrap: balance; display: grid; align-items: center; }
   .radknoepfe { display: flex; gap: var(--a2); min-height: 48px; }
 
   /* Blätter von unten: ui/Blatt.svelte (kein fixed) */

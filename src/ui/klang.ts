@@ -6,7 +6,7 @@
 // Jeder Aufruf variiert Tonhöhe und Lautstärke leicht, damit Wiederholungen nicht maschinell klingen.
 // Alle Spiele nutzen nur diese Rezepte: Ein besserer Klang wirkt so überall auf einmal.
 
-export type Rezept = 'klick' | 'stift' | 'holz' | 'aufprall' | 'wuerfel' | 'karte' | 'erfolg' | 'fanfare' | 'tafel' | 'signal' | 'fehler' | 'dran' | 'knopf';
+export type Rezept = 'klick' | 'zapfen' | 'stift' | 'holz' | 'aufprall' | 'wuerfel' | 'karte' | 'erfolg' | 'fanfare' | 'tafel' | 'signal' | 'fehler' | 'dran' | 'knopf';
 
 interface Kette { ctx: AudioContext; ein: GainNode; hall: GainNode; rauschen: AudioBuffer }
 let kette: Kette | null = null;
@@ -118,11 +118,64 @@ function probe(k: Kette, rezept: Rezept, t: number, s: number, hoehe: number): b
   return true;
 }
 
+
+// ---- Zapfen am Glücksrad: leicht und gleichartig ----
+// Früher: je Zapfen zwei verschiedene Rezepte aus Rauschen, Filter, Panner und Schwingern (6 bis 9 Knoten, bis 200 Aufrufe/s).
+// Jetzt: wenige fertig berechnete Varianten desselben Klangs (Holz-/Kunststoffklack), je Anschlag nur Quelle und Verstärker.
+// Varianten, Tonhöhe (±1,5 %) und Lautstärke (±6 %) schwanken kaum hörbar: gleicher Klang, nie maschinell gleich.
+const ZAPFEN_VARIANTEN = 6;
+let zapfenPuffer: { ctx: AudioContext; liste: AudioBuffer[] } | null = null;
+const zapfenStimmen: number[] = [];
+let zapfenLetzter = 0, zapfenZuletzt = -1;
+export const zapfenStatistik = { gespielt: 0, verworfen: 0 };
+
+/** Deterministischer Zufall (kein Math.random): jede Sitzung klingt gleich. */
+function lcg(seed: number): () => number { let x = seed >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); }
+
+function zapfenBaue(ctx: AudioContext): AudioBuffer[] {
+  const sr = ctx.sampleRate, n = Math.floor(sr * 0.05), liste: AudioBuffer[] = [];
+  for (let v = 0; v < ZAPFEN_VARIANTEN; v++) {
+    const r = lcg(7919 * (v + 1)), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    const f1 = 1750 * (1 + (r() - 0.5) * 0.05), f2 = 3900 * (1 + (r() - 0.5) * 0.06), f3 = 640 * (1 + (r() - 0.5) * 0.05);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr, rausch = r() * 2 - 1;
+      lp += 0.35 * (rausch - lp); // gedämpftes Rauschen: das „Tick“ des Anschlags
+      const knack = (rausch - lp) * Math.exp(-t * 900) * 0.5;
+      const ton = Math.sin(2 * Math.PI * f1 * t) * Math.exp(-t * 260) * 0.55 + Math.sin(2 * Math.PI * f2 * t) * Math.exp(-t * 520) * 0.18 + Math.sin(2 * Math.PI * f3 * t) * Math.exp(-t * 170) * 0.3;
+      const an = Math.min(1, i / (sr * 0.0004)); // 0,4 ms Anstieg: kein Knacken
+      d[i] = (knack + ton) * an;
+    }
+    liste.push(buf);
+  }
+  return liste;
+}
+
+/** Ein Zapfenklack. Höchstens ~160 je Sekunde und 10 gleichzeitig; Überzähliges fällt weg (zählt in zapfenStatistik). */
+export function zapfen(ctx: AudioContext, staerke = 1, hoehe = 1): boolean {
+  const jetzt = ctx.currentTime;
+  while (zapfenStimmen.length && zapfenStimmen[0]! < jetzt) zapfenStimmen.shift();
+  if (jetzt - zapfenLetzter < 0.006 || zapfenStimmen.length >= 10) { zapfenStatistik.verworfen++; return false; }
+  if (!zapfenPuffer || zapfenPuffer.ctx !== ctx) zapfenPuffer = { ctx, liste: zapfenBaue(ctx) };
+  const k = klangKette(ctx), l = zapfenPuffer.liste;
+  let i = Math.floor(Math.random() * l.length);
+  if (i === zapfenZuletzt) i = (i + 1) % l.length;
+  zapfenZuletzt = i;
+  const q = ctx.createBufferSource(); q.buffer = l[i]!;
+  q.playbackRate.value = streu(hoehe, 0.015);
+  const g = ctx.createGain(); g.gain.value = Math.max(0.05, Math.min(1, staerke)) * streu(0.8, 0.06);
+  q.connect(g).connect(k.ein);
+  q.start(jetzt + 0.002);
+  zapfenLetzter = jetzt; zapfenStimmen.push(jetzt + 0.06); zapfenStatistik.gespielt++;
+  return true;
+}
+
 /** Spielt ein Rezept. stärke 0…1 skaliert Lautstärke (z. B. Fallhöhe). */
 const stimmen: number[] = [];
 const MAX_STIMMEN = 28; // gleichzeitig klingende Aufrufe; mehr überlastet schwache Handys (Aussetzer, leiser werdend)
 
 export function spiele(ctx: AudioContext, rezept: Rezept, staerke = 1, hoehe = 1): void {
+  if (rezept === 'zapfen') { zapfen(ctx, staerke, hoehe); return; } // eigener, leichter Weg (zählt nicht in die Stimmenliste)
   const jetzt = ctx.currentTime;
   while (stimmen.length && stimmen[0]! < jetzt) stimmen.shift();
   if (stimmen.length >= MAX_STIMMEN && staerke < 0.7) return; // leise Nebengeräusche zuerst opfern

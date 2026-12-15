@@ -6,6 +6,15 @@
   import { einst, aendern, type Stil, type Optik } from './einstellungen.svelte';
   import { melde } from '../ui/rueckmeldung';
   import { t, SPRACHEN } from '../texte';
+  import { protokollLesen, protokollLeeren, protokollText } from '../kern/protokoll';
+  let protokollZeilen = $state(0), protokollKopiert = $state(false), protokollFehler = $state(false);
+  const protokollZaehlen = async () => { protokollZeilen = (await protokollLesen()).length; };
+  void protokollZaehlen();
+  async function protokollKopieren() {
+    protokollFehler = false;
+    try { await navigator.clipboard.writeText(protokollText(await protokollLesen())); protokollKopiert = true; setTimeout(() => (protokollKopiert = false), 2500); } catch { protokollFehler = true; }
+  }
+  async function protokollLoeschen() { await protokollLeeren(); await protokollZaehlen(); }
   const STILE: Stil[] = ['ruhe', 'spieltisch', 'bauhaus'];
   const OPTIKEN: Optik[] = ['flach', 'plastisch', 'foto'];
   // Auswahl: nur fertig übersetzte Sprachen, jede in ihrem eigenen Namen. Die Pseudosprache steht nie darin.
@@ -89,6 +98,15 @@
     <h2>{t('rang.einst.titel')}</h2>
     <label class="schalter"><input type="checkbox" checked={einst.ergebnisseTeilen} onchange={(e) => aendern({ ergebnisseTeilen: e.currentTarget.checked })} /> {t('rang.einst.teilen')}</label>
     <p class="leise">{t('rang.einst.text')}</p>
+  </section>
+  <section class="karte">
+    <h2>{t('prot.titel')}</h2>
+    <p class="leise">{t('prot.text', protokollZeilen)}</p>
+    <div class="reihe">
+      <button class="knopf leise" disabled={!protokollZeilen} onclick={protokollKopieren}>{protokollKopiert ? t('profil.kopiert') : t('prot.kopieren')}</button>
+      <button class="knopf leise" disabled={!protokollZeilen} onclick={protokollLoeschen}>{t('prot.leeren')}</button>
+    </div>
+    {#if protokollFehler}<p class="leise" role="status">{t('lobby.kopierFehler')}</p>{/if}
   </section>
 </main>
 
