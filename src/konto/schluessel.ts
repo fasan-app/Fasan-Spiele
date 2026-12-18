@@ -16,11 +16,17 @@ export const neueWoerter = (): string => generateMnemonic(wordlist, 128);
 export const woerterGueltig = (w: string): boolean => validateMnemonic(ordne(w), wordlist);
 
 export function ausWoertern(w: string, konto = 0): Schluessel {
-  const words = ordne(w);
-  if (!validateMnemonic(words, wordlist)) throw new Error('Die Wörter passen nicht zusammen.');
-  const k = HDKey.fromMasterSeed(mnemonicToSeedSync(words)).derive(`m/44'/1237'/${konto}'/0/0`);
+  const k = HDKey.fromMasterSeed(samenAusWoertern(w)).derive(`m/44'/1237'/${konto}'/0/0`);
   if (!k.privateKey) throw new Error('Kein Schlüssel ableitbar');
   return ausPrivat(bytesToHex(k.privateKey));
+}
+
+/// BIP-39-Samen (64 Bytes, ohne Passphrase) der Wörter. Quelle des Konto-Archivschlüssels (konto.ts), den kein öffentlicher
+/// Schlüssel verrät (docs/SICHERHEIT.md in Split, Stufe 1).
+export function samenAusWoertern(w: string): Uint8Array {
+  const words = ordne(w);
+  if (!validateMnemonic(words, wordlist)) throw new Error('Die Wörter passen nicht zusammen.');
+  return mnemonicToSeedSync(words);
 }
 
 export const ausPrivat = (priv: string): Schluessel => ({ priv, pub: bytesToHex(schnorr.getPublicKey(hexToBytes(priv))) });

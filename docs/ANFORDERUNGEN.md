@@ -72,3 +72,8 @@ Wunsch: e2e darf bei kleiner Änderung nicht mehr alles prüfen. Stand: erledigt
 - Töne: ein Geräusch je Zapfen (Abrutschen der Zunge), alle aus einer Klangfamilie, 6 vorgerechnete Varianten, Höhe ±1,5 %, Lautstärke ±6 %; Körper- und Blattanteil neu. Gebaut. Ursache des Tonabbruchs auf dem Handy weiter nicht bewiesen: Protokoll (Einstellungen) zeigt Audiozustand und verworfene Töne je Dreh.
 - Buchstaben-Täfelchen: je Täfelchen eine Spur versetzt, kippt beim Einrasten leicht und federt nach („unperfekter Realismus“). Gebaut.
 - Offen: dynamischer Zoom (Variante B) nicht gebaut, nur C; Zungenschwingung über 120 Hz (höhere Biegemoden) nicht dargestellt; Handy-Messung (Android/iOS) steht aus.
+
+## A44 Sicherheit Stufe 1 (18.12., Nutzer; Spezifikation in Split `docs/SICHERHEIT.md`, später Repo `fasan-sicherheit`)
+- Maximale Sicherheit als Fundament der ganzen Familie, auch gegen Quantenrechner („heute speichern, später entschlüsseln“). Beschlüsse: Gruppen/Räume später über MLS nach Marmot mit hybridem PQ-Verfahren `0x0020`; zwei Wortlisten (12 Identität, 24 Sicherung); sofort Stufe 1.
+- Stufe 1 hier: Konto-Ereignis (Raumschlüssel aller Räume) nicht mehr NIP-44 an sich selbst, sondern versiegelt mit einem Schlüssel aus dem BIP-39-Samen der Wörter (Präfix `fsk2:`, Länge aufgefüllt); alte Form wird gelesen, das eigene alte Ereignis beim Abgleich ersetzt. Gebaut 0.5.18, Beleg `tests/konto.test.ts` (Testvektoren gleich wie Split), `tests/netz-dienst.test.ts` (Ersetzen). Offen: Umschlag, Zeugnis, Meldung (NIP-44 an andere) folgen mit Marmot (Stufe 2).
+

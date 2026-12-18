@@ -5,8 +5,12 @@ import { describe, expect, it } from 'vitest';
 import {
   FluechtigerTresor, IdbTresor, KontoAusnahme, kontoAnlegen, kontoEreignis, kontoEreignisLesen, kontoLaden, kontoSpeichern,
   kontoVergessen, kontoWiederherstellen, kontoZusammenfuehren, mitFarbe, mitName, normalisiereWoerter, type KontoInhalt,
+  KONTO_SIEGEL, kontoArchivSchluessel,
 } from '../src/konto/konto';
-import { RelayPool, type Ereignis } from '../src/netz/nostr';
+import { samenAusWoertern } from '../src/konto/schluessel';
+import { konversationsSchluessel, nip44Entschluesseln, nip44Verschluesseln, oeffnen, polsterLaenge } from '../src/netz/verschluesselung';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import { erstelle, RelayPool, type Ereignis } from '../src/netz/nostr';
 import { TestRelay, bis } from './hilfen/relay';
 
 const VEKTOR = 'leader monkey parrot ring guide accident before fence cannon height naive bean';
@@ -69,7 +73,7 @@ describe('Ablage im Gerät', () => {
   });
 });
 
-describe('Konto-Ereignis (NIP-44 an sich selbst, je Gerät)', () => {
+describe('Konto-Ereignis (versiegelt mit dem Archivschlüssel der Wörter, je Gerät)', () => {
   const inhalt = (stand: number, name: string, raeume: string[], entfernt: string[] = []): KontoInhalt =>
     ({ v: 1, stand, name, farbe: 0, raeume: raeume.map((s) => ({ schluessel: s, relays: ['ws://127.0.0.1:1'] })), entfernt });
 
@@ -84,6 +88,37 @@ describe('Konto-Ereignis (NIP-44 an sich selbst, je Gerät)', () => {
     const fremd = kontoAnlegen();
     expect(kontoEreignisLesen(fremd, e)).toBeNull();
     expect(kontoEreignisLesen(k, { ...e, content: e.content.slice(0, -4) + 'AAA=' })).toBeNull();
+  });
+  it('Stufe 1: Testvektoren wie Split (docs/SICHERHEIT.md)', () => {
+    expect(bytesToHex(samenAusWoertern(VEKTOR))).toBe('173b9c5f0d165502d08a4d122b2c9bf1e33e27806eac119713600a263c1241101dc55fb7cffb8f48a59b19a5ba65b037904f907bb8d08eb5bff8a17e85c2ee93');
+    expect(bytesToHex(kontoArchivSchluessel(VEKTOR))).toBe('cc1f2ed42250a961df80ff4fb200716038d8e8b6c38c28d6c068c176c600674e');
+    expect(bytesToHex(kontoArchivSchluessel(' 1. LEADER, ' + VEKTOR.split(' ').slice(1).join(' ')))).toBe(bytesToHex(kontoArchivSchluessel(VEKTOR)));
+  });
+  it('Stufe 1: versiegelt, mit dem geheimen Schlüssel allein (künftiger Quantenrechner) nicht lesbar; Länge aufgefüllt', () => {
+    const k = kontoWiederherstellen(VEKTOR, 'A');
+    const e = kontoEreignis(k, 'g1', inhalt(1, 'Testperson Amsel', ['aa']));
+    expect(e.content.startsWith(KONTO_SIEGEL)).toBe(true);
+    expect(() => nip44Entschluesseln(e.content, konversationsSchluessel(k.priv, k.pub))).toThrow();
+    expect(() => nip44Entschluesseln(e.content.slice(KONTO_SIEGEL.length), konversationsSchluessel(k.priv, k.pub))).toThrow();
+    const r = kontoEreignisLesen(k, e)!;
+    expect(r.versiegelt).toBe(true);
+    // ohne Wörter (nur der geheime Schlüssel) nicht lesbar
+    expect(kontoEreignisLesen({ ...k, woerter: undefined }, e)).toBeNull();
+    // auf ein anderes Gerät umgehängt (d geändert, AAD passt nicht): nicht lesbar
+    expect(kontoEreignisLesen(k, erstelle(k.priv, { kind: 30078, tags: [['d', 'fasan-spiele:konto:v1:g2'], ['t', 'fasan-spiele:konto']], content: e.content, created_at: e.created_at }))).toBeNull();
+    // Länge verrät wenig: der Klartext ist auf die NIP-44-Stufe aufgefüllt
+    const json = JSON.stringify(inhalt(1, 'Testperson Amsel', ['aa']));
+    const klar = oeffnen(e.content.slice(KONTO_SIEGEL.length), kontoArchivSchluessel(VEKTOR), `fasan-spiele:konto:v1:g1|${k.pub}`);
+    expect(klar.length).toBe(polsterLaenge(json.length));
+    expect(klar.trimEnd()).toBe(json);
+  });
+  it('Stufe 1: alte Form (NIP-44) wird noch gelesen und als alt erkannt', () => {
+    const k = kontoWiederherstellen(VEKTOR, 'A');
+    const alt = erstelle(k.priv, { kind: 30078, tags: [['d', 'fasan-spiele:konto:v1:g1'], ['t', 'fasan-spiele:konto']],
+      content: nip44Verschluesseln(JSON.stringify(inhalt(1, 'Testperson Amsel', ['aa'])), konversationsSchluessel(k.priv, k.pub)), created_at: 1 });
+    const r = kontoEreignisLesen(k, alt)!;
+    expect(r.inhalt.name).toBe('Testperson Amsel');
+    expect(r.versiegelt).toBe(false);
   });
   it('Zusammenführen: Reihenfolge egal, kein Gerät überschreibt das andere, Entfernte bleiben weg, Name vom höchsten Stand', () => {
     const a = { geraet: 'a', inhalt: inhalt(3, 'Name A', ['r1', 'r2']) };

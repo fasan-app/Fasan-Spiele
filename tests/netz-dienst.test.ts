@@ -2,7 +2,9 @@
 // Fasan Spiele – Raumliste und Dienst für die Oberfläche, gegen ein lokales Relay (127.0.0.1). Nur erfundene Daten. MPL-2.0
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FluechtigerTresor, IdbTresor } from '../src/konto/konto';
+import { FluechtigerTresor, IdbTresor, KONTO_SIEGEL, kontoEreignisLesen, kontoWiederherstellen } from '../src/konto/konto';
+import { erstelle, tagWert } from '../src/netz/nostr';
+import { konversationsSchluessel, nip44Verschluesseln } from '../src/netz/verschluesselung';
 import { Raumliste } from '../src/konto/raeume';
 import { NetzAusnahme, NetzDienst } from '../src/netz/dienst';
 import { einladungsLink, neuerRaum } from '../src/netz/raum';
@@ -117,6 +119,28 @@ describe('Dienst', () => {
     // Profiländerung erreicht die anderen in der Partie
     await A.d.profilSetzen('Testperson Ahorn', 2);
     await bis(() => pb.aktuell.mitglieder.some((m) => m.name === 'Testperson Ahorn'), 2000, 'neuer Name');
+  });
+
+  it('Stufe 1: eigenes Konto-Ereignis in alter Form (NIP-44) wird beim Abgleich versiegelt ersetzt', async () => {
+    const relay = await new TestRelay().starten(); aufraeumen.push(() => relay.stoppen());
+    const handy = dienst(relay.url);
+    const a = await handy.d.kontoAnlegen('Testperson Eibe', 1);
+    if (!a.ok) throw new Error();
+    const r1 = await handy.d.raumErstellen('vier');
+    const eigen = () => relay.gespeichert.find((e) => tagWert(e, 't') === 'fasan-spiele:konto')!;
+    await bis(() => !!eigen());
+    const neu = eigen();
+    expect(neu.content.startsWith(KONTO_SIEGEL)).toBe(true);
+    // so lag es bisher auf den Relays: derselbe Inhalt, NIP-44 an sich selbst
+    const k = kontoWiederherstellen(a.woerter, 'x');
+    const klar = kontoEreignisLesen(k, neu)!.inhalt;
+    const alt = erstelle(k.priv, { kind: neu.kind, tags: neu.tags, content: nip44Verschluesseln(JSON.stringify(klar), konversationsSchluessel(k.priv, k.pub)), created_at: neu.created_at - 1 });
+    relay.gespeichert[relay.gespeichert.indexOf(neu)] = alt;
+    expect(eigen().content.startsWith(KONTO_SIEGEL)).toBe(false);
+    await handy.d.kontoAbgleichen();
+    await bis(() => eigen().content.startsWith(KONTO_SIEGEL));
+    expect(kontoEreignisLesen(k, eigen())!.inhalt.raeume.map((r) => r.schluessel)).toHaveLength(1);
+    expect((await handy.d.raeume()).map((r) => r.tag)).toEqual([r1.tag]);
   });
 
   it('weiteres Gerät mit denselben Wörtern findet Räume und Namen; Verlassen wirkt auf allen Geräten', async () => {

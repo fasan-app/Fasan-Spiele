@@ -166,11 +166,12 @@ export class NetzDienst {
     const k = await this.pflicht();
     const pool = new RelayPool(await this.kontoRelays(), this.o.relayOptionen);
     const staende: { geraet: string; inhalt: KontoInhalt }[] = [];
+    let eigenesAlt = false; // eigenes Ereignis noch in der alten Form (NIP-44): sofort versiegelt ersetzen (Stufe 1)
     try {
       await new Promise<void>((fertig) => {
         const uhr = setTimeout(fertig, this.o.abgleichFrist ?? 6000);
         pool.abonnieren([{ kinds: [KIND_DATEN], authors: [k.pub], '#t': [KONTO_T] }], {
-          ereignis: (e) => { const x = kontoEreignisLesen(k, e); if (x) staende.push(x); },
+          ereignis: (e) => { const x = kontoEreignisLesen(k, e); if (x) { staende.push(x); if (x.geraet === k.geraet && !x.versiegelt) eigenesAlt = true; } },
           eose: () => { clearTimeout(uhr); fertig(); },
         });
       });
@@ -186,6 +187,7 @@ export class NetzDienst {
       await kontoSpeichern(this.kontoTresor, neu, k.geraet);
       this.konto = { ...neu, geraet: k.geraet };
     }
+    if (eigenesAlt && k.woerter) await this.kontoVeroeffentlichen().catch(() => false);
     return n;
   }
 

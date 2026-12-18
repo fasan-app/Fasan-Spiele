@@ -6,11 +6,19 @@
 // Konto-Ereignis je Gerät: kind 30078 mit d „fasan-spiele:konto:v1:<gerät>“. Warum je Gerät: Ein ersetzbares Ereignis für das
 // ganze Konto würde ein Gerät mit altem Stand das neuere des anderen überschreiben lassen (der Split-Fehler vom 08.11.,
 // Beschluss 03.12.). So schreibt jedes Gerät nur sein eigenes; gelesen wird die Vereinigung aller. Eigenes d-Präfix, damit Split
-// (d „fs:account:v1“, gleicher Schlüssel, gleiche Art) nie überschrieben wird. MPL-2.0
-import { ausPrivat, ausWoertern, neueWoerter } from './schluessel';
+// (d „fs:account:v1“, gleicher Schlüssel, gleiche Art) nie überschrieben wird.
+//
+// Stufe 1 der Sicherheit (Beschluss 18.12., Spezifikation Split docs/SICHERHEIT.md): Der Inhalt ist nicht mehr NIP-44 an sich
+// selbst – das kann lesen, wer später aus dem öffentlichen Schlüssel den geheimen errechnet (Quantenrechner, „heute speichern,
+// später entschlüsseln“) –, sondern ChaCha20-Poly1305 mit einem Schlüssel aus dem BIP-39-Samen der Wörter (HKDF-SHA256, Salz
+// „fasan/konto-archiv/v1“, info „spiele/konto“), Präfix „fsk2:“. Alte Ereignisse (NIP-44) werden noch gelesen; ein Gerät mit
+// Wörtern ersetzt sein eigenes altes sofort. MPL-2.0
+import { ausPrivat, ausWoertern, neueWoerter, samenAusWoertern } from './schluessel';
 import { erstelle, gueltig, jetztSekunden, tagWert, type Ereignis } from '../netz/nostr';
-import { konversationsSchluessel, nip44Entschluesseln, nip44Verschluesseln, zufall } from '../netz/verschluesselung';
-import { bytesToHex } from '@noble/hashes/utils.js';
+import { jsonAuffuellen, konversationsSchluessel, nip44Entschluesseln, nip44Verschluesseln, oeffnen, versiegeln, zufall } from '../netz/verschluesselung';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 
 export const FARBEN = 6; // Anzahl in spiele/farben.ts (Okabe-Ito)
 export const NAME_MAX = 40;
@@ -175,19 +183,44 @@ export interface KontoInhalt {
 /// vorig = created_at des letzten eigenen Konto-Ereignisses dieses Geräts: Das Relay behält je d nur das Ereignis mit dem
 /// größten created_at (NIP-01), zwei Änderungen in derselben Sekunde würden sonst verloren gehen.
 export function kontoEreignis(k: Konto, geraet: string, inhalt: KontoInhalt, vorig = 0): Ereignis {
-  const konv = konversationsSchluessel(k.priv, k.pub);
-  return erstelle(k.priv, { kind: KIND_DATEN, tags: [['d', kontoD(geraet)], ['t', KONTO_T]], content: nip44Verschluesseln(JSON.stringify(inhalt), konv), created_at: Math.max(jetztSekunden(), vorig + 1) });
+  const d = kontoD(geraet);
+  const json = JSON.stringify(inhalt);
+  const content = k.woerter
+    ? KONTO_SIEGEL + versiegeln(jsonAuffuellen(json), kontoArchivSchluessel(k.woerter), `${d}|${k.pub}`)
+    : nip44Verschluesseln(json, konversationsSchluessel(k.priv, k.pub)); // ohne Wörter (heute nicht möglich) bleibt nur die alte Form
+  return erstelle(k.priv, { kind: KIND_DATEN, tags: [['d', d], ['t', KONTO_T]], content, created_at: Math.max(jetztSekunden(), vorig + 1) });
 }
 
-/// Liest ein eigenes Konto-Ereignis; null, wenn es nicht von diesem Konto ist oder nicht lesbar.
-export function kontoEreignisLesen(k: Konto, e: Ereignis): { geraet: string; inhalt: KontoInhalt } | null {
+/// Präfix des versiegelten Konto-Ereignisses (gleich wie Split).
+export const KONTO_SIEGEL = 'fsk2:';
+
+const archivSchluessel = new Map<string, Uint8Array>();
+
+/// Konto-Archivschlüssel (32 Bytes) der Wörter; einmal je Wörter berechnet (der Samen sind 2048 Runden PBKDF2).
+export function kontoArchivSchluessel(woerter: string): Uint8Array {
+  const w = normalisiereWoerter(woerter);
+  let s = archivSchluessel.get(w);
+  if (!s) {
+    s = hkdf(sha256, samenAusWoertern(w), utf8ToBytes('fasan/konto-archiv/v1'), utf8ToBytes('spiele/konto'), 32);
+    archivSchluessel.set(w, s);
+  }
+  return s;
+}
+
+/// Liest ein eigenes Konto-Ereignis; null, wenn es nicht von diesem Konto ist oder nicht lesbar. versiegelt = neue Form (Stufe 1).
+export function kontoEreignisLesen(k: Konto, e: Ereignis): { geraet: string; inhalt: KontoInhalt; versiegelt: boolean } | null {
   if (!gueltig(e) || e.pubkey !== k.pub || e.kind !== KIND_DATEN) return null;
   const d = tagWert(e, 'd') ?? '';
   if (!d.startsWith('fasan-spiele:konto:v1:')) return null;
   try {
-    const i = JSON.parse(nip44Entschluesseln(e.content, konversationsSchluessel(k.priv, k.pub))) as KontoInhalt;
+    const versiegelt = e.content.startsWith(KONTO_SIEGEL);
+    if (versiegelt && !k.woerter) return null;
+    const klar = versiegelt
+      ? oeffnen(e.content.slice(KONTO_SIEGEL.length), kontoArchivSchluessel(k.woerter!), `${d}|${k.pub}`)
+      : nip44Entschluesseln(e.content, konversationsSchluessel(k.priv, k.pub));
+    const i = JSON.parse(klar) as KontoInhalt;
     if (i.v !== 1 || !Array.isArray(i.raeume)) return null;
-    return { geraet: d.slice('fasan-spiele:konto:v1:'.length), inhalt: i };
+    return { geraet: d.slice('fasan-spiele:konto:v1:'.length), inhalt: i, versiegelt };
   } catch {
     return null;
   }
