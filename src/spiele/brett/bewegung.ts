@@ -5,29 +5,53 @@
 import { einst } from '../../app/einstellungen.svelte';
 
 export const wenigerBewegung = () => einst.weniger || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-const SANFT = 'cubic-bezier(.22,.8,.3,1)';
 
-/** Svelte-Aktion: Stein kommt beim Erscheinen aus der Richtung (dx, dy) in Brett-Einheiten; `weg` = Zwischenpunkte (Mehrfachschlag). */
-export function herein(n: Element, a: { dx: number; dy: number; weg?: [number, number][]; schritt?: number } | null) {
-  if (!a || (!a.dx && !a.dy) || wenigerBewegung()) return;
-  const punkte: [number, number][] = [[a.dx, a.dy], ...(a.weg ?? []), [0, 0]];
-  let laenge = 0;
-  for (let i = 1; i < punkte.length; i++) laenge += Math.hypot(punkte[i]![0] - punkte[i - 1]![0], punkte[i]![1] - punkte[i - 1]![1]);
-  const dauer = a.schritt ? a.schritt * (punkte.length - 1) : Math.min(260 * (punkte.length - 1), 200 + laenge * 0.28);
-  let bis = 0;
-  const frames = punkte.map(([x, y], i) => {
-    if (i) bis += Math.hypot(x - punkte[i - 1]![0], y - punkte[i - 1]![1]);
-    return { transform: `translate(${x}px, ${y}px)`, offset: laenge ? bis / laenge : i / (punkte.length - 1) };
-  });
-  (n as HTMLElement).animate(frames, { duration: dauer, easing: a.schritt ? 'linear' : SANFT });
+type Herein = { dx: number; dy: number; weg?: [number, number][]; schritt?: number } | null;
+const punkteVon = (a: NonNullable<Herein>): [number, number][] => [[a.dx, a.dy], ...(a.weg ?? []), [0, 0]];
+/** Zeit eines Teilstücks: wie von Hand gehoben und gesetzt, längere Wege etwas länger (ms) */
+export const stueck = (l: number) => Math.round(Math.max(260, Math.min(440, 230 + l * 0.2)));
+/** Gesamtdauer von `herein` in ms (für den Ablauf: der Computer zieht erst, wenn der Stein liegt) */
+export function hereinDauer(a: Herein): number {
+  if (!a || (!a.dx && !a.dy) || wenigerBewegung()) return 0;
+  const p = punkteVon(a); let d = 0;
+  for (let i = 1; i < p.length; i++) d += a.schritt ?? stueck(Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]));
+  return d + 90;
 }
 
-/** Svelte-Aktion: geschlagener Stein bleibt kurz stehen und schrumpft dann weg (bleibt danach unsichtbar). */
+/**
+ * Svelte-Aktion: Stein kommt beim Erscheinen aus (dx, dy) in Brett-Einheiten, über `weg` (Mehrfachschlag). Wie von Hand: je Teilstück
+ * anheben (größer, Schatten weiter weg; ausrollend), absetzen (fallend schneller), am Ziel kurz nachfedern. Nur transform.
+ */
+export function herein(n: Element, a: Herein) {
+  if (!a || (!a.dx && !a.dy) || wenigerBewegung()) return;
+  const el = n as SVGGElement;
+  el.style.transformBox = 'fill-box'; el.style.transformOrigin = 'center';
+  const p = punkteVon(a), zeiten = p.slice(1).map((q, i) => a.schritt ?? stueck(Math.hypot(q[0] - p[i]![0], q[1] - p[i]![1])));
+  const dauer = hereinDauer(a), tr = (x: number, y: number, s: number) => `translate(${x}px, ${y}px) scale(${s})`;
+  const k: Keyframe[] = [];
+  let t = 0;
+  for (let i = 0; i < p.length - 1; i++) {
+    const [ax, ay] = p[i]!, [bx, by] = p[i + 1]!, l = Math.hypot(bx - ax, by - ay), hub = Math.min(1.16, 1.08 + l / 2500);
+    k.push({ offset: t / dauer, transform: tr(ax, ay, 1), easing: 'cubic-bezier(.3,.6,.5,1)' });
+    k.push({ offset: (t + zeiten[i]! * 0.45) / dauer, transform: tr(ax + (bx - ax) * 0.5, ay + (by - ay) * 0.5 - 8, hub), easing: 'cubic-bezier(.5,0,.75,.45)' });
+    t += zeiten[i]! * 0.9;
+    k.push({ offset: t / dauer, transform: tr(bx, by, i === p.length - 2 ? 0.96 : 0.98), easing: 'ease-out' });
+    t += zeiten[i]! * 0.1;
+  }
+  k.push({ offset: Math.min(1, (t + 45) / dauer), transform: tr(0, 0, 1.02), easing: 'ease-out' }, { offset: 1, transform: tr(0, 0, 1) });
+  el.animate(k, { duration: dauer });
+}
+
+/** Svelte-Aktion: geschlagener Stein bleibt kurz liegen und wird dann abgehoben (wird größer, zum Betrachter hin, und verschwindet). */
 export function hinaus(n: Element, verzoegerung = 220) {
   const el = n as SVGGraphicsElement;
   el.style.transformBox = 'fill-box'; el.style.transformOrigin = 'center';
   if (wenigerBewegung()) { el.style.opacity = '0'; return; }
-  el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.4)' }], { duration: 300, delay: verzoegerung, easing: 'ease-in', fill: 'forwards' });
+  el.animate([
+    { opacity: 1, transform: 'translate(0, 0) scale(1)', easing: 'cubic-bezier(.3,.6,.5,1)' },
+    { opacity: 1, transform: 'translate(0, -6px) scale(1.14)', offset: 0.35, easing: 'ease-in' },
+    { opacity: 0, transform: 'translate(0, -22px) scale(1.3)' },
+  ], { duration: 420, delay: verzoegerung, fill: 'forwards' });
 }
 
 export interface Laufweg {

@@ -10,13 +10,23 @@
   import { Partie } from '../brett/partie.svelte';
   import { melde } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
-  import { herein, hinaus } from '../brett/bewegung';
+  import { herein, hereinDauer, hinaus } from '../brett/bewegung';
   import { PUNKTE, NACHBARN, STEINE, muehleRegeln as R, springt, vorSchlag, type MuehleZug } from './regeln';
   import type { Ende } from '../../kern/regeln';
 
+  let landeZeit = $state(0); // ms bis der gezogene Stein liegt (dann wird ein geschlagener abgehoben)
   let bewegt = $state(-1); // Zugzahl, deren Zug gerade gezeigt wird (nur nach echtem Ziehen, nicht nach Rückgängig/Laden)
   const partie = new Partie('muehle', R, () => new Worker(new URL('./ki.worker.ts', import.meta.url), { type: 'module' }), {
-    zug: (z) => { bewegt = partie.laenge; melde(z.schlag !== null ? 'gut' : 'setzen'); wahl = null; offen = null; },
+    zug: (zz) => {
+      const z0 = partie.zustand;
+      bewegt = partie.laenge; wahl = null; offen = null;
+      // Ton beim Aufsetzen; der Computer zieht erst, wenn der Stein liegt und ein geschlagener abgehoben ist
+      const [dx, dy] = zuletzt && z0 ? herkunft(zuletzt, mover, z0.hand[mover as 0 | 1]) : [0, 0], d = hereinDauer({ dx, dy });
+      landeZeit = d;
+      setTimeout(() => melde('setzen'), Math.max(0, d - 100));
+      if (zz.schlag !== null) setTimeout(() => melde('gut'), d + 140);
+      partie.belegtBis = performance.now() + d + (zz.schlag !== null ? 120 + 420 : 0);
+    },
     ende: (sieg) => {
       melde(sieg === false ? 'tick' : 'ende');
       if (sieg) setTimeout(() => konfetti(140), 400); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.muehle'), 5), 400);
@@ -146,7 +156,7 @@
           {/if}
         {/each}
         {#if frisch && zuletzt?.schlag != null}
-          {#key partie.laenge}<g class="weg" use:hinaus><Stein x={X(zuletzt.schlag)} y={Y(zuletzt.schlag)} p={z.amZug} /></g>{/key}
+          {#key partie.laenge}<g class="weg" use:hinaus={landeZeit + 120}><Stein x={X(zuletzt.schlag)} y={Y(zuletzt.schlag)} p={z.amZug} /></g>{/key}
         {/if}
         <circle cx={X(zeiger)} cy={Y(zeiger)} r="48" fill="none" stroke="var(--akzent)" stroke-width="4" class="zeiger" />
       </svg>

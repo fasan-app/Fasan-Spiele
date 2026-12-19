@@ -10,7 +10,7 @@
   import { Partie } from '../brett/partie.svelte';
   import { melde } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
-  import { herein, hinaus } from '../brett/bewegung';
+  import { herein, hereinDauer, hinaus, stueck } from '../brett/bewegung';
   import { dameRegeln as R, VARIANTEN, wertungsKlasse, besitzer, istDame, muss, reihe, spalte, schlagfelder, type DameZug } from './regeln';
   import type { Ende } from '../../kern/regeln';
   import { buchen } from '../../kern/wertung';
@@ -18,7 +18,13 @@
 
   let bewegt = $state(-1); // Zugzahl, deren Zug gerade gezeigt wird (nur nach echtem Ziehen, nicht nach Rückgängig/Laden)
   const partie = new Partie('dame', R, () => new Worker(new URL('./ki.worker.ts', import.meta.url), { type: 'module' }), {
-    zug: () => { bewegt = partie.laenge; melde(partie.zustand?.genommen.length ? 'gut' : 'setzen'); weg = []; },
+    zug: () => {
+      bewegt = partie.laenge; weg = [];
+      // Ton beim Aufsetzen, nicht beim Anheben; der Computer zieht erst, wenn alles liegt
+      const d = hereinDauer(kurve), n = partie.zustand?.genommen.length ?? 0;
+      setTimeout(() => melde(n ? 'gut' : 'setzen'), Math.max(0, d - 100));
+      partie.belegtBis = performance.now() + Math.max(d, n ? abhebZeit(n - 1) + 420 : 0);
+    },
     ende: (sieg, info) => {
       // Wertung (A31): nur gegen den Computer und nur mit einer Vorlage; freie Regelsätze werden nie gebucht (kern/wertung.ts)
       const k = info.zustand ? wertungsKlasse(info.zustand) : '';
@@ -77,10 +83,12 @@
     else if (e.key === 'Escape') weg = [];
   }
 
-  // Bewegung des letzten Zugs: der Stein gleitet über alle Landefelder, geschlagene Steine blenden nacheinander aus.
+  // Bewegung des letzten Zugs: der Stein wird über alle Landefelder gehoben, geschlagene Steine werden abgehoben, sobald er über ihnen ist.
   const zuletzt = $derived(z?.letzter ?? null);
   const frisch = $derived(bewegt === partie.laenge && !!zuletzt);
   const nachZ = $derived(zuletzt ? zuletzt.pfad[zuletzt.pfad.length - 1]! : -1);
+  /** Wann der k-te geschlagene Stein abgehoben wird: wenn der springende Stein über ihm ist */
+  const abhebZeit = (k: number) => Math.round(stueck(283) * (k + 0.5));
   const kurve = $derived.by(() => {
     if (!zuletzt || !frisch) return { dx: 0, dy: 0, weg: [] as [number, number][] };
     const p = zuletzt.pfad, ende = p[p.length - 1]!;
@@ -129,7 +137,7 @@
         {#if frisch}
           {#key partie.laenge}
             {#each z.genommen as [f, v], k (f)}
-              <g class="weg" use:hinaus={220 + k * 180}><Stein x={X(f)} y={Y(f)} r={38} p={besitzer(v)} dame={istDame(v)} /></g>
+              <g class="weg" use:hinaus={abhebZeit(k)}><Stein x={X(f)} y={Y(f)} r={38} p={besitzer(v)} dame={istDame(v)} /></g>
             {/each}
           {/key}
         {/if}

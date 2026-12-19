@@ -33,6 +33,8 @@ export class Partie<S, Z> {
   private worker: Worker | null = null;
   private anfrage = 0;
   private uhren: ReturnType<typeof setTimeout>[] = [];
+  /** Bis wann die Ansicht noch einen Stein bewegt (performance.now()); der Computer zieht erst danach. */
+  belegtBis = 0;
   private strom = Strom.frisch();
 
   constructor(readonly id: string, readonly regeln: Regeln<S, Z>, private readonly neuerWorker: () => Worker,
@@ -200,7 +202,7 @@ export class Partie<S, Z> {
     this.worker ??= this.neuerWorker();
     this.worker.onmessage = (e: MessageEvent<{ id: number; zug: Z }>) => {
       if (e.data.id !== this.anfrage) return;
-      const rest = Math.max(0, mindest - (performance.now() - start));
+      const jetzt = performance.now(), rest = Math.max(0, mindest - (jetzt - start), this.belegtBis - jetzt + 120); // erst wenn der letzte Stein liegt
       this.uhren.push(setTimeout(() => { if (id !== this.anfrage) return; this.denkt = false; this.ziehen(e.data.zug, true); }, rest));
     };
     this.worker.postMessage({ zustand: $state.snapshot(k.zustand), stufe: this.modus.stufe, id });
