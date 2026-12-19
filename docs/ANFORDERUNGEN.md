@@ -83,3 +83,11 @@ Wunsch: e2e darf bei kleiner Änderung nicht mehr alles prüfen. Stand: erledigt
 - Rad greifen fühlt sich schlecht an: Schwung wird beim Loslassen überbrückt, alle Zwischenpunkte des Fingers, tote Zone an der Nabe, Zunge reagiert schon beim Ziehen, Griff-Rückmeldung. Stand: gebaut, Gefühl auf dem Handy noch zu bestätigen.
 - Nahsicht zeigt die Beschriftung des Feldes (quer, unter den Stiften). Stand: fertig.
 - Zunge und Zapfen glitchen: Ursachen Loslassen-Sprung, übersprungene Zapfen bei hoher Drehzahl, Abtastung gegen Zapfenfrequenz. Behoben, siehe tests/radphysik.test.ts. Stand: fertig.
+
+## A46 Realismus statt 0815 (19.12., Nutzer: „Vorgaben für alle Spiele … in Perfektion umgesetzt, nicht 0815“)
+- Glücksrad: Rad beim eigenen Drehen groß mit vollem Fokus; Zunge an den gezeichneten Zapfen als unüberwindbarem Widerstand, vor/zurück gleich; Wiederholung wie Vier gewinnt (in der App, Schritt für Schritt, speichern). Stand: fertig (0.5.20), Greifgefühl auf dem Handy offen.
+- Sperrsteine: Farben im Spielmenü einstellbar, Sperrsteine standardmäßig weiß. Stand: fertig.
+- Sperrsteine: Figuren laufen abgehackt, letzte Schritte übersprungen. Stand: behoben (Hüpfer je Feld, Computer wartet).
+- Sperrsteine: Würfel minderwertig. Stand: 3D-Würfel mit Flug, Aufschlägen, Kippen, Licht und Schatten.
+- Alle übrigen Spiele: Animationen auf denselben Anspruch prüfen. Stand: offen.
+

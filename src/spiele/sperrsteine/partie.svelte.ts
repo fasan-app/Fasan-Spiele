@@ -23,6 +23,8 @@ export class SperrPartie {
   geladen = $state(false);
   bilanz = $state<Bilanz>({});
   private uhr: ReturnType<typeof setTimeout> | undefined;
+  /** Bis wann die Ansicht noch zeigt (Würfel rollt, Figur läuft; performance.now()): der Computer handelt erst danach. */
+  belegtBis = 0;
   private strom = Strom.frisch();
 
   constructor(private readonly bei: { zug?: (z: Z, alt: S, neu: S, computer: boolean) => void; ende?: (sieger: number, sieg: boolean | null) => void } = {}) {}
@@ -99,7 +101,8 @@ export class SperrPartie {
     if (!k || !m || this.ende || !this.istComputer) return;
     const s = k.zustand, stufe = m.plaetze[s.aktiv]!;
     this.denkt = true;
-    const warte = sofort ? 300 : s.phase === 'wurf' ? 450 + this.strom.bruch() * 350 : R.zuege(s).length <= 1 ? 500 + this.strom.bruch() * 250 : 650 + this.strom.bruch() * 700;
+    const nachdenken = sofort ? 300 : s.phase === 'wurf' ? 450 + this.strom.bruch() * 350 : R.zuege(s).length <= 1 ? 500 + this.strom.bruch() * 250 : 650 + this.strom.bruch() * 700;
+    const warte = Math.max(0, this.belegtBis - (typeof performance !== 'undefined' ? performance.now() : 0)) + nachdenken; // erst schauen, dann denken
     clearTimeout(this.uhr);
     this.uhr = setTimeout(() => {
       this.denkt = false;

@@ -37,7 +37,7 @@
   let s = $state<S | null>(null), namen: string[] = $state([]), arten: Art[] = $state([]);
   let radOffen = $state(false), radWartet = $state(false), radMensch = $state(false), radText = $state(''), beschaeftigt = $state(false);
   let loesenOffen = $state(false), eingabe = $state(''), meldung = $state(''), feldEl: HTMLInputElement | undefined = $state();
-  let hatAufnahme = $state(false), nimmtAuf = $state(false);
+  let hatAufnahme = $state(false), wiederOffen = $state(false);
   let radKomp: Rad | undefined = $state(), radFlaeche: HTMLElement | undefined = $state();
   let gesehen: string[] = $state([]), kiStrom = Strom.frisch();
   // Regelsatz (A31): gewählt auf der Vorschaltseite, geht beim Start in `optionen.regelsatz`; Wertung nur gegen den Computer
@@ -241,6 +241,11 @@
     gebucht = b ? { art: 'gewertet', klasse: k, b } : { art: 'frei' };
   }
 
+  /** Wiederholung der letzten Drehung: Rad im vollen Fokus, angehalten am Anfang (wie bei Vier gewinnt) */
+  function wiederAuf() {
+    if (beschaeftigt || radOffen || !radKomp?.wiederholung()) return;
+    radText = t('gr.wiederholung'); radMensch = true; radWartet = false; wiederOffen = true; radOffen = true;
+  }
   /** Rad öffnen; Menschen wischen selbst, Computer drehen nach kurzer Pause mit zufälligem Schwung */
   async function radAuf(menschlich: boolean) {
     radText = menschlich ? t('gr.radWisch') : t('gr.radDreht', namen[s!.aktiv]!);
@@ -388,7 +393,7 @@
     {/snippet}
   </Vorschalt>
 {:else if s}
-  <div class="spiel">
+  <div class="spiel" class:fokus={radOffen && radMensch}>
     <div class="spieler" style:--n={s.n}>
       {#each s.spieler as p, i (i)}
         <div class="sp" class:dran={i === s.aktiv && s.phase !== 'ende' && s.phase !== 'rundenende'}>
@@ -408,7 +413,7 @@
     </div>
     <p class="kategorie"><span>{wand(s).raetsel.kategorie}</span><span class="leise zahl">{rechts}</span></p>
     <p class="nur-leser" aria-live="polite">{meldung}</p>
-    <div class="unten">
+    <div class="unten" class:voll={radOffen && radMensch}>
     <div class="steuer" inert={radOffen} class:weg={radOffen}>
     <div class="status"><p class="m1">{meldung}</p><p class="m2 leise">{aufforderung()}</p></div>
 
@@ -416,7 +421,7 @@
       <button class="knopf drehen" onclick={() => void radAuf(true)} disabled={!kannDrehen}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-width="1.4" /></svg>
         {t('gr.amRadDrehen')}</button>
-        {#if hatAufnahme}<button class="knopf leise aufnahme" onclick={() => { nimmtAuf = radKomp?.aufnehmen(() => (nimmtAuf = false)) ?? false; }} aria-label={t(nimmtAuf ? 'gr.videoAus' : 'gr.videoAn')}>{nimmtAuf ? '■' : '🎬'}</button>{/if}
+        {#if hatAufnahme}<button class="knopf leise aufnahme" disabled={beschaeftigt} onclick={wiederAuf}>{t('gr.wiederholung')}</button>{/if}
     </div>
 
     <div class="tastatur" role="group" aria-label={t('gr.buchstaben')}>
@@ -432,10 +437,10 @@
     <p class="leise hinweis">{t('gr.hinweis', KONSONANTEN.length - KONSONANTEN.filter((k) => s!.gerufen.includes(k)).length, geld(preis))}</p>
     </div>
     <!-- Rad im Spielfluss: ersetzt nur Knöpfe und Tastatur, Tafel und Buchstaben bleiben im Bild, nichts springt (kein fixed) -->
-    <div class="radpanel" class:offen={radOffen} class:mensch={radMensch} inert={!radOffen} bind:this={radFlaeche}>
-      <Rad bind:this={radKomp} {felder} wartet={radWartet} onschwung={(v) => void drehen(v)} onaufnahme={() => (hatAufnahme = true)} />
+    <div class="radpanel" class:offen={radOffen} class:mensch={radMensch} class:wieder={wiederOffen} inert={!radOffen} bind:this={radFlaeche}>
+      <Rad bind:this={radKomp} {felder} wartet={radWartet} onschwung={(v) => void drehen(v)} onaufnahme={() => (hatAufnahme = true)} onwiederende={() => { wiederOffen = false; radOffen = false; }} />
       <p class="radtext" aria-live="polite">{radText}</p>
-      <div class="radknoepfe" style:visibility={radWartet ? "visible" : "hidden"}>
+      <div class="radknoepfe" style:visibility={radWartet ? "visible" : "hidden"} style:display={wiederOffen ? "none" : null}>
         <button class="knopf leise" disabled={!radWartet} onclick={() => (radOffen = false)}>{t('app.zurueck')}</button>
         <button class="knopf" disabled={!radWartet} onclick={() => void drehen(1200)}>{t('gr.drehen')}</button>
       </div>
@@ -551,7 +556,7 @@
   .gross { min-height: 56px; font-size: 18px; margin-top: var(--a2); }
 
   /* Feste Spielfläche ohne Scrollen (Nutzer 15.12.): Das Spiel füllt den Rahmen, die Tastaturzeilen dehnen sich mit; erst unter dem Mindestmaß scrollt der Rahmen */
-  .spiel { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; max-width: 640px; width: 100%; margin: 0 auto; }
+  .spiel { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; max-width: 640px; width: 100%; margin: 0 auto; }
   .spieler { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
   .sp { display: grid; gap: 0; padding: 6px var(--a2); border-radius: var(--r2); background: var(--flaeche); border: 2px solid var(--linie); min-width: 0; transition: border-color var(--dauer), background var(--dauer); }
   .sp.dran { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche)); }
@@ -585,13 +590,13 @@
   .kategorie .zahl { font-weight: 400; font-size: 14px; }
   .unten { position: relative; flex: 1 1 auto; display: grid; }
   .steuer { display: grid; gap: 6px; grid-template-rows: auto auto minmax(0, 1fr) auto; transition: opacity 160ms; }
-  .steuer.weg { opacity: 0; visibility: hidden; transition: opacity 160ms, visibility 0s linear 160ms; }
+  .steuer.weg { visibility: hidden; }
   .status { min-height: 60px; display: grid; align-content: center; gap: 2px; }
   .status p { margin: 0; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .m1 { font-weight: 700; min-height: 1.35em; }
   .m2 { font-size: 14px; min-height: 1.35em; }
   .drehzeile { display: flex; gap: 8px; }
-  .drehzeile .aufnahme { min-height: 48px; min-width: 48px; font-size: 20px; flex: 0 0 auto; white-space: nowrap; }
+  .drehzeile .aufnahme { min-height: 48px; flex: 0 0 auto; white-space: nowrap; }
   .drehen { min-height: 48px; font-size: 17px; gap: var(--a2); flex: 1 1 0; min-width: 0; width: auto; }
   .tastatur { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(4, minmax(36px, 1fr)); gap: 5px; }
   @media (max-height: 680px) { .hinweis { display: none; } }
@@ -607,10 +612,16 @@
   .wertung { margin: 0 0 var(--a3); font-size: 14px; min-height: 20px; line-height: 20px; }
 
   /* Radpanel: liegt über Knöpfen und Tastatur (gleiche Fläche, kein fixed); das Rad passt sich der Höhe an (Containerhöhe cqh) */
-  .radpanel { position: absolute; inset: 0; container-type: size; display: grid; justify-items: center; align-content: center; gap: 6px; opacity: 0; visibility: hidden; transition: opacity 160ms, visibility 0s linear 160ms;
+  /* Wechsel ohne Überblenden (Regel: alte und neue Ansicht nie übereinander), also sofort */
+  .radpanel { position: absolute; inset: 0; container-type: size; display: grid; justify-items: center; align-content: center; gap: 6px; visibility: hidden;
     --unter: 36px; --rw: min(100cqw, 440px, calc((100cqh - var(--unter) - 6px) / 1.5439)); }
-  .radpanel.mensch { --unter: 90px; }
-  .radpanel.offen { opacity: 1; visibility: visible; transition: opacity 160ms, visibility 0s; }
+  .radpanel.offen { visibility: visible; }
+  /* Selbst drehen (Nutzer 19.12.): voller Fokus aufs Rad. Das Panel deckt das ganze Spiel ab, Spieler und Tafel sind so lange weg.
+     Beim Computer bleibt die Tafel sichtbar, damit man währenddessen überlegen kann. Nichts verschiebt sich: nur die Ebene wechselt. */
+  .unten.voll { position: static; }
+  .radpanel.mensch { --unter: 90px; --rw: min(100cqw, 620px, calc((100cqh - var(--unter) - 6px) / 1.5439)); background: var(--grund); z-index: 2; }
+  .spiel.fokus > :not(.unten) { visibility: hidden; }
+  .radpanel.wieder { --unter: 160px; }
   .radtext { margin: 0; height: 1.3em; line-height: 1.3; font-size: 18px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .radknoepfe { display: flex; gap: var(--a2); min-height: 48px; width: 100%; max-width: 360px; }
   .radknoepfe .knopf { flex: 1; }

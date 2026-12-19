@@ -15,14 +15,13 @@
 export const ZAPFEN = 3;
 export const SCHRITT = 1 / 960; // größter Rechenschritt in Sekunden (bei schnellem Rad kleiner, damit kein Zapfen übersprungen wird)
 export const TAKT = 960; // gespeicherte Stützstellen je Sekunde (Abspielen läuft linear dazwischen)
-const FEDER = 2.2; // Rückstellung der Zunge je Grad Auslenkung (in Grad/s² je Grad, Masse des Rades = 1): sehr leicht wie beim echten Rad
-const VORSPANNUNG = 0.6; // Grad: Grundspannung der Feder; sie ist schwächer als die Reibung, das Rad bleibt also mit gebogener Zunge am Stift stehen
-const AUSLENKUNG_MAX = 5.5; // Grad Radweg, bis der Stift an der Zunge vorbei ist (bei kleinem Zapfenabstand kleiner)
+const FEDER = 0.663; // Rad-Beschleunigung (Grad/s²) je Einheit Zungenausschlag bei seitlichem Druck: sehr leicht wie beim echten Rad
 const STOSS = 0.004; // Massenverhältnis Zunge/Rad: so viel Schwung nimmt jeder Aufprall (leichte Zunge, schweres Rad: viele Umdrehungen)
 const ZAEHIGKEIT = 0.05; // 1/s: Luft und Lager (sehr leicht gelagert: bremst schnelle Drehung nur wenig)
 const TROCKEN = 20; // Grad/s²: trockene Reibung (bringt das Rad zuletzt zum Stehen)
-const ZUNGE_FREI = 10100; // Eigenfrequenz² der freien Zunge (ca. 16 Hz): so langsam, dass man das Nachschwingen sieht und es bei 60 Bildern/s nicht flimmert
-const ZUNGE_DAEMPF = 24; // Dämpfung (Grad/s je Grad/s): etwa 4 sichtbare Schwünge, nach rund 0,3 s Ruhe
+const ZUNGE_FREI = 63165; // Eigenfrequenz² der freien Zunge (40 Hz): leichtes, steifes Blatt; es folgt dem Zapfen und fliegt nicht weit
+const ZUNGE_DAEMPF = 60; // Dämpfung: wenige sichtbare Schwünge, nach rund 0,1 s Ruhe
+const ANSCHLAG = 5.5; // Einheiten: weiter biegt sich das Blatt nicht (Halterplatte), es prallt weich zurück
 const MAX_ZEIT = 16; // Sekunden
 
 export interface Anschlag { t: number; /** Radgeschwindigkeit beim Anschlag in Grad/s (mit Vorzeichen). */ v: number; art: 'stift' | 'schnapp' }
@@ -48,39 +47,112 @@ export const feldVon = (winkel: number, felder: number): number => {
 export interface ZungenSchritt { kraft: number; stift: boolean; schnapp: boolean }
 
 /**
- * Die Zunge als dünnes Blatt (Federschwinger). Am Zapfen liegt sie an und folgt ihm (Auslenkung p = Lage des Zapfens zur Ruhelage);
- * ist der Zapfen vorbei, rutscht sie ab (Ruhe, Geschwindigkeit 0: der Zapfen ist weg, nichts schleudert sie an) und schwingt auf beide
- * Seiten nach. Dieselbe Klasse rechnet die vorab berechnete Bahn und die Zunge beim Ziehen mit dem Finger: dasselbe Verhalten.
+ * Gemeinsame Geometrie von Zeichnung und Physik (Einheiten des Rades, Radmitte (0,0), y nach unten): Die Zunge ist am Halter bei
+ * (0, HALTER_Y) eingespannt und hängt ZUNGE_L lang nach unten. Die Zapfen sind Kreise auf dem Radius ZAPFEN_KREIS, jeder ZAPFEN-te
+ * (Feldgrenze) ist größer. Die Zunge biegt sich wie ein Freiträger mit Last an der Spitze: seitlich x(s) = δ·b(s), b(s) = (3s² − s³)/2,
+ * und wird dabei in der Länge kürzer (die Spitze hebt sich um 0,6·δ²/L). Nur so kann ein Zapfen unter der Spitze durch: Er kommt
+ * erst vorbei, wenn sich die Spitze weit genug gehoben hat. Dieselben Zahlen zeichnen Rad und Nahsicht.
+ */
+export const GEO = { HALTER_Y: -213, ZUNGE_L: 20, ZAPFEN_KREIS: 190, ZAPFEN_GROSS: 3.4, ZAPFEN_KLEIN: 2.8 } as const;
+const N_KURVE = 14;
+/** Halbe Blattdicke bei s (0 Fuß, 1 Spitze) */
+export const blattHalb = (s: number): number => (2.3 - 0.9 * s) / 2;
+/** Punkt der gebogenen Zunge bei s ∈ [0,1] für Ausschlag δ (Einheiten, + = Spitze nach rechts). */
+export function zungenPunkt(d: number, s: number): [number, number] {
+  const L = GEO.ZUNGE_L, b = (3 * s * s - s * s * s) / 2, kurz = (d * d) / (2 * L) * (3 * s ** 3 - 2.25 * s ** 4 + 0.45 * s ** 5);
+  return [d * b, GEO.HALTER_Y + L * s - kurz];
+}
+// Vorberechnet: Biegeform b(s) und Verkürzungsform je Stützpunkt der Kurve (die Kollision läuft viele tausend Mal je Drehung)
+const KB = new Float64Array(N_KURVE + 1), KK = new Float64Array(N_KURVE + 1), KY = new Float64Array(N_KURVE + 1), KH = new Float64Array(N_KURVE + 1);
+for (let i = 0; i <= N_KURVE; i++) {
+  const s = i / N_KURVE;
+  KB[i] = (3 * s * s - s * s * s) / 2; KK[i] = (3 * s ** 3 - 2.25 * s ** 4 + 0.45 * s ** 5) / (2 * GEO.ZUNGE_L);
+  KY[i] = GEO.HALTER_Y + GEO.ZUNGE_L * s; KH[i] = blattHalb(s);
+}
+/** Abstand des Kreismittelpunkts (cx, cy) zur Zunge (Mittellinie minus halbe Blattdicke), Normale dorthin, x der Spitze. */
+export function freiraum(d: number, cx: number, cy: number): { frei: number; spitzeX: number; nx: number; ny: number; s: number } {
+  let best = Infinity, bx = 0, by = 0, bs = 0, bh = 0, px = 0, py = KY[0]!;
+  const dd2 = d * d;
+  for (let i = 1; i <= N_KURVE; i++) {
+    const qx = d * KB[i]!, qy = KY[i]! - dd2 * KK[i]!, vx = qx - px, vy = qy - py, ll = vx * vx + vy * vy;
+    const u = Math.max(0, Math.min(1, ((cx - px) * vx + (cy - py) * vy) / ll)), x = px + u * vx, y = py + u * vy, ex = cx - x, ey = cy - y, q = ex * ex + ey * ey;
+    if (q < best) { best = q; bx = x; by = y; bs = (i - 1 + u) / N_KURVE; bh = KH[i - 1]! + u * (KH[i]! - KH[i - 1]!); }
+    px = qx; py = qy;
+  }
+  const n = Math.sqrt(best) || 1;
+  return { frei: n - bh, spitzeX: px, nx: (cx - bx) / n, ny: (cy - by) / n, s: bs };
+}
+
+/** Größter Radweg je Rechenschritt in Grad: ein Zapfen wandert höchstens 0,8 Einheiten (weniger als sein Radius), kann also nie durch die Zunge springen. */
+export const SCHRITT_GRAD = 0.8 / (GEO.ZAPFEN_KREIS * Math.PI / 180);
+
+/**
+ * Die Zunge als dünnes Blatt (Federschwinger) mit echten Zapfenkreisen. Jeder Zapfen merkt sich, auf welcher Seite der Zunge er ist;
+ * dringt er ein, wird die Zunge genau so weit weggebogen, dass er sie nur berührt (Zapfen sind unüberwindlich). Er kommt nur unter der
+ * angehobenen Spitze vorbei – dann wechselt er die Seite, die Zunge ist frei und schwingt nach. Vorwärts und rückwärts gilt dieselbe
+ * Regel (spiegelbildlich). Dieselbe Klasse rechnet die vorab berechnete Bahn und die Zunge beim Ziehen mit dem Finger.
  */
 export class Zunge {
-  p: number; pv = 0; kontakt: boolean; readonly max: number;
-  constructor(readonly abstand: number, p0 = 0) { this.p = p0; this.kontakt = p0 > 0.02; this.max = Math.min(AUSLENKUNG_MAX, abstand * 0.42); }
-  /** Rad steht bei Winkel `a` und dreht mit `w` (Grad/s); `dt` Sekunden vergehen. */
+  /** Ausschlag der Spitze in Einheiten (+ = nach rechts) und seine Geschwindigkeit */
+  p: number; pv = 0; kontakt = false;
+  private seite: Int8Array; private anlage: Uint8Array;
+  readonly anzahl: number;
+  constructor(readonly abstand: number, p0 = 0) {
+    this.p = p0; this.anzahl = Math.round(360 / abstand);
+    this.seite = new Int8Array(this.anzahl); this.anlage = new Uint8Array(this.anzahl);
+  }
+  /** Rad steht bei Winkel `a` (Grad) und dreht mit `w` (Grad/s); `dt` Sekunden vergehen. */
   schritt(dt: number, a: number, w: number): ZungenSchritt {
-    const r = ((a % this.abstand) + this.abstand) % this.abstand; // Lage des nächsten Zapfens zur Zunge (0 = Zunge)
-    let stift = false, schnapp = false;
-    if (!this.kontakt && r <= this.max && r >= this.p && (w > 0 || this.p > 0.02)) { this.kontakt = true; stift = w > 0; }
-    else if (this.kontakt && r > this.abstand / 2) { this.kontakt = false; this.p = 0; this.pv = 0; } // rückwärts abgerutscht
-    else if (this.kontakt && r > this.max) { this.kontakt = false; this.p = this.max; this.pv = 0; schnapp = true; }
-    if (this.kontakt) { this.p = r; this.pv = w; return { kraft: -FEDER * (this.p + VORSPANNUNG), stift, schnapp }; }
+    const p0 = this.p;
+    // frei: Feder und Dämpfung des Blatts
     this.pv += (-ZUNGE_FREI * this.p - ZUNGE_DAEMPF * this.pv) * dt; this.p += this.pv * dt;
-    if (this.p > this.max * 1.2) { this.p = this.max * 1.2; if (this.pv > 0) this.pv = 0; }
-    if (this.p < -this.max) { this.p = -this.max; if (this.pv < 0) this.pv = 0; }
-    return { kraft: 0, stift, schnapp };
+    if (Math.abs(this.p) > ANSCHLAG) { this.p = Math.sign(this.p) * ANSCHLAG; if (this.pv * this.p > 0) this.pv *= -0.3; }
+    let stift = false, schnapp = false, kraft = 0, kontakt = false;
+    const i0 = Math.round(-a / this.abstand);
+    for (let k = i0 - 3; k <= i0 + 3; k++) {
+      const i = ((k % this.anzahl) + this.anzahl) % this.anzahl, phi = (k * this.abstand + a) * Math.PI / 180;
+      if (Math.abs(Math.sin(phi)) * GEO.ZAPFEN_KREIS > ANSCHLAG + 8 || Math.cos(phi) < 0) { this.anlage[i] = 0; this.seite[i] = 0; continue; } // weit weg
+      const cx = GEO.ZAPFEN_KREIS * Math.sin(phi), cy = -GEO.ZAPFEN_KREIS * Math.cos(phi), r = i % ZAPFEN === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN;
+      let f = freiraum(this.p, cx, cy);
+      if (this.seite[i] === 0) this.seite[i] = cx < f.spitzeX ? -1 : 1;
+      if (f.frei >= r) {
+        if (this.anlage[i]) { this.anlage[i] = 0; schnapp = true; } // Zapfen gibt die Zunge frei (abgerutscht oder zurückgewichen)
+        this.seite[i] = cx < f.spitzeX ? -1 : 1;
+        continue;
+      }
+      // Zapfen drückt: Zunge auf die andere Seite wegbiegen, bis sie ihn gerade berührt (Halbierung, Zapfen links → δ wächst)
+      const sg = -this.seite[i]!;
+      let lo = this.p, hi = this.p + sg * 2;
+      while (freiraum(hi, cx, cy).frei < r && Math.abs(hi - this.p) < 40) hi += sg * 2;
+      for (let n = 0; n < 18; n++) { const m = (lo + hi) / 2; if (freiraum(m, cx, cy).frei < r) lo = m; else hi = m; }
+      this.p = hi; f = freiraum(hi, cx, cy);
+      const vk = (this.p - p0) / dt; // das Blatt bewegt sich mit dem Zapfen
+      if (sg > 0 ? this.pv < vk : this.pv > vk) this.pv = Math.max(-4000, Math.min(4000, vk));
+      if (!this.anlage[i]) { this.anlage[i] = 1; stift = true; }
+      kontakt = true;
+      // Kraft: Die Biegefeder hält dagegen; sie wirkt über die Normale am Berührpunkt aufs Rad (am Ende der Spitze schräg, also schwächer)
+      const hebel = Math.max(0.25, Math.abs(f.nx * (3 * f.s * f.s - f.s ** 3) / 2 + f.ny * (-this.p / GEO.ZUNGE_L) * 1.2 * f.s ** 3));
+      const druck = Math.abs(this.p) / hebel;
+      kraft += FEDER * druck * (f.nx * Math.cos(phi) + f.ny * Math.sin(phi));
+    }
+    this.kontakt = kontakt;
+    return { kraft, stift: stift && Math.abs(w) > 0, schnapp };
   }
 }
 
 /**
  * Rechnet eine Bahn für Startwinkel `start` (Grad) und Anfangsgeschwindigkeit `omega0` (Grad/s).
  * `zungeStart`: Ausschlag der Zunge zu Beginn (blieb das Rad zuvor mit gebogener Zunge stehen, liegt ein Zapfen an ihr).
- * Der Schritt wird bei schnellem Rad kleiner (höchstens 0,3 des Zungenwegs je Schritt), so kann kein Zapfen übersprungen werden.
+ * Der Schritt wird bei schnellem Rad kleiner (ein Zapfen wandert höchstens 0,4 Einheiten), so kann kein Zapfen übersprungen werden.
  */
 export function simuliere(felder: number, start: number, omega0: number, zungeStart = 0): Bahn {
   const abstand = 360 / felder / ZAPFEN, z = new Zunge(abstand, zungeStart);
+  const schrittGrad = SCHRITT_GRAD;
   const winkel: number[] = [], zunge: number[] = [], anschlaege: Anschlag[] = [];
   let a = start, w = omega0, t = 0, ruhe = 0, zurueck = false;
   while (t < MAX_ZEIT) {
-    const dt = Math.max(1 / 40000, Math.min(SCHRITT, 0.3 * z.max / Math.max(Math.abs(w), 1)));
+    const dt = Math.max(1 / 60000, Math.min(SCHRITT, schrittGrad / Math.max(Math.abs(w), 1)));
+    a += w * dt; t += dt; // erst das Rad bewegen, dann die Zunge an die neue Lage: Bild und Physik passen immer zusammen
     const e = z.schritt(dt, a, w);
     if (e.stift) { anschlaege.push({ t, v: w, art: 'stift' }); w /= 1 + STOSS; }
     if (e.schnapp) anschlaege.push({ t, v: w, art: 'schnapp' });
@@ -94,7 +166,6 @@ export function simuliere(felder: number, start: number, omega0: number, zungeSt
       w = Math.sign(wn - dw) !== Math.sign(w) ? 0 : wn - dw;
     }
     if (w < 0 && !zurueck) zurueck = true;
-    a += w * dt; t += dt;
     while (winkel.length / TAKT <= t) { winkel.push(a); zunge.push(z.p); }
     if (w === 0 && Math.abs(z.pv) < 0.5 && (z.kontakt || Math.abs(z.p) < 0.02)) { ruhe += dt; if (ruhe > 0.25) break; } else ruhe = 0;
   }

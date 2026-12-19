@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
-import { klemme, OMEGA_MAX, OMEGA_MIN, RAUSCHEN, simuliere } from '../src/spiele/gluecksrad/physik';
+import { freiraum, GEO, klemme, OMEGA_MAX, OMEGA_MIN, RAUSCHEN, simuliere, ZAPFEN } from '../src/spiele/gluecksrad/physik';
+
+/** Kleinster Abstand Zapfenrand–Zunge über die ganze Bahn (negativ: Zapfen steckt in der Zunge). */
+function eindringen(felder: number, b: ReturnType<typeof simuliere>) {
+  const ab = 360 / felder / ZAPFEN, n = felder * ZAPFEN; let min = Infinity;
+  for (let j = 0; j < b.winkel.length; j++) for (let i = 0; i < n; i++) {
+    const phi = (i * ab + b.winkel[j]!) * Math.PI / 180, c = Math.cos(phi);
+    if (c < 0.97) continue;
+    const f = freiraum(b.zunge[j]!, GEO.ZAPFEN_KREIS * Math.sin(phi), -GEO.ZAPFEN_KREIS * c);
+    min = Math.min(min, f.frei - (i % ZAPFEN === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN));
+  }
+  return min;
+}
 
 describe('Glücksrad-Physik', () => {
   it('rollt aus und bleibt stehen, mit vielen Anschlägen', () => {
@@ -32,12 +44,13 @@ describe('Glücksrad-Physik', () => {
   it('die Zunge schnalzt je Zapfen genau einmal ab und schwingt danach auf beide Seiten', () => {
     const b = simuliere(24, 0, 900);
     expect(b.anschlaege.filter((a) => a.art === 'schnapp').length).toBeGreaterThan(40);
-    expect(Math.min(...b.zunge)).toBeLessThan(-0.05);
-    expect(Math.max(...b.zunge)).toBeGreaterThan(0.5);
+    expect(Math.min(...b.zunge)).toBeLessThan(-0.2);
+    expect(Math.max(...b.zunge)).toBeGreaterThan(3);
+    console.log('zunge max', Math.max(...b.zunge).toFixed(2), 'min', Math.min(...b.zunge).toFixed(2));
   });
   it('Zunge bleibt im Rahmen, Bahn endet in Ruhe, Auslauf wird langsamer', () => {
     const b = simuliere(12, 5, 1000), st = b.anschlaege.filter((a) => a.art === 'stift').map((a) => a.v);
-    expect(Math.max(...b.zunge)).toBeLessThan(8);
+    expect(Math.max(...b.zunge)).toBeLessThan(9);
     expect(st.at(-1)!).toBeLessThan(st[0]! / 2);
     expect(Math.abs(b.winkel.at(-1)! - b.winkel.at(-20)!)).toBeLessThan(0.5);
   });
@@ -47,6 +60,15 @@ describe('Glücksrad-Physik', () => {
       expect(Math.abs(b.ende - start), `${start}/${omega}`).toBeGreaterThanOrEqual(720);
       expect(b.dauer, `${start}/${omega}`).toBeLessThan(15);
     }
+  }, 60_000);
+  it('kein Zapfen dringt je in die Zunge ein (auch bei Höchstschwung)', () => {
+    for (const o of [OMEGA_MIN, 1300, OMEGA_MAX]) expect(eindringen(24, simuliere(24, 7, o)), String(o)).toBeGreaterThan(-0.05);
+  }, 60_000);
+  it('vorwärts und rückwärts verhält sich die Zunge spiegelgleich', () => {
+    const v = simuliere(24, 2.5, 1100), r = simuliere(24, -2.5, -1100);
+    expect(r.ende).toBeCloseTo(-v.ende, 2);
+    expect(r.zunge.length).toBe(v.zunge.length);
+    for (let j = 0; j < Math.min(v.zunge.length, r.zunge.length); j += 97) expect(r.zunge[j]!).toBeCloseTo(-v.zunge[j]!, 2);
   }, 60_000);
   it('ist deterministisch', () => {
     expect(simuliere(9, 3, 880).ende).toBe(simuliere(9, 3, 880).ende);
