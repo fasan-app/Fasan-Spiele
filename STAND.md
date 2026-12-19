@@ -1,5 +1,7 @@
 # Stand Fasan Spiele
 
+**19.12. (0.5.19):** Glücksrad: Zunge und Zapfen physikalisch sauber (Zunge als gemeinsame Klasse `Zunge` für Bahn und Finger, Loslassen mit Ruhegeschwindigkeit, Schrittweite nie größer als der Zapfenweg, damit kein Zapfen übersprungen wird, 960 Hz), Rad überbrückt die Rechenzeit der Bahn beim Loslassen, Nahsicht mit Beschriftung des Feldes und Bewegungsunschärfe, Video der letzten Drehung wie bei Vier gewinnt (nur lokal gespeichert). Siehe docs/ANFORDERUNGEN.md A45. Auf dem Gerät prüfen: Greifgefühl (ohne echtes Handy nicht testbar).
+
 **18.12. (0.5.18): Sicherheit Stufe 1** (A44, Spezifikation Split `docs/SICHERHEIT.md`): Konto-Ereignis versiegelt mit Schlüssel aus den Wörtern statt NIP-44 an sich selbst; altes eigenes Ereignis wird beim Abgleich ersetzt. Nächstes: Stufe 2 (MLS/Marmot mit `0x0020`) gemeinsam mit Split, Modul `fasan-sicherheit`.
 
 **15.12. (0.5.17):** Glücksrad-Realismus nach Entwurf C gebaut (Finger-Dreh mit Schwung, dünne rote Zunge, Nahsicht, Rad im Spielfluss ohne Scrollen, ein Zapfenton, Täfelchen-Wackeln), siehe docs/ANFORDERUNGEN.md A43. Proben: `proben/radmass.py` (Höhen), `proben/radbild.py` (Fotos, Sprungwächter), `proben/radton.py` (Ton). Tonabbruch auf dem Handy weiter nicht bewiesen: bei Wiederholung Einstellungen → Protokoll → Kopieren.

@@ -473,6 +473,8 @@ export const en: Tabelle = {
   'gr.radWisch': 'Swipe across the wheel or tap it.',
   'gr.radDreht': '{0} is spinning …',
   'gr.radZuSchwach': 'Too weak. Swipe harder, clockwise.',
+  'gr.videoAn': 'Save last spin as video',
+  'gr.videoAus': 'Stop video',
   'gr.radLaeuft': 'The wheel is spinning …',
   'gr.feld.bankrott': 'Bankrupt',
   'gr.feld.aussetzen': 'Lose a Turn',

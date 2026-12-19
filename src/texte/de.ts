@@ -476,6 +476,8 @@ export const de = {
   'gr.radWisch': 'Wisch über das Rad oder tippe darauf.',
   'gr.radDreht': '{0} dreht …',
   'gr.radZuSchwach': 'Zu schwach. Wisch kräftiger im Uhrzeigersinn.',
+  'gr.videoAn': 'Letzte Drehung als Video speichern',
+  'gr.videoAus': 'Drehung als Video beenden',
   'gr.radLaeuft': 'Das Rad dreht …',
   'gr.feld.bankrott': 'Bankrott',
   'gr.feld.aussetzen': 'Aussetzen',

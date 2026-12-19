@@ -9,7 +9,8 @@
   import { protokolliere } from '../../kern/protokoll';
   import { t, gross } from '../../texte';
   import { still } from '../../ui/effekte';
-  import { bahnAsync, TAKT, ZAPFEN } from './physik';
+  import { VideoAufnahme } from '../../ui/medien';
+  import { bahnAsync, TAKT, Zunge, ZAPFEN } from './physik';
 
   // Zunge als dünnes Blatt (Freiträger): Fuß (Halter bis Mitte) und Spitze als verschachtelte Ebenen, nur Transform, läuft im Compositor.
   // Auslenkung p (Grad Radweg) → Spitze in Einheiten δ = p·R·π/180; Sehnenwinkel eines Freiträgers mit Spitzenlast:
@@ -17,7 +18,7 @@
   const R = 188, ZUNGE_L = 31, GRAD = Math.PI / 180;
   const K_FUSS = 0.625 * R / ZUNGE_L, K_SPITZE = 0.75 * R / ZUNGE_L;
   const TIPP_OMEGA = 1200; // Tippen oder Knopf: mittlerer Schwung
-  let { felder, wartet = false, onschwung }: { felder: Feld[]; wartet?: boolean; onschwung?: (omega: number) => void } = $props();
+  let { felder, wartet = false, onschwung, onaufnahme }: { felder: Feld[]; wartet?: boolean; onschwung?: (omega: number) => void; onaufnahme?: () => void } = $props();
   const FARBEN = ['#E5484D', '#F28C28', '#E9B23C', '#2BB673', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899'];
   // Leistung (Nutzer 05.12.: „hängt beim Drehen“): Die Scheibe dreht als eigene Ebene per Web Animations API im Compositor; Rahmen,
   // Glanz, Nabe und Zunge liegen still darüber, der Schatten ist ein fester box-shadow. Die Nahsicht ist eine kleine Zeichenfläche.
@@ -33,14 +34,15 @@
     if (spitze) spitze.style.transform = `rotate(${-p * K_SPITZE}deg)`;
   }
 
-  // ---- Nahsicht: Ausschnitt um die Zungenspitze, 100 × 42 Einheiten des Rades, Radmitte bei (0, 0) ----
-  const NAH_B = 100, NAH_H = 42, NAH_Y0 = -218, PEG_R = 3.4;
-  function zeichneNah(a: number, p: number) {
-    const c = nah?.getContext('2d');
-    if (!c || !nah || nah.width < 8) return;
-    const bw = nah.width, k = bw / NAH_B, rad = (g: number) => g * GRAD;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = '#2A2118'; c.fillRect(0, 0, bw, nah.height);
+  // ---- Nahsicht: Ausschnitt um die Zungenspitze, 100 × 50 Einheiten des Rades, Radmitte bei (0, 0) ----
+  const NAH_B = 100, NAH_H = 50, NAH_Y0 = -212, PEG_R = 3.4;
+  /** `alpha` < 1: Teilbild für Bewegungsunschärfe (mehrere Teilbilder übereinander ergeben den Mittelwert, wie eine Kamera mit Belichtungszeit). */
+  function zeichneNah(a: number, p: number, alpha = 1, ziel: HTMLCanvasElement | undefined = nah) {
+    const c = ziel?.getContext('2d');
+    if (!c || !ziel || ziel.width < 8) return;
+    const bw = ziel.width, k = bw / NAH_B, rad = (g: number) => g * GRAD;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alpha;
+    c.fillStyle = '#2A2118'; c.fillRect(0, 0, bw, ziel.height);
     c.setTransform(k, 0, 0, k, bw / 2, -NAH_Y0 * k);
     c.fillStyle = '#2A2118'; c.beginPath(); c.arc(0, 0, 202, 0, 7); c.fill();
     c.fillStyle = '#E9B23C'; c.beginPath(); c.arc(0, 0, 196, 0, 7); c.fill();
@@ -53,8 +55,12 @@
       const f = felder[i]!;
       c.fillStyle = farbe(f, i); c.strokeStyle = '#2A2118'; c.lineWidth = 1.5;
       c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, rad(i * seg - 90), rad((i + 1) * seg - 90)); c.closePath(); c.fill(); c.stroke();
-      c.save(); c.rotate(rad(i * seg + seg / 2)); c.translate(0, -(R - 10)); c.rotate(Math.PI / 2);
-      c.fillStyle = schrift(f, i); c.font = `900 ${f.t === 'geld' ? 19 : 11.5}px system-ui, sans-serif`; c.fillText(text(f), 0, 0); c.restore();
+      // Beschriftung in der Nahsicht quer zum Rand, unter den Stiften (im Gesamtbild läuft sie zur Mitte; hier wäre sie außerhalb des Ausschnitts)
+      const beschr = text(f), breite = 2 * 171 * Math.sin(rad(seg / 2)) * 0.82;
+      c.save(); c.rotate(rad(i * seg + seg / 2)); c.translate(0, -170); c.textAlign = 'center';
+      c.font = '900 13px system-ui, sans-serif'; const m = c.measureText(beschr).width;
+      if (m > breite) c.font = `900 ${13 * breite / m}px system-ui, sans-serif`;
+      c.fillStyle = schrift(f, i); c.fillText(beschr, 0, 0); c.restore();
     }
     for (let i = 0; i < felder.length * ZAPFEN; i++) {
       const g = i * abstand, d = ((g + a + 180) % 360 + 360) % 360 - 180;
@@ -78,6 +84,7 @@
     c.closePath(); c.fill();
     c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(links[0]! + 0.4, links[1]!); for (let i = 2; i < links.length; i += 2) c.lineTo(links[i]! + 0.4, links[i + 1]!); c.stroke();
     c.fillStyle = '#2A2118'; c.beginPath(); c.arc(0, -213, 5, 0, 7); c.fill(); c.fillStyle = '#C9C2B4'; c.beginPath(); c.arc(0, -213, 1.8, 0, 7); c.fill();
+    c.globalAlpha = 1;
   }
   function nahGroesse() {
     if (!nah) return;
@@ -95,20 +102,33 @@
     return () => o.disconnect();
   });
 
+  let letzte: { bahn: Awaited<ReturnType<typeof bahnAsync>>; w0: number } | null = null, video: VideoAufnahme | null = null;
+  const KF = 4, LATENZ = 0.08; // Compositor-Stützstellen: jede KF-te der Bahn (240/s, Zungenwerte gemittelt); LATENZ: Rechenzeit der Bahn, die das Rad überbrückt
   /**
    * Dreht mit Anfangsgeschwindigkeit `omega` (Grad/s, im Uhrzeigersinn) aus der aktuellen Lage. Die Bahn kommt aus der Physik
    * (physik.ts: Reibung, Stifte, Zunge an der Feder) und ist vorab gerechnet; hier wird sie nur abgespielt (Scheibe und Zunge als
-   * Compositor-Animation), Klang und Haptik folgen der Radgeschwindigkeit je Zapfen. Gibt das Feld zurück, auf dem das Rad steht.
+   * Compositor-Animation), Klang und Haptik folgen der Radgeschwindigkeit je Zapfen. Während die Bahn gerechnet wird, dreht das Rad
+   * mit dem Schwung des Fingers weiter (kein Stocken beim Loslassen); die Bahn beginnt dann dort, wo das Rad nach LATENZ wäre.
+   * Gibt das Feld zurück, auf dem das Rad steht.
    */
   export async function drehen(omega: number): Promise<number> {
     if (!scheibe) return 0;
     dreht = true;
     tonBereit();
-    const bahn = await bahnAsync(felder.length, winkel, omega, zungeRest);
+    const w0 = winkel, t0 = performance.now();
+    let bruecke = true;
+    const schiebe = () => { if (bruecke && scheibe) { scheibe.style.transform = `rotate(${w0 + omega * (performance.now() - t0) / 1000}deg)`; requestAnimationFrame(schiebe); } };
+    schiebe();
+    const bahn = await bahnAsync(felder.length, w0 + omega * LATENZ, omega, zungeRest);
+    const bisher = Math.max(0, performance.now() - t0 - LATENZ * 1000);
+    bruecke = false;
+    letzte = { bahn, w0: w0 + omega * LATENZ };
     const n = bahn.winkel.length, dauerMs = (n - 1) / TAKT * 1000;
-    const kw: Keyframe[] = [], kz: Keyframe[] = [], ks: Keyframe[] = [];
-    for (let i = 0; i < n; i++) {
-      const offset = i / (n - 1), p = bahn.zunge[i]!;
+    const kw: Keyframe[] = [], kz: Keyframe[] = [], ks: Keyframe[] = [], m = Math.floor((n - 1) / KF);
+    for (let j = 0; j <= m; j++) {
+      const i = j * KF, offset = i / (n - 1);
+      let p = 0, c = 0; for (let q = i; q < Math.min(n, i + KF); q++) { p += bahn.zunge[q]!; c++; }
+      p /= c;
       kw.push({ offset, transform: `rotate(${bahn.winkel[i]}deg)` });
       kz.push({ offset, transform: `rotate(${-p * K_FUSS}deg)` });
       ks.push({ offset, transform: `rotate(${-p * K_SPITZE}deg)` });
@@ -116,7 +136,9 @@
     const dauer = still() ? Math.min(dauerMs, 1200) : dauerMs;
     const opt = { duration: dauer, easing: 'linear', fill: 'forwards' as const };
     const aw = scheibe.animate(kw, opt), az = zeiger?.animate(kz, opt), as = spitze?.animate(ks, opt);
+    for (const an of [aw, az, as]) if (an) an.currentTime = Math.min(bisher, dauer - 1); // so weit ist das Rad während der Rechnung schon gelaufen
     let k = 0, aktiv = true, vorher = performance.now(), langsamster = 0, uebersprungen = 0, vibr = 0;
+    while (k < bahn.anschlaege.length && bahn.anschlaege[k]!.t * 1000 < bisher * dauerMs / dauer) k++; // in der Überbrückung Vergangenes nicht nachspielen
     const statistik0 = { ...zapfenStatistik };
     const horch = () => {
       if (!aktiv) return;
@@ -136,16 +158,22 @@
         }
         k++;
       }
-      // Nahsicht: Radwinkel und Zungenausschlag zur aktuellen Zeit (Stützstellen linear verbunden)
-      const x = Math.min(n - 1.001, Math.max(0, t * TAKT)), i0 = Math.floor(x), f = x - i0;
-      zeichneNah(bahn.winkel[i0]! + (bahn.winkel[i0 + 1]! - bahn.winkel[i0]!) * f, bahn.zunge[i0]! + (bahn.zunge[i0 + 1]! - bahn.zunge[i0]!) * f);
+      // Nahsicht: Radwinkel und Zungenausschlag zur aktuellen Zeit. Bei schnellem Rad mehrere Teilbilder über 1/60 s gemittelt (Bewegungsunschärfe),
+      // denn 80 Zapfen je Sekunde kann kein Auge einzeln sehen und ein Einzelbild würde nur flackern.
+      const probe = (tt: number) => {
+        const x = Math.min(n - 1.001, Math.max(0, tt * TAKT)), i0 = Math.floor(x), f = x - i0;
+        return [bahn.winkel[i0]! + (bahn.winkel[i0 + 1]! - bahn.winkel[i0]!) * f, bahn.zunge[i0]! + (bahn.zunge[i0 + 1]! - bahn.zunge[i0]!) * f] as const;
+      };
+      const [a1, p1] = probe(t), [a0] = probe(Math.max(0, t - 1 / 60)), tempo = (a1 - a0) * 60;
+      if (tempo < 200) zeichneNah(a1, p1);
+      else for (let q = 0, N = 6; q < N; q++) { const [aq, pq] = probe(Math.max(0, t - (1 / 60) * (N - 1 - q) / (N - 1))); zeichneNah(aq, pq, 1 / (q + 1)); }
       requestAnimationFrame(horch);
     };
     requestAnimationFrame(horch);
     const ende = () => {
       aktiv = false;
       const g = zapfenStatistik.gespielt - statistik0.gespielt, v = zapfenStatistik.verworfen - statistik0.verworfen;
-      protokolliere('gluecksrad', 'ton', `spin field=${bahn.feld} omega=${Math.round(omega)} hits=${bahn.anschlaege.length} played=${g} dropped=${v} skipped=${uebersprungen} longestFrameMs=${Math.round(langsamster)} audio=${tonZustand()}`);
+      protokolliere('gluecksrad', 'ton', `spin field=${bahn.feld} omega=${Math.round(omega)} hits=${bahn.anschlaege.length} played=${g} dropped=${v} skipped=${uebersprungen} bridgeMs=${Math.round(bisher)} longestFrameMs=${Math.round(langsamster)} audio=${tonZustand()}`);
     };
     return aw.finished.then(() => {
       ende(); winkel = bahn.ende % 360;
@@ -154,48 +182,126 @@
       try { aw.commitStyles(); az?.commitStyles(); as?.commitStyles(); aw.cancel(); az?.cancel(); as?.cancel(); } catch { /* Element weg */ }
       scheibe!.style.transform = `rotate(${winkel}deg)`; dreht = false;
       zeichneNah(winkel, zungeRest);
+      onaufnahme?.();
       return bahn.feld;
     }, () => { ende(); dreht = false; return bahn.feld; });
   }
 
+  // ---- Aufnahme der letzten Drehung (wie bei Vier gewinnt): eine Leinwand außerhalb des Bildschirms zeigt Rad und Nahsicht, die Bahn wird
+  // genau so abgespielt wie gerechnet; die Datei bleibt auf dem Gerät. ----
+  const VB = 720, VH = 360;
+  function zeichneGanz(c: CanvasRenderingContext2D, a: number, p: number) {
+    const k = (VB / 2 - 30) / 202, rad = (g: number) => g * GRAD;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2A2118'; c.fillRect(0, 0, VB, VB);
+    c.setTransform(k, 0, 0, k, VB / 2, VB / 2 + 6);
+    c.fillStyle = '#2A2118'; c.beginPath(); c.arc(0, 0, 202, 0, 7); c.fill();
+    c.fillStyle = '#E9B23C'; c.beginPath(); c.arc(0, 0, 196, 0, 7); c.fill();
+    c.save(); c.rotate(rad(a)); c.lineJoin = 'round'; c.textBaseline = 'middle';
+    for (let i = 0; i < felder.length; i++) {
+      const f = felder[i]!;
+      c.fillStyle = farbe(f, i); c.strokeStyle = '#2A2118'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, rad(i * seg - 90), rad((i + 1) * seg - 90)); c.closePath(); c.fill(); c.stroke();
+      c.save(); c.rotate(rad(i * seg + seg / 2)); c.translate(0, -(R - 10)); c.rotate(Math.PI / 2); c.textAlign = 'left';
+      c.fillStyle = schrift(f, i); c.font = `900 ${f.t === 'geld' ? 19 : 11.5}px system-ui, sans-serif`; c.fillText(text(f), 0, 0); c.restore();
+    }
+    for (let i = 0; i < felder.length * ZAPFEN; i++) {
+      const g = i * abstand, x = (R + 2) * Math.sin(rad(g)), y = -(R + 2) * Math.cos(rad(g));
+      c.fillStyle = '#FFF6D8'; c.strokeStyle = '#2A2118'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, i % ZAPFEN === 0 ? PEG_R : 2.8, 0, 7); c.fill(); c.stroke();
+    }
+    c.restore();
+    c.fillStyle = '#2A2118'; c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill();
+    // Zunge als dünnes Blatt, Spitze nach unten, biegt mit p
+    c.save(); c.translate(0, -213); c.rotate(rad(-p * K_FUSS)); c.fillStyle = '#E0262A'; c.beginPath(); c.moveTo(-1.2, 0); c.lineTo(1.2, 0); c.lineTo(0.4, ZUNGE_L + 4); c.lineTo(-0.4, ZUNGE_L + 4); c.closePath(); c.fill(); c.restore();
+    c.fillStyle = '#2A2118'; c.beginPath(); c.arc(0, -213, 5, 0, 7); c.fill();
+  }
+  /** Ob es eine Drehung zum Aufnehmen gibt */
+  export const aufnehmbar = () => !!letzte && !dreht;
+  /** Letzte Drehung als Video speichern (zweiter Aufruf beendet die Aufnahme). Gibt zurück, ob jetzt aufgenommen wird. */
+  export function aufnehmen(fertig?: () => void): boolean {
+    if (video) { video.stopp(); return false; }
+    const l = letzte;
+    if (!l || dreht) return false;
+    const ganz = document.createElement('canvas'); ganz.width = VB; ganz.height = VB + VH;
+    const na = document.createElement('canvas'); na.width = VB; na.height = VH;
+    const c = ganz.getContext('2d')!, n = l.bahn.winkel.length, dauer = (n - 1) / TAKT;
+    const lage = (tt: number) => { const x = Math.min(n - 1.001, Math.max(0, tt * TAKT)), i0 = Math.floor(x), f = x - i0; return [l.bahn.winkel[i0]! + (l.bahn.winkel[i0 + 1]! - l.bahn.winkel[i0]!) * f, l.bahn.zunge[i0]! + (l.bahn.zunge[i0 + 1]! - l.bahn.zunge[i0]!) * f] as const; };
+    const bild = (tt: number) => {
+      const [a, p] = lage(tt), [a0] = lage(Math.max(0, tt - 1 / 60));
+      zeichneGanz(c, a, p);
+      if ((a - a0) * 60 < 200) zeichneNah(a, p, 1, na);
+      else for (let q = 0, N = 6; q < N; q++) { const [aq, pq] = lage(Math.max(0, tt - (1 / 60) * (N - 1 - q) / (N - 1))); zeichneNah(aq, pq, 1 / (q + 1), na); }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(na, 0, VB);
+    };
+    bild(0);
+    video = new VideoAufnahme(ganz, 'fasan-gluecksrad-drehung', () => { video = null; fertig?.(); });
+    const t0 = performance.now();
+    const schritt = (jetzt: number) => {
+      if (!video) return;
+      const tt = (jetzt - t0) / 1000;
+      bild(Math.min(tt, dauer));
+      if (tt > dauer + 1.2) { video.stopp(); return; }
+      requestAnimationFrame(schritt);
+    };
+    requestAnimationFrame(schritt);
+    return true;
+  }
+
   // ---- Finger: Das Rad folgt 1:1, die Geschwindigkeit der letzten 100 ms beim Loslassen ist der Schwung ----
-  type Zieh = { id: number; x: number; y: number; mx: number; my: number; t0: number; w: number; proben: { t: number; w: number }[]; bewegt: number; zapfen: number };
+  // Die Zunge rechnet dabei mit derselben Klasse wie die Bahn (physik.ts): Zapfen drücken sie, sie rutscht ab, schnalzt und schwingt nach.
+  type Zieh = { id: number; x: number; y: number; mx: number; my: number; gr: number; t0: number; w: number; proben: { t: number; w: number }[]; bewegt: number; z: Zunge; a: number; rt: number; schleife: number };
   let zieh: Zieh | null = null;
   const winkelVon = (z: Zieh, e: PointerEvent) => Math.atan2(e.clientX - z.mx, -(e.clientY - z.my)) / GRAD;
   const lage = () => { if (scheibe) scheibe.style.transform = `rotate(${winkel}deg)`; };
-  const zapfenNr = (w: number) => Math.floor(w / abstand);
+  /** Je Bild: Zunge um den Radweg seit dem letzten Bild weiterrechnen (in kleinen Schritten, kein Zapfen wird übersprungen) und zeichnen. */
+  function ziehSchleife(jetzt: number) {
+    const z = zieh;
+    if (!z) return;
+    const dt = Math.min(0.05, Math.max(0.001, (jetzt - z.rt) / 1000)), d = winkel - z.a, w = d / dt;
+    const n = Math.max(1, Math.ceil(Math.abs(d) / (0.3 * z.z.max)), Math.ceil(dt * 960));
+    for (let i = 1; i <= n; i++) {
+      const e = z.z.schritt(dt / n, z.a + d * i / n, w);
+      if (e.schnapp) { spieleKlang('zapfen', Math.min(0.7, 0.3 + Math.abs(w) / 2500), 1); vibriere(4); }
+    }
+    z.a = winkel; z.rt = jetzt;
+    zungeStellen(z.z.p); zeichneNah(winkel, z.z.p);
+    z.schleife = requestAnimationFrame(ziehSchleife);
+  }
   function runter(e: PointerEvent) {
     if (!wartet || dreht || !wurzel) return;
     const r = wurzel.getBoundingClientRect();
-    zieh = { id: e.pointerId, x: e.clientX, y: e.clientY, mx: r.left + r.width * 0.5, my: r.top + r.height * 0.5093, t0: e.timeStamp, w: 0, proben: [], bewegt: 0, zapfen: zapfenNr(winkel) };
+    zieh = { id: e.pointerId, x: e.clientX, y: e.clientY, mx: r.left + r.width * 0.5, my: r.top + r.height * 0.5093, gr: r.width, t0: e.timeStamp, w: 0, proben: [], bewegt: 0, z: new Zunge(abstand, Math.max(0, zungeRest)), a: winkel, rt: performance.now(), schleife: 0 };
     zieh.w = winkelVon(zieh, e); zieh.proben.push({ t: e.timeStamp, w: winkel });
     try { wurzel.setPointerCapture(e.pointerId); } catch { /* Zeiger weg */ }
+    tonBereit(); vibriere(6); // Rückmeldung: Rad ist gegriffen
+    zieh.schleife = requestAnimationFrame(ziehSchleife);
   }
   function weiter(e: PointerEvent) {
     const z = zieh;
     if (!z || e.pointerId !== z.id || dreht) return;
-    const w = winkelVon(z, e);
-    let d = w - z.w; if (d > 180) d -= 360; if (d < -180) d += 360;
-    z.w = w; winkel += d; z.bewegt = Math.max(z.bewegt, Math.hypot(e.clientX - z.x, e.clientY - z.y));
-    z.proben.push({ t: e.timeStamp, w: winkel });
+    z.bewegt = Math.max(z.bewegt, Math.hypot(e.clientX - z.x, e.clientY - z.y));
+    if (Math.hypot(e.clientX - z.mx, e.clientY - z.my) < z.gr * 0.08) { z.w = winkelVon(z, e); return; } // an der Nabe springt der Winkel: dort nicht mitdrehen
+    // Alle gebündelten Zwischenpunkte des Fingers auswerten (glatter und genauer als nur der letzte)
+    const punkte = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+    for (const q of punkte.length ? punkte : [e]) {
+      const w = winkelVon(z, q);
+      let d = w - z.w; if (d > 180) d -= 360; if (d < -180) d += 360;
+      z.w = w; winkel += d;
+      z.proben.push({ t: q.timeStamp, w: winkel });
+    }
     while (z.proben.length > 2 && e.timeStamp - z.proben[0]!.t > 120) z.proben.shift();
     lage();
-    // Stifte laufen an der Zunge vorbei: sie biegt sich, klackt beim Abrutschen (nur vorwärts, höchstens zwei je Bewegung)
-    const nr = zapfenNr(winkel), r = ((winkel % abstand) + abstand) % abstand, max = Math.min(5.5, abstand * 0.42), p = r <= max ? r : 0;
-    if (nr > z.zapfen) { for (let i = 0, m = Math.min(2, nr - z.zapfen); i < m; i++) spieleKlang('zapfen', 0.3, 1); vibriere(4); }
-    z.zapfen = nr;
-    zungeStellen(p); zeichneNah(winkel, p);
   }
   function hoch(e: PointerEvent) {
     const z = zieh;
     if (!z || e.pointerId !== z.id) return;
-    zieh = null;
+    zieh = null; cancelAnimationFrame(z.schleife);
     try { wurzel?.releasePointerCapture(e.pointerId); } catch { /* Zeiger weg */ }
     if (dreht || !wartet) return;
     const a = z.proben[0]!, b = z.proben[z.proben.length - 1]!, dt = b.t - a.t;
+    zungeRest = z.z.p > 0.02 ? z.z.p : 0; // liegt gerade ein Zapfen an der Zunge, bleibt sie gebogen
     if (z.bewegt < 8 && e.timeStamp - z.t0 < 400) { onschwung?.(TIPP_OMEGA); return; } // Tippen = Knopf
-    zungeStellen(0); zeichneNah(winkel, 0);
-    onschwung?.(e.timeStamp - b.t > 80 || dt < 8 ? 0 : (b.w - a.w) / dt * 1000);
+    if (e.timeStamp - b.t > 80 || dt < 8) { zeichneNah(winkel, z.z.p); onschwung?.(0); return; } // vor dem Loslassen angehalten: kein Schwung
+    onschwung?.((b.w - a.w) / dt * 1000);
   }
   const pfad = (i: number) => {
     const a0 = (i * seg - 90) * Math.PI / 180, a1 = ((i + 1) * seg - 90) * Math.PI / 180;
@@ -254,5 +360,5 @@
   .zeiger { transform-origin: 50% 1.17%; pointer-events: none; will-change: transform; }
   .zeiger svg { position: absolute; inset: 0; }
   .spitze { position: absolute; inset: 0; transform-origin: 50% 4.77%; will-change: transform; }
-  .nahsicht { display: block; width: 100%; aspect-ratio: 100 / 42; border-radius: 8px; background: #2A2118; }
+  .nahsicht { display: block; width: 100%; aspect-ratio: 100 / 50; border-radius: 8px; background: #2A2118; }
 </style>

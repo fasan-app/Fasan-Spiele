@@ -37,6 +37,7 @@
   let s = $state<S | null>(null), namen: string[] = $state([]), arten: Art[] = $state([]);
   let radOffen = $state(false), radWartet = $state(false), radMensch = $state(false), radText = $state(''), beschaeftigt = $state(false);
   let loesenOffen = $state(false), eingabe = $state(''), meldung = $state(''), feldEl: HTMLInputElement | undefined = $state();
+  let hatAufnahme = $state(false), nimmtAuf = $state(false);
   let radKomp: Rad | undefined = $state(), radFlaeche: HTMLElement | undefined = $state();
   let gesehen: string[] = $state([]), kiStrom = Strom.frisch();
   // Regelsatz (A31): gewählt auf der Vorschaltseite, geht beim Start in `optionen.regelsatz`; Wertung nur gegen den Computer
@@ -411,9 +412,12 @@
     <div class="steuer" inert={radOffen} class:weg={radOffen}>
     <div class="status"><p class="m1">{meldung}</p><p class="m2 leise">{aufforderung()}</p></div>
 
-    <button class="knopf drehen" onclick={() => void radAuf(true)} disabled={!kannDrehen}>
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-width="1.4" /></svg>
-      {t('gr.amRadDrehen')}</button>
+    <div class="drehzeile">
+      <button class="knopf drehen" onclick={() => void radAuf(true)} disabled={!kannDrehen}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-width="1.4" /></svg>
+        {t('gr.amRadDrehen')}</button>
+        {#if hatAufnahme}<button class="knopf leise aufnahme" onclick={() => { nimmtAuf = radKomp?.aufnehmen(() => (nimmtAuf = false)) ?? false; }} aria-label={t(nimmtAuf ? 'gr.videoAus' : 'gr.videoAn')}>{nimmtAuf ? '■' : '🎬'}</button>{/if}
+    </div>
 
     <div class="tastatur" role="group" aria-label={t('gr.buchstaben')}>
       {#each TASTEN as zeile, r (r)}
@@ -429,7 +433,7 @@
     </div>
     <!-- Rad im Spielfluss: ersetzt nur Knöpfe und Tastatur, Tafel und Buchstaben bleiben im Bild, nichts springt (kein fixed) -->
     <div class="radpanel" class:offen={radOffen} class:mensch={radMensch} inert={!radOffen} bind:this={radFlaeche}>
-      <Rad bind:this={radKomp} {felder} wartet={radWartet} onschwung={(v) => void drehen(v)} />
+      <Rad bind:this={radKomp} {felder} wartet={radWartet} onschwung={(v) => void drehen(v)} onaufnahme={() => (hatAufnahme = true)} />
       <p class="radtext" aria-live="polite">{radText}</p>
       <div class="radknoepfe" style:visibility={radWartet ? "visible" : "hidden"}>
         <button class="knopf leise" disabled={!radWartet} onclick={() => (radOffen = false)}>{t('app.zurueck')}</button>
@@ -586,7 +590,9 @@
   .status p { margin: 0; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .m1 { font-weight: 700; min-height: 1.35em; }
   .m2 { font-size: 14px; min-height: 1.35em; }
-  .drehen { min-height: 48px; font-size: 17px; gap: var(--a2); width: 100%; }
+  .drehzeile { display: flex; gap: 8px; }
+  .drehzeile .aufnahme { min-height: 48px; min-width: 48px; font-size: 20px; flex: 0 0 auto; white-space: nowrap; }
+  .drehen { min-height: 48px; font-size: 17px; gap: var(--a2); flex: 1 1 0; min-width: 0; width: auto; }
   .tastatur { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(4, minmax(36px, 1fr)); gap: 5px; }
   @media (max-height: 680px) { .hinweis { display: none; } }
   .taste { position: relative; min-height: 36px; border-radius: var(--r1); border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); font-size: 18px; font-weight: 800; cursor: pointer; padding: 0; transition: background var(--dauer), opacity var(--dauer); }
@@ -602,7 +608,7 @@
 
   /* Radpanel: liegt über Knöpfen und Tastatur (gleiche Fläche, kein fixed); das Rad passt sich der Höhe an (Containerhöhe cqh) */
   .radpanel { position: absolute; inset: 0; container-type: size; display: grid; justify-items: center; align-content: center; gap: 6px; opacity: 0; visibility: hidden; transition: opacity 160ms, visibility 0s linear 160ms;
-    --unter: 36px; --rw: min(100cqw, 440px, calc((100cqh - var(--unter) - 6px) / 1.4641)); }
+    --unter: 36px; --rw: min(100cqw, 440px, calc((100cqh - var(--unter) - 6px) / 1.5439)); }
   .radpanel.mensch { --unter: 90px; }
   .radpanel.offen { opacity: 1; visibility: visible; transition: opacity 160ms, visibility 0s; }
   .radtext { margin: 0; height: 1.3em; line-height: 1.3; font-size: 18px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

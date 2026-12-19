@@ -77,3 +77,9 @@ Wunsch: e2e darf bei kleiner Änderung nicht mehr alles prüfen. Stand: erledigt
 - Maximale Sicherheit als Fundament der ganzen Familie, auch gegen Quantenrechner („heute speichern, später entschlüsseln“). Beschlüsse: Gruppen/Räume später über MLS nach Marmot mit hybridem PQ-Verfahren `0x0020`; zwei Wortlisten (12 Identität, 24 Sicherung); sofort Stufe 1.
 - Stufe 1 hier: Konto-Ereignis (Raumschlüssel aller Räume) nicht mehr NIP-44 an sich selbst, sondern versiegelt mit einem Schlüssel aus dem BIP-39-Samen der Wörter (Präfix `fsk2:`, Länge aufgefüllt); alte Form wird gelesen, das eigene alte Ereignis beim Abgleich ersetzt. Gebaut 0.5.18, Beleg `tests/konto.test.ts` (Testvektoren gleich wie Split), `tests/netz-dienst.test.ts` (Ersetzen). Offen: Umschlag, Zeugnis, Meldung (NIP-44 an andere) folgen mit Marmot (Stufe 2).
 
+
+## A45 Glücksrad: Aufnahme, Greifen, Nahsicht, Physik (19.12., Nutzer, 0.5.19)
+- Aufnahme der letzten Drehung zum Nachschauen wie bei Vier gewinnt (🎬 neben „Am Rad drehen“, Video bleibt auf dem Gerät). Stand: fertig.
+- Rad greifen fühlt sich schlecht an: Schwung wird beim Loslassen überbrückt, alle Zwischenpunkte des Fingers, tote Zone an der Nabe, Zunge reagiert schon beim Ziehen, Griff-Rückmeldung. Stand: gebaut, Gefühl auf dem Handy noch zu bestätigen.
+- Nahsicht zeigt die Beschriftung des Feldes (quer, unter den Stiften). Stand: fertig.
+- Zunge und Zapfen glitchen: Ursachen Loslassen-Sprung, übersprungene Zapfen bei hoher Drehzahl, Abtastung gegen Zapfenfrequenz. Behoben, siehe tests/radphysik.test.ts. Stand: fertig.
