@@ -8,7 +8,26 @@ import { protokolliere } from '../kern/protokoll';
 
 type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende';
 
-let ctx: AudioContext | null = null;
+let ctx: AudioContext | null = null, beobachtet = false, weckt = false;
+/**
+ * Angehaltenen Kontext wieder anwerfen. Firefox auf Android hält ihn manchmal an (Audiofokus, Bildschirm aus) und resume() bleibt
+ * danach hängen – Protokoll 19.12.: ab da „audio=suspended, played=0“ in jedem Spiel. Läuft er nach 400 ms noch nicht, wird er
+ * verworfen; die nächste Berührung legt einen frischen an (das darf der Browser bei einer Nutzergeste immer).
+ */
+function wecken(c: AudioContext): void {
+  if (weckt) return;
+  weckt = true;
+  const versuch = c.resume().catch(() => {});
+  void Promise.race([versuch, new Promise((ok) => setTimeout(ok, 400))]).then(() => {
+    weckt = false;
+    if (c === ctx && c.state !== 'running' && document.visibilityState === 'visible') {
+      protokolliere('audio', 'verworfen', `audio=${c.state}`);
+      ctx = null; void c.close().catch(() => {});
+    }
+  });
+}
+// Jede Berührung ist eine Nutzergeste: hängt der Ton, hier neu anwerfen (nicht erst, wenn ein Spiel einen Ton will)
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { if (einst.ton && (!ctx || ctx.state !== 'running')) audio('inhalt'); }, { capture: true, passive: true });
 export type TonArt = 'klicks' | 'spiel' | 'inhalt';
 function audio(art: TonArt = 'inhalt'): AudioContext | null {
   if (!einst.ton) return null;
@@ -21,11 +40,13 @@ function audio(art: TonArt = 'inhalt'): AudioContext | null {
     if (ctx && ctx.state === 'closed') ctx = null;
     if (!ctx) {
       ctx = new AudioContext();
+      const c = ctx;
+      protokolliere('audio', 'neu', `audio=${c.state} page=${document.visibilityState}`);
       // Browser (Handy) unterbrechen den Ton gern (Bildschirm, Anruf, anderer Tab): sofort wieder aufnehmen
-      ctx.addEventListener('statechange', () => { if (ctx) protokolliere('audio', 'state', `audio=${ctx.state} page=${document.visibilityState}`); if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && document.visibilityState === 'visible') void ctx.resume().catch(() => {}); });
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); });
+      c.addEventListener('statechange', () => { protokolliere('audio', 'state', `audio=${c.state} page=${document.visibilityState}`); if (c === ctx && c.state !== 'running' && c.state !== 'closed' && document.visibilityState === 'visible') void c.resume().catch(() => {}); });
+      if (!beobachtet) { beobachtet = true; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); }); }
     }
-    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') wecken(ctx);
     return ctx;
   } catch { return null; }
 }

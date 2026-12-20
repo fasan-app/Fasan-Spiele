@@ -17,14 +17,14 @@
   import { BLATT_PHASEN } from './bedienung';
   import { kiZug, STUFEN } from './ki';
   import { RAETSEL, type Raetsel } from './raetsel';
-  import Rad from './Rad.svelte';
-  import { klemme, OMEGA_MIN, RAUSCHEN } from './physik';
+  import Rad, { type RadFeld } from '../../ui/rad/Rad.svelte';
+  import { klemme, OMEGA_MIN, RAUSCHEN } from '../../ui/rad/physik';
   import { Strom } from '../../kern/zufall';
   import { melde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { protokolliere } from '../../kern/protokoll';
   import { konfetti, ruetteln, still } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
-  import { t, format, type Schluessel } from '../../texte';
+  import { t, gross, format, type Schluessel } from '../../texte';
 
   type Art = 'mensch' | number;
   const TASTEN = ['ABCDEFGH', 'IJKLMNOP', 'QRSTUVWX', 'YZÄÖÜ'].map((z) => z.split(''));
@@ -86,6 +86,16 @@
   const ich = $derived(s ? arten[s.aktiv] === 'mensch' : false);
   const zellen = $derived(s ? tafel(wand(s).raetsel.text) ?? [] : []);
   const felder = $derived(rad(s?.nr ?? 0, s?.regelsatz));
+  // Darstellung der Felder fürs gemeinsame Rad (ui/rad): Farben wie im Fernsehen, Sonderfelder schwarz, weiß, gold
+  const RADFARBEN = ['#E5484D', '#F28C28', '#E9B23C', '#2BB673', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899'];
+  const radFelder = $derived(felder.map((f, i): RadFeld => {
+    const bunt = RADFARBEN[i % RADFARBEN.length]!;
+    return {
+      text: f.t === 'geld' ? String(f.betrag) : gross(t(`gr.feld.${f.t}`)), groesse: f.t === 'geld' ? 19 : 11.5, sperren: f.t !== 'geld',
+      farbe: f.t === 'bankrott' ? '#111111' : f.t === 'aussetzen' ? '#F4F2EE' : f.t === 'joker' ? '#E9B23C' : bunt,
+      schrift: f.t === 'aussetzen' || f.t === 'joker' || (f.t === 'geld' && bunt === '#E9B23C') ? '#1B1B1A' : '#FFFFFF',
+    };
+  }));
   const preis = $derived(s ? vokalPreis(s) : VOKAL_PREIS);
   /** Preis auf den Vokaltasten: im Vokal-Feld gratis */
   const tastenPreis = $derived(s && s.phase === 'vokalfrei' ? 0 : preis);
@@ -438,7 +448,7 @@
     </div>
     <!-- Rad im Spielfluss: ersetzt nur Knöpfe und Tastatur, Tafel und Buchstaben bleiben im Bild, nichts springt (kein fixed) -->
     <div class="radpanel" class:offen={radOffen} class:mensch={radMensch} class:wieder={wiederOffen} inert={!radOffen} bind:this={radFlaeche}>
-      <Rad bind:this={radKomp} {felder} wartet={radWartet} onschwung={(v) => void drehen(v)} onaufnahme={() => (hatAufnahme = true)} onwiederende={() => { wiederOffen = false; radOffen = false; }} />
+      <Rad bind:this={radKomp} felder={radFelder} name="gluecksrad" wartet={radWartet} onschwung={(v) => void drehen(v)} onaufnahme={() => (hatAufnahme = true)} onwiederende={() => { wiederOffen = false; radOffen = false; }} />
       <p class="radtext" aria-live="polite">{radText}</p>
       <div class="radknoepfe" style:visibility={radWartet ? "visible" : "hidden"} style:display={wiederOffen ? "none" : null}>
         <button class="knopf leise" disabled={!radWartet} onclick={() => (radOffen = false)}>{t('app.zurueck')}</button>

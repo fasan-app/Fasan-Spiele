@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
-import { freiraum, GEO, klemme, OMEGA_MAX, OMEGA_MIN, RAUSCHEN, simuliere, ZAPFEN } from '../src/spiele/gluecksrad/physik';
+import { freiraum, GEO, zielBahn, klemme, OMEGA_MAX, OMEGA_MIN, RAUSCHEN, simuliere, zapfenJe } from '../src/ui/rad/physik';
 
 /** Kleinster Abstand Zapfenrand–Zunge über die ganze Bahn (negativ: Zapfen steckt in der Zunge). */
 function eindringen(felder: number, b: ReturnType<typeof simuliere>) {
-  const ab = 360 / felder / ZAPFEN, n = felder * ZAPFEN; let min = Infinity;
+  const je = zapfenJe(felder), ab = 360 / felder / je, n = felder * je; let min = Infinity;
   for (let j = 0; j < b.winkel.length; j++) for (let i = 0; i < n; i++) {
     const phi = (i * ab + b.winkel[j]!) * Math.PI / 180, c = Math.cos(phi);
     if (c < 0.97) continue;
     const f = freiraum(b.zunge[j]!, GEO.ZAPFEN_KREIS * Math.sin(phi), -GEO.ZAPFEN_KREIS * c);
-    min = Math.min(min, f.frei - (i % ZAPFEN === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN));
+    min = Math.min(min, f.frei - (i % je === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN));
   }
   return min;
 }
@@ -70,6 +70,13 @@ describe('Glücksrad-Physik', () => {
     expect(r.zunge.length).toBe(v.zunge.length);
     for (let j = 0; j < Math.min(v.zunge.length, r.zunge.length); j += 97) expect(r.zunge[j]!).toBeCloseTo(-v.zunge[j]!, 2);
   }, 60_000);
+  it('Zielbahn endet immer auf dem vorgegebenen Feld, Schwung bleibt nah am Wisch (Zufallsrad)', () => {
+    for (const felder of [2, 3, 7, 12]) for (let k = 0; k < 12; k++) {
+      const ziel = k % felder, om = 500 + ((k * 397) % 2400), b = zielBahn(felder, (k * 37) % 360, om, ziel, (k % 5) / 5);
+      expect(b.feld, `${felder}/${ziel}`).toBe(ziel);
+      expect(Math.abs(b.omega0 / om - 1)).toBeLessThan(0.3);
+    }
+  }, 120_000);
   it('ist deterministisch', () => {
     expect(simuliere(9, 3, 880).ende).toBe(simuliere(9, 3, 880).ende);
   });

@@ -13,6 +13,8 @@
 
 /** Zapfen je Feld (an den Grenzen und dazwischen, wie am echten Rad). */
 export const ZAPFEN = 3;
+/** Zapfen je Feld: großes Rad 3 (Feldgrenze und zwei dazwischen); kleine Räder mehr, damit rund 60 Zapfen bremsen wie beim echten Rad */
+export const zapfenJe = (felder: number): number => (felder >= 20 ? ZAPFEN : Math.max(ZAPFEN, Math.round(60 / felder)));
 export const SCHRITT = 1 / 960; // größter Rechenschritt in Sekunden (bei schnellem Rad kleiner, damit kein Zapfen übersprungen wird)
 export const TAKT = 960; // gespeicherte Stützstellen je Sekunde (Abspielen läuft linear dazwischen)
 const FEDER = 0.663; // Rad-Beschleunigung (Grad/s²) je Einheit Zungenausschlag bei seitlichem Druck: sehr leicht wie beim echten Rad
@@ -97,7 +99,7 @@ export class Zunge {
   p: number; pv = 0; kontakt = false;
   private seite: Int8Array; private anlage: Uint8Array;
   readonly anzahl: number;
-  constructor(readonly abstand: number, p0 = 0) {
+  constructor(readonly abstand: number, p0 = 0, readonly je = ZAPFEN) {
     this.p = p0; this.anzahl = Math.round(360 / abstand);
     this.seite = new Int8Array(this.anzahl); this.anlage = new Uint8Array(this.anzahl);
   }
@@ -112,7 +114,7 @@ export class Zunge {
     for (let k = i0 - 3; k <= i0 + 3; k++) {
       const i = ((k % this.anzahl) + this.anzahl) % this.anzahl, phi = (k * this.abstand + a) * Math.PI / 180;
       if (Math.abs(Math.sin(phi)) * GEO.ZAPFEN_KREIS > ANSCHLAG + 8 || Math.cos(phi) < 0) { this.anlage[i] = 0; this.seite[i] = 0; continue; } // weit weg
-      const cx = GEO.ZAPFEN_KREIS * Math.sin(phi), cy = -GEO.ZAPFEN_KREIS * Math.cos(phi), r = i % ZAPFEN === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN;
+      const cx = GEO.ZAPFEN_KREIS * Math.sin(phi), cy = -GEO.ZAPFEN_KREIS * Math.cos(phi), r = i % this.je === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN;
       let f = freiraum(this.p, cx, cy);
       if (this.seite[i] === 0) this.seite[i] = cx < f.spitzeX ? -1 : 1;
       if (f.frei >= r) {
@@ -146,7 +148,7 @@ export class Zunge {
  * Der Schritt wird bei schnellem Rad kleiner (ein Zapfen wandert höchstens 0,4 Einheiten), so kann kein Zapfen übersprungen werden.
  */
 export function simuliere(felder: number, start: number, omega0: number, zungeStart = 0): Bahn {
-  const abstand = 360 / felder / ZAPFEN, z = new Zunge(abstand, zungeStart);
+  const je = zapfenJe(felder), abstand = 360 / felder / je, z = new Zunge(abstand, zungeStart, je);
   const schrittGrad = SCHRITT_GRAD;
   const winkel: number[] = [], zunge: number[] = [], anschlaege: Anschlag[] = [];
   let a = start, w = omega0, t = 0, ruhe = 0, zurueck = false;
@@ -178,17 +180,45 @@ export const klemme = (omega: number): number => Math.min(OMEGA_MAX, Math.max(OM
 let arbeiter: Worker | null | undefined;
 let zaehler = 0;
 /** Wie `simuliere`, aber in einem Worker (kein ausgelassenes Bild beim Anstoßen); ohne Worker rechnet es direkt. */
-export function bahnAsync(felder: number, start: number, omega0: number, zungeStart = 0): Promise<Bahn> {
+/**
+ * Bahn, die auf Feld `ziel` endet (Zufallsrad: das Feld kommt gleichverteilt aus dem Krypto-Zufall, die Physik bleibt echt). Sucht
+ * den Schwung nahe `omega0`, bei dem das Rad dort stehen bleibt: Der Weg wächst etwa mit dem Quadrat des Schwungs, also Newton auf
+ * √Weg, Ziel ist die Stelle `innen` (0…1) im Feld, nie die Kante. Höchstens 12 Versuche, danach der nächstbeste Treffer im Ziel
+ * (einfaches Abtasten); trifft nichts, gewinnt die Bahn mit dem kleinsten Abstand – das kommt nur bei Zapfenrastung vor.
+ */
+export function zielBahn(felder: number, start: number, omega0: number, ziel: number, innen: number, zungeStart = 0): Bahn {
+  const seg = 360 / felder, w0 = klemme(Math.abs(omega0));
+  let w = w0, best: Bahn | null = null, bestFehler = Infinity;
+  const fehler = (b: Bahn) => { const d = ((b.feld - ziel) % felder + felder) % felder; return b.feld === ziel ? 0 : Math.min(d, felder - d); };
+  for (let k = 0; k < 12; k++) {
+    const b = simuliere(felder, start, w, zungeStart), f = fehler(b);
+    if (f === 0) return b;
+    if (f < bestFehler) { bestFehler = f; best = b; }
+    // Zielwinkel: Feld `ziel` liegt unter der Zunge, wenn das Rad bei −(ziel + innen)·seg steht (Gegenrichtung); nächste solche Lage ab Ende
+    const soll = -(ziel + 0.15 + 0.7 * innen) * seg, weg = b.ende - start;
+    let d = (((soll - b.ende) % 360) + 540) % 360 - 180; // nächster Treffer vor oder hinter dem Ende
+    if (weg + d < 60) d += 360;
+    w = klemme(w * Math.sqrt((weg + d) / Math.max(1, weg)));
+  }
+  for (let q = 1; q <= 60; q++) for (const s of [1, -1]) {
+    const b = simuliere(felder, start, klemme(w0 * (1 + s * q * 0.004)), zungeStart);
+    if (fehler(b) === 0) return b;
+  }
+  return best!;
+}
+
+export function bahnAsync(felder: number, start: number, omega0: number, zungeStart = 0, ziel?: { feld: number; innen: number }): Promise<Bahn> {
+  const rechne = () => (ziel ? zielBahn(felder, start, omega0, ziel.feld, ziel.innen, zungeStart) : simuliere(felder, start, omega0, zungeStart));
   if (arbeiter === undefined) {
     try { arbeiter = new Worker(new URL('./physik.worker.ts', import.meta.url), { type: 'module' }); } catch { arbeiter = null; }
   }
   const w = arbeiter;
-  if (!w) return Promise.resolve(simuliere(felder, start, omega0, zungeStart));
+  if (!w) return Promise.resolve(rechne());
   const id = ++zaehler;
   return new Promise((ok) => {
     const fertig = (e: MessageEvent<{ id: number; bahn: Bahn }>) => { if (e.data.id !== id) return; w.removeEventListener('message', fertig); ok(e.data.bahn); };
     w.addEventListener('message', fertig);
-    w.addEventListener('error', () => { arbeiter = null; ok(simuliere(felder, start, omega0, zungeStart)); }, { once: true });
-    w.postMessage({ id, felder, start, omega0, zungeStart });
+    w.addEventListener('error', () => { arbeiter = null; ok(rechne()); }, { once: true });
+    w.postMessage({ id, felder, start, omega0, zungeStart, ziel });
   });
 }

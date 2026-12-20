@@ -2,15 +2,19 @@
 <!-- Fasan Spiele – Glücksrad: das Rad selbst. Das Rad folgt dem Finger 1:1; beim Loslassen bestimmt die Wischgeschwindigkeit, wie
      weit und wie lange es dreht (das Feld ergibt sich aus der Physik, siehe physik.ts). Die Stifte drücken die dünne rote Zunge zur
      Seite, sie rutscht ab, schnalzt und schwingt nach: oben im Gesamtbild, darunter in einer Nahsicht (Zeichenfläche). -->
+<script lang="ts" module>
+  /** Ein Feld des Rades: Beschriftung, Farben, Schriftgröße in Radeinheiten (Rad hat Radius 188) */
+  export interface RadFeld { text: string; farbe: string; schrift: string; groesse: number; sperren?: boolean }
+</script>
+
 <script lang="ts">
-  import type { Feld } from './regeln';
-  import { spieleKlang, tonBereit, tonZustand, vibriere } from '../../ui/rueckmeldung';
-  import { zapfenStatistik } from '../../ui/klang';
+  import { spieleKlang, tonBereit, tonZustand, vibriere } from '../rueckmeldung';
+  import { zapfenStatistik } from '../klang';
   import { protokolliere } from '../../kern/protokoll';
-  import { t, gross, zahl } from '../../texte';
-  import { still } from '../../ui/effekte';
-  import { standbild, VideoAufnahme } from '../../ui/medien';
-  import { bahnAsync, blattHalb, GEO, SCHRITT_GRAD, TAKT, Zunge, ZAPFEN, zungenPunkt } from './physik';
+  import { t, zahl } from '../../texte';
+  import { still } from '../effekte';
+  import { standbild, VideoAufnahme } from '../medien';
+  import { bahnAsync, blattHalb, GEO, SCHRITT_GRAD, TAKT, Zunge, zapfenJe, zungenPunkt } from './physik';
 
   // Zunge als dünnes Blatt (Freiträger, Geometrie aus physik.ts GEO): im Gesamtbild Fuß (Halter bis Mitte) und Spitze als verschachtelte
   // Ebenen, nur Transform, läuft im Compositor. Ausschlag δ (Einheiten) → Sehnenwinkel aus der Biegelinie b(s) = (3s² − s³)/2:
@@ -18,15 +22,16 @@
   const R = 188, ZUNGE_L = GEO.ZUNGE_L, GRAD = Math.PI / 180;
   const K_FUSS = 0.3125 * 2 / ZUNGE_L / GRAD, K_SPITZE = (1 - 2 * 0.3125) * 2 / ZUNGE_L / GRAD;
   const TIPP_OMEGA = 1200; // Tippen oder Knopf: mittlerer Schwung
-  let { felder, wartet = false, onschwung, onaufnahme, onwiederende }: { felder: Feld[]; wartet?: boolean; onschwung?: (omega: number) => void; onaufnahme?: () => void; onwiederende?: () => void } = $props();
-  const FARBEN = ['#E5484D', '#F28C28', '#E9B23C', '#2BB673', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899'];
+  let { felder, name = 'rad', wartet = false, onschwung, onaufnahme, onwiederende }: {
+    felder: RadFeld[]; name?: string; wartet?: boolean; onschwung?: (omega: number) => void; onaufnahme?: () => void; onwiederende?: () => void;
+  } = $props();
   // Leistung (Nutzer 05.12.: „hängt beim Drehen“): Die Scheibe dreht als eigene Ebene per Web Animations API im Compositor; Rahmen,
   // Glanz, Nabe und Zunge liegen still darüber, der Schatten ist ein fester box-shadow. Die Nahsicht ist eine kleine Zeichenfläche.
   let winkel = 0, zungeRest = 0, dreht = $state(false);
   let wurzel: HTMLDivElement | undefined = $state(), scheibe: HTMLDivElement | undefined = $state(), zeiger: HTMLDivElement | undefined = $state();
   let spitze: HTMLDivElement | undefined = $state(), nah: HTMLCanvasElement | undefined = $state();
   const seg = $derived(360 / felder.length);
-  const abstand = $derived(seg / ZAPFEN);
+  const je = $derived(zapfenJe(felder.length)), abstand = $derived(seg / je);
 
   /** Zunge im Gesamtbild stellen (Ausschlag p in Einheiten), für den Finger-Dreh ohne Compositor-Bahn. */
   function zungeStellen(p: number) {
@@ -53,20 +58,20 @@
       const mitte = ((i * seg + seg / 2 + a + 180) % 360 + 360) % 360 - 180;
       if (Math.abs(mitte) > seg / 2 + 22) continue;
       const f = felder[i]!;
-      c.fillStyle = farbe(f, i); c.strokeStyle = '#2A2118'; c.lineWidth = 1.5;
+      c.fillStyle = f.farbe; c.strokeStyle = '#2A2118'; c.lineWidth = 1.5;
       c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, rad(i * seg - 90), rad((i + 1) * seg - 90)); c.closePath(); c.fill(); c.stroke();
       // Beschriftung in der Nahsicht quer zum Rand, unter den Stiften (im Gesamtbild läuft sie zur Mitte; hier wäre sie außerhalb des Ausschnitts)
-      const beschr = text(f), breite = 2 * 177 * Math.sin(rad(seg / 2)) * 0.82;
+      const beschr = f.text, breite = 2 * 177 * Math.sin(rad(seg / 2)) * 0.82;
       c.save(); c.rotate(rad(i * seg + seg / 2)); c.translate(0, -176.5); c.textAlign = 'center';
       c.font = '900 12px system-ui, sans-serif'; const m = c.measureText(beschr).width;
       if (m > breite) c.font = `900 ${12 * breite / m}px system-ui, sans-serif`;
-      c.fillStyle = schrift(f, i); c.fillText(beschr, 0, 0); c.restore();
+      c.fillStyle = f.schrift; c.fillText(beschr, 0, 0); c.restore();
     }
-    for (let i = 0; i < felder.length * ZAPFEN; i++) {
+    for (let i = 0; i < felder.length * je; i++) {
       const g = i * abstand, d = ((g + a + 180) % 360 + 360) % 360 - 180;
       if (Math.abs(d) > 24) continue;
       const x = GEO.ZAPFEN_KREIS * Math.sin(rad(g)), y = -GEO.ZAPFEN_KREIS * Math.cos(rad(g));
-      c.fillStyle = '#FFF6D8'; c.strokeStyle = '#2A2118'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, i % ZAPFEN === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#FFF6D8'; c.strokeStyle = '#2A2118'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, i % je === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN, 0, 7); c.fill(); c.stroke();
     }
     c.restore();
     // Zunge: dünnes rotes Blatt, am Halter eingespannt, genau die Kurve, mit der die Physik rechnet (gleiche Dicke, gleiche Biegung)
@@ -122,9 +127,9 @@
    * (physik.ts: Reibung, Stifte, Zunge an der Feder) und ist vorab gerechnet; hier wird sie nur abgespielt (Scheibe und Zunge als
    * Compositor-Animation), Klang und Haptik folgen der Radgeschwindigkeit je Zapfen. Während die Bahn gerechnet wird, dreht das Rad
    * mit dem Schwung des Fingers weiter (kein Stocken beim Loslassen); die Bahn beginnt dann dort, wo das Rad nach LATENZ wäre.
-   * Gibt das Feld zurück, auf dem das Rad steht.
+   * Mit `ziel` endet die Bahn auf diesem Feld (Schwung wird dafür leicht angepasst, Zufallsrad). Gibt das Feld zurück, auf dem das Rad steht.
    */
-  export async function drehen(omega: number): Promise<number> {
+  export async function drehen(omega: number, ziel?: { feld: number; innen: number }): Promise<number> {
     if (!scheibe) return 0;
     dreht = true;
     tonBereit();
@@ -132,7 +137,7 @@
     let bruecke = true;
     const schiebe = () => { if (bruecke && scheibe) { scheibe.style.transform = `rotate(${w0 + omega * (performance.now() - t0) / 1000}deg)`; requestAnimationFrame(schiebe); } };
     schiebe();
-    const bahn = await bahnAsync(felder.length, w0 + omega * LATENZ, omega, zungeRest);
+    const bahn = await bahnAsync(felder.length, w0 + omega * LATENZ, omega, zungeRest, ziel);
     const bisher = Math.max(0, performance.now() - t0 - LATENZ * 1000);
     bruecke = false;
     letzte = { bahn, w0: w0 + omega * LATENZ };
@@ -186,7 +191,7 @@
     const ende = () => {
       aktiv = false;
       const g = zapfenStatistik.gespielt - statistik0.gespielt, v = zapfenStatistik.verworfen - statistik0.verworfen;
-      protokolliere('gluecksrad', 'ton', `spin field=${bahn.feld} omega=${Math.round(omega)} hits=${bahn.anschlaege.length} played=${g} dropped=${v} skipped=${uebersprungen} bridgeMs=${Math.round(bisher)} longestFrameMs=${Math.round(langsamster)} audio=${tonZustand()}`);
+      protokolliere(name, 'ton', `spin field=${bahn.feld} omega=${Math.round(omega)} hits=${bahn.anschlaege.length} played=${g} dropped=${v} skipped=${uebersprungen} bridgeMs=${Math.round(bisher)} longestFrameMs=${Math.round(langsamster)} audio=${tonZustand()}`);
     };
     return aw.finished.then(() => {
       ende(); winkel = bahn.ende % 360;
@@ -212,14 +217,14 @@
     c.save(); c.rotate(rad(a)); c.lineJoin = 'round'; c.textBaseline = 'middle';
     for (let i = 0; i < felder.length; i++) {
       const f = felder[i]!;
-      c.fillStyle = farbe(f, i); c.strokeStyle = '#2A2118'; c.lineWidth = 1.5;
+      c.fillStyle = f.farbe; c.strokeStyle = '#2A2118'; c.lineWidth = 1.5;
       c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, rad(i * seg - 90), rad((i + 1) * seg - 90)); c.closePath(); c.fill(); c.stroke();
       c.save(); c.rotate(rad(i * seg + seg / 2)); c.translate(0, -(R - 10)); c.rotate(Math.PI / 2); c.textAlign = 'left';
-      c.fillStyle = schrift(f, i); c.font = `900 ${f.t === 'geld' ? 19 : 11.5}px system-ui, sans-serif`; c.fillText(text(f), 0, 0); c.restore();
+      c.fillStyle = f.schrift; c.font = `900 ${f.groesse}px system-ui, sans-serif`; c.fillText(f.text, 0, 0); c.restore();
     }
-    for (let i = 0; i < felder.length * ZAPFEN; i++) {
+    for (let i = 0; i < felder.length * je; i++) {
       const g = i * abstand, x = GEO.ZAPFEN_KREIS * Math.sin(rad(g)), y = -GEO.ZAPFEN_KREIS * Math.cos(rad(g));
-      c.fillStyle = '#FFF6D8'; c.strokeStyle = '#2A2118'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, i % ZAPFEN === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#FFF6D8'; c.strokeStyle = '#2A2118'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, i % je === 0 ? GEO.ZAPFEN_GROSS : GEO.ZAPFEN_KLEIN, 0, 7); c.fill(); c.stroke();
     }
     c.restore();
     c.fillStyle = '#2A2118'; c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill();
@@ -250,7 +255,7 @@
     const c = ganz.getContext('2d')!, dauer = (letzte.bahn.winkel.length - 1) / TAKT;
     const bild = (tt: number) => { const [a, p] = lageBei(tt); zeichneGanz(c, a, p); nahBei(tt, tempo < 1 ? 1 / 2000 : 1 / 60, na); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(na, 0, VB); };
     bild(0);
-    video = new VideoAufnahme(ganz, tempo < 1 ? 'fasan-gluecksrad-zeitlupe' : 'fasan-gluecksrad-drehung', () => { video = null; videoLaeuft = false; fertig?.(); });
+    video = new VideoAufnahme(ganz, tempo < 1 ? `fasan-${name}-zeitlupe` : `fasan-${name}-drehung`, () => { video = null; videoLaeuft = false; fertig?.(); });
     videoLaeuft = true;
     const t0 = performance.now();
     const schritt = (jetzt: number) => {
@@ -316,7 +321,7 @@
     const na = document.createElement('canvas'); na.width = VB; na.height = VH;
     const c = ganz.getContext('2d')!, [a, p] = lageBei(wT);
     zeichneGanz(c, a, p); zeichneNah(a, p, 1, na); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(na, 0, VB);
-    await standbild(ganz, `fasan-gluecksrad-${Math.round(wT * 1000)}ms`);
+    await standbild(ganz, `fasan-${name}-${Math.round(wT * 1000)}ms`);
   }
   const zeit = (x: number) => t('gr.w.sekunden', zahl(x, 2));
   const zeitlupe = () => { wTempo = wTempo === 1 ? 0.125 : 1; };
@@ -344,7 +349,7 @@
   function runter(e: PointerEvent) {
     if (!wartet || dreht || !wurzel) return;
     const r = wurzel.getBoundingClientRect();
-    zieh = { id: e.pointerId, x: e.clientX, y: e.clientY, mx: r.left + r.width * 0.5, my: r.top + r.height * 0.5093, gr: r.width, t0: e.timeStamp, w: 0, proben: [], bewegt: 0, z: new Zunge(abstand, zungeRest), a: winkel, rt: performance.now(), schleife: 0 };
+    zieh = { id: e.pointerId, x: e.clientX, y: e.clientY, mx: r.left + r.width * 0.5, my: r.top + r.height * 0.5093, gr: r.width, t0: e.timeStamp, w: 0, proben: [], bewegt: 0, z: new Zunge(abstand, zungeRest, je), a: winkel, rt: performance.now(), schleife: 0 };
     zieh.w = winkelVon(zieh, e); zieh.proben.push({ t: e.timeStamp, w: winkel });
     try { wurzel.setPointerCapture(e.pointerId); } catch { /* Zeiger weg */ }
     tonBereit(); vibriere(6); // Rückmeldung: Rad ist gegriffen
@@ -382,9 +387,6 @@
     const a0 = (i * seg - 90) * Math.PI / 180, a1 = ((i + 1) * seg - 90) * Math.PI / 180;
     return `M0 0 L${R * Math.cos(a0)} ${R * Math.sin(a0)} A${R} ${R} 0 0 1 ${R * Math.cos(a1)} ${R * Math.sin(a1)} Z`;
   };
-  const farbe = (f: Feld, i: number) => (f.t === 'bankrott' ? '#111111' : f.t === 'aussetzen' ? '#F4F2EE' : f.t === 'joker' ? '#E9B23C' : FARBEN[i % FARBEN.length]!);
-  const schrift = (f: Feld, i: number) => (f.t === 'aussetzen' || f.t === 'joker' || (f.t === 'geld' && FARBEN[i % FARBEN.length] === '#E9B23C') ? '#1B1B1A' : '#FFFFFF');
-  const text = (f: Feld) => (f.t === 'geld' ? String(f.betrag) : gross(t(`gr.feld.${f.t}`)));
 </script>
 
 <div class="radbuehne">
@@ -395,12 +397,12 @@
     <div class="scheibe" bind:this={scheibe}>
       <svg viewBox="-205 -218 410 428" aria-hidden="true">
         {#each felder as f, i (i)}
-          <path d={pfad(i)} fill={farbe(f, i)} stroke="#2A2118" stroke-width="1.5" />
+          <path d={pfad(i)} fill={f.farbe} stroke="#2A2118" stroke-width="1.5" />
           <text transform="rotate({i * seg + seg / 2}) translate(0 -{R - 10}) rotate(90)" text-anchor="start" dominant-baseline="central"
-            font-size={f.t === 'geld' ? 19 : 11.5} font-weight="900" letter-spacing={f.t === 'geld' ? 0 : 0.5} fill={schrift(f, i)}>{text(f)}</text>
+            font-size={f.groesse} font-weight="900" letter-spacing={f.sperren ? 0.5 : 0} fill={f.schrift}>{f.text}</text>
         {/each}
-        <!-- Zapfen: an den Feldgrenzen und dazwischen (ZAPFEN je Feld), wie am echten Rad -->
-        {#each { length: felder.length * ZAPFEN } as _, i (i)}<circle cx={(R + 2) * Math.cos((i * abstand - 90) * Math.PI / 180)} cy={(R + 2) * Math.sin((i * abstand - 90) * Math.PI / 180)} r={i % ZAPFEN === 0 ? 3.4 : 2.8} fill="#FFF6D8" stroke="#2A2118" stroke-width="1" />{/each}
+        <!-- Zapfen: an den Feldgrenzen und dazwischen (zapfenJe je Feld), wie am echten Rad -->
+        {#each { length: felder.length * je } as _, i (i)}<circle cx={(R + 2) * Math.cos((i * abstand - 90) * Math.PI / 180)} cy={(R + 2) * Math.sin((i * abstand - 90) * Math.PI / 180)} r={i % je === 0 ? 3.4 : 2.8} fill="#FFF6D8" stroke="#2A2118" stroke-width="1" />{/each}
       </svg>
     </div>
     <svg class="lage" viewBox="-205 -218 410 428" aria-hidden="true">
