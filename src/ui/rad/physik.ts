@@ -30,7 +30,7 @@ export function setzePhysik(w: Partial<Record<'FEDER' | 'STOSS' | 'ZAEHIGKEIT' |
   ({ FEDER = FEDER, STOSS = STOSS, ZAEHIGKEIT = ZAEHIGKEIT, TROCKEN = TROCKEN, ZUNGE_FREI = ZUNGE_FREI, ZUNGE_DAEMPF = ZUNGE_DAEMPF, ANSCHLAG = ANSCHLAG } = w);
 }
 
-export interface Anschlag { t: number; /** Radgeschwindigkeit beim Anschlag in Grad/s (mit Vorzeichen). */ v: number; art: 'stift' | 'schnapp' }
+export interface Anschlag { t: number; /** Radgeschwindigkeit beim Anschlag in Grad/s (mit Vorzeichen). */ v: number; art: 'stift' | 'schnapp'; /** Biegung beim Abschnalzen 0…1 */ b?: number }
 /** Mindest- und Höchstgeschwindigkeit eines Schwungs in Grad/s: darunter dreht das Rad nicht richtig (Original: mindestens eine Umdrehung). */
 export const OMEGA_MIN = 750, OMEGA_MAX = 3000;
 /** Ab diesem Wisch (Grad/s) dreht das Rad überhaupt; schwächere, aber gültige Würfe werden auf OMEGA_MIN gehoben (zwei Umdrehungen). */
@@ -52,7 +52,7 @@ export const feldVon = (winkel: number, felder: number): number => {
 };
 
 /** Ein Schritt der Zunge: Kraft aufs Rad und die Ereignisse dieses Schritts. */
-export interface ZungenSchritt { kraft: number; stift: boolean; schnapp: boolean }
+export interface ZungenSchritt { kraft: number; stift: boolean; schnapp: boolean; /** Biegung beim Abschnalzen (0…1): bestimmt die Lautstärke */ biegung: number }
 
 /**
  * Gemeinsame Geometrie von Zeichnung und Physik (Einheiten des Rades, Radmitte (0,0), y nach unten): Die Zunge ist am Halter bei
@@ -115,7 +115,7 @@ export class Zunge {
     // frei: Feder und Dämpfung des Blatts
     this.pv += (-ZUNGE_FREI * this.p - ZUNGE_DAEMPF * this.pv) * dt; this.p += this.pv * dt;
     if (Math.abs(this.p) > ANSCHLAG) { this.p = Math.sign(this.p) * ANSCHLAG; if (this.pv * this.p > 0) this.pv *= -0.3; }
-    let stift = false, schnapp = false, kraft = 0, kontakt = false;
+    let stift = false, schnapp = false, kraft = 0, kontakt = false, biegung = 0;
     const i0 = Math.round(-a / this.abstand);
     for (let k = i0 - 3; k <= i0 + 3; k++) {
       const i = ((k % this.anzahl) + this.anzahl) % this.anzahl, phi = (k * this.abstand + a) * Math.PI / 180;
@@ -124,8 +124,11 @@ export class Zunge {
       let f = freiraum(this.p, cx, cy);
       if (this.seite[i] === 0) this.seite[i] = cx < f.spitzeX ? -1 : 1;
       if (f.frei >= r) {
-        if (this.anlage[i]) { this.anlage[i] = 0; schnapp = true; } // Zapfen gibt die Zunge frei (abgerutscht oder zurückgewichen)
-        this.seite[i] = cx < f.spitzeX ? -1 : 1;
+        const neu = cx < f.spitzeX ? -1 : 1;
+        // Klack nur, wenn der Zapfen unter der Spitze durch ist (Seite gewechselt): die Biegung entlädt sich schlagartig.
+        // Weicht der Zapfen zurück (Rad rollt zurück, Finger zittert), löst sich die Zunge still.
+        if (this.anlage[i]) { this.anlage[i] = 0; if (neu !== this.seite[i]) { schnapp = true; biegung = Math.max(biegung, Math.min(1, Math.abs(p0) / ANSCHLAG)); } }
+        this.seite[i] = neu;
         continue;
       }
       // Zapfen drückt: Zunge auf die andere Seite wegbiegen, bis sie ihn gerade berührt (Halbierung, Zapfen links → δ wächst)
@@ -144,7 +147,7 @@ export class Zunge {
       kraft += FEDER * druck * (f.nx * Math.cos(phi) + f.ny * Math.sin(phi));
     }
     this.kontakt = kontakt;
-    return { kraft, stift: stift && Math.abs(w) > 0, schnapp };
+    return { kraft, stift: stift && Math.abs(w) > 0, schnapp, biegung };
   }
 }
 
@@ -163,7 +166,7 @@ export function simuliere(felder: number, start: number, omega0: number, zungeSt
     a += w * dt; t += dt; // erst das Rad bewegen, dann die Zunge an die neue Lage: Bild und Physik passen immer zusammen
     const e = z.schritt(dt, a, w);
     if (e.stift) { anschlaege.push({ t, v: w, art: 'stift' }); w /= 1 + STOSS; }
-    if (e.schnapp) anschlaege.push({ t, v: w, art: 'schnapp' });
+    if (e.schnapp) anschlaege.push({ t, v: w, art: 'schnapp', b: e.biegung });
     // Rad: Feder der Zunge, Zähigkeit, trockene Reibung. Ist die Reibung stärker als die Feder, bleibt das Rad mit gebogener Zunge stehen.
     let acc = e.kraft - ZAEHIGKEIT * w;
     if (w === 0) {

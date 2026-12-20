@@ -121,6 +121,17 @@
   });
 
   let letzte = $state.raw<{ bahn: Awaited<ReturnType<typeof bahnAsync>>; w0: number } | null>(null), video: VideoAufnahme | null = null;
+  /**
+   * Klang eines Zapfens wie am echten Rad (Nutzer 20.12.: „wann entsteht das Geräusch?“): Das Klack entsteht beim Abschnalzen, wenn der
+   * Zapfen unter der Zungenspitze durch ist und sich die Biegung schlagartig entlädt – lauter, je stärker die Zunge gebogen war.
+   * Das Anlegen ist bei langsamem Rad lautlos (Gummi legt sich weich an), erst bei schnellem Rad ein leises, helles Tick. Zurückweichen
+   * ohne Abschnalzen bleibt still (kommt gar nicht als Ereignis). Gibt zurück, ob ein Klack gespielt wurde.
+   */
+  function klangAnschlag(art: 'stift' | 'schnapp', v: number, biegung: number): boolean {
+    if (art === 'schnapp') { spieleKlang('zapfen', Math.min(0.95, 0.3 + 0.65 * biegung ** 0.8), 0.97 + Math.random() * 0.05); return true; }
+    if (v > 600) spieleKlang('zapfen', Math.min(0.32, 0.1 + v / 14000), 1.35);
+    return false;
+  }
   const KF = 4, LATENZ = 0.08; // Compositor-Stützstellen: jede KF-te der Bahn (240/s, Zungenwerte gemittelt); LATENZ: Rechenzeit der Bahn, die das Rad überbrückt
   /**
    * Dreht mit Anfangsgeschwindigkeit `omega` (Grad/s, im Uhrzeigersinn) aus der aktuellen Lage. Die Bahn kommt aus der Physik
@@ -151,6 +162,14 @@
       kz.push({ offset, transform: `rotate(${-p * K_FUSS}deg)` });
       ks.push({ offset, transform: `rotate(${-p * K_SPITZE}deg)` });
     }
+    // Letzte Stützstelle immer genau am Ende (offset 1): fehlt sie, rechnet der Browser im letzten Stück zur Ausgangslage zurück und das
+    // Rad springt beim Stehenbleiben einmal in seine Lage (Nutzer 20.12.)
+    if (kw.at(-1)!.offset !== 1) {
+      const pe = bahn.zunge[n - 1]!;
+      kw.push({ offset: 1, transform: `rotate(${bahn.winkel[n - 1]}deg)` });
+      kz.push({ offset: 1, transform: `rotate(${-pe * K_FUSS}deg)` });
+      ks.push({ offset: 1, transform: `rotate(${-pe * K_SPITZE}deg)` });
+    }
     const dauer = still() ? Math.min(dauerMs, 1200) : dauerMs;
     const opt = { duration: dauer, easing: 'linear', fill: 'forwards' as const };
     const aw = scheibe.animate(kw, opt), az = zeiger?.animate(kz, opt), as = spitze?.animate(ks, opt);
@@ -169,11 +188,7 @@
       if (faellig > 3) { uebersprungen += faellig - 3; k += faellig - 3; }
       while (k < bahn.anschlaege.length && bahn.anschlaege[k]!.t <= t) {
         const a = bahn.anschlaege[k]!, v = Math.abs(a.v);
-        // Ein Geräusch je Zapfen: das Abrutschen der Zunge (Schnalzen). Das Aufsetzen ist unhörbar, die Töne ähneln sich also alle.
-        if (a.art === 'schnapp') {
-          spieleKlang('zapfen', Math.min(0.85, 0.4 + v / 1800), Math.max(0.95, Math.min(1.06, 1.06 - v / 12000)));
-          if (v > 250 && jetzt - vibr > 45) { vibr = jetzt; vibriere(5); }
-        }
+        if (klangAnschlag(a.art, v, a.b ?? 0) && jetzt - vibr > 45) { vibr = jetzt; vibriere(Math.round(4 + 8 * (a.b ?? 0))); }
         k++;
       }
       // Nahsicht: Radwinkel und Zungenausschlag zur aktuellen Zeit. Bei schnellem Rad mehrere Teilbilder über 1/60 s gemittelt (Bewegungsunschärfe),
@@ -194,8 +209,8 @@
       protokolliere(name, 'ton', `spin field=${bahn.feld} omega=${Math.round(omega)} hits=${bahn.anschlaege.length} played=${g} dropped=${v} skipped=${uebersprungen} bridgeMs=${Math.round(bisher)} longestFrameMs=${Math.round(langsamster)} audio=${tonZustand()}`);
     };
     return aw.finished.then(() => {
-      ende(); winkel = bahn.ende % 360;
-      zungeRest = bahn.zungeEnde;
+      ende(); winkel = bahn.winkel[n - 1]! % 360; // genau die letzte gezeigte Lage
+      zungeRest = bahn.zunge[n - 1]!;
       // Steht das Rad mit gebogener Zunge an einem Zapfen, bleibt die Zunge gebogen (Pose festschreiben, nicht zurückspringen lassen)
       try { aw.commitStyles(); az?.commitStyles(); as?.commitStyles(); aw.cancel(); az?.cancel(); as?.cancel(); } catch { /* Element weg */ }
       scheibe!.style.transform = `rotate(${winkel}deg)`; dreht = false;
@@ -306,8 +321,8 @@
       const alt = wT;
       wT = Math.min(wDauer, wT + (jetzt - vorher) / 1000 * wTempo); vorher = jetzt;
       // Klang wie beim echten Drehen: jedes Abschnalzen, das in diesem Bild lag (höchstens drei, sonst Stoß)
-      const ton = letzte!.bahn.anschlaege.filter((x) => x.art === 'schnapp' && x.t > alt && x.t <= wT).slice(-3);
-      for (const x of ton) spieleKlang('zapfen', Math.min(0.85, 0.4 + Math.abs(x.v) / 1800), Math.max(0.95, Math.min(1.06, 1.06 - Math.abs(x.v) / 12000)));
+      const ton = letzte!.bahn.anschlaege.filter((x) => x.t > alt && x.t <= wT).slice(-3);
+      for (const x of ton) klangAnschlag(x.art, Math.abs(x.v), x.b ?? 0);
       wZeige(wTempo < 1 ? 1 / 2000 : 1 / 60); // Zeitlupe wie eine Hochgeschwindigkeitskamera: kurze Belichtung, die Zunge bleibt scharf
       if (wT >= wDauer) { wLaeuft = false; wZeige(); return; }
       id = requestAnimationFrame(lauf);
@@ -340,7 +355,7 @@
     const n = Math.max(1, Math.ceil(Math.abs(d) / SCHRITT_GRAD), Math.ceil(dt * 960));
     for (let i = 1; i <= n; i++) {
       const e = z.z.schritt(dt / n, z.a + d * i / n, w);
-      if (e.schnapp) { spieleKlang('zapfen', Math.min(0.7, 0.3 + Math.abs(w) / 2500), 1); vibriere(4); }
+      if (e.stift || e.schnapp) { if (klangAnschlag(e.schnapp ? 'schnapp' : 'stift', Math.abs(w), e.biegung)) vibriere(Math.round(4 + 8 * e.biegung)); }
     }
     z.a = winkel; z.rt = jetzt;
     zungeStellen(z.z.p); zeichneNah(winkel, z.z.p);
@@ -449,7 +464,8 @@
   .rad::before { content: ''; position: absolute; left: 1.5%; right: 1.5%; top: 2.3%; aspect-ratio: 1; border-radius: 50%;
     box-shadow: 0 16px 28px rgb(0 0 0 / .35); }
   /* Drehpunkt der Scheibe = Radmitte: im viewBox (-205 -218 410 428) liegt (0,0) bei 50 % / 50,9 % */
-  .scheibe { transform-origin: 50% 50.93%; will-change: transform; }
+  /* Die Scheibe ist rund: beim Drehen ragen die Ecken ihrer Fläche nicht über das Rad hinaus (sonst wird die Seite breiter) */
+  .scheibe { transform-origin: 50% 50.93%; will-change: transform; clip-path: circle(49.5% at 50% 50.93%); }
   .zeiger { transform-origin: 50% 1.17%; pointer-events: none; will-change: transform; }
   .zeiger svg { position: absolute; inset: 0; }
   .spitze { position: absolute; inset: 0; transform-origin: 50% 3.97%; will-change: transform; }
