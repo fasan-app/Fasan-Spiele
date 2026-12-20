@@ -7,7 +7,7 @@
   import { t } from '../../texte';
   import { melde } from '../../ui/rueckmeldung';
   import Rad, { type RadFeld } from '../../ui/rad/Rad.svelte';
-  import { klemme, OMEGA_MIN } from '../../ui/rad/physik';
+  import { klemme, GESTE_MIN } from '../../ui/rad/physik';
   import { konfetti } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { zufallsBytes } from '../../kern/zufall';
@@ -33,7 +33,7 @@
   /** Drehen mit Schwung `omega` (Grad/s, im Uhrzeigersinn): Zielfeld und Stelle im Feld aus dem Krypto-Zufall, dann echte Physik */
   async function drehen(omega: number) {
     if (dreht || wieder || felder.length < 2 || !rad) return;
-    if (!(omega >= OMEGA_MIN)) { hinweis = t('gr.radZuSchwach'); return; }
+    if (!(omega >= GESTE_MIN)) { hinweis = t('gr.radZuSchwach'); return; }
     hinweis = null; ergebnis = null; dreht = true;
     const ziel = zahl(felder.length), innen = zahl(1000) / 1000;
     const feld = await rad.drehen(klemme(omega), { feld: ziel, innen });

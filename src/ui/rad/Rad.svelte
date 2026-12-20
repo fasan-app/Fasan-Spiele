@@ -412,9 +412,9 @@
     </svg>
     <!-- Zunge: dünnes rotes Blatt, Fuß (am Halter eingespannt) und Spitze (Gelenk in der Mitte) als verschachtelte Ebenen -->
     <div class="zeiger" bind:this={zeiger}>
-      <svg viewBox="-205 -218 410 428" aria-hidden="true"><path d="M-1.15 -213 L1.15 -213 L0.93 -202.6 L-0.93 -202.6 Z" fill="#E0262A" /></svg>
+      <svg viewBox="-205 -218 410 428" aria-hidden="true"><path d="M-1.8 -213 L1.8 -213 L1.42 -200.6 L-1.42 -200.6 Z" fill="#E0262A" /></svg>
       <div class="spitze" bind:this={spitze}>
-        <svg viewBox="-205 -218 410 428" aria-hidden="true"><path d="M-0.93 -203.4 L0.93 -203.4 L0.7 -193.6 Q0 -192.6 -0.7 -193.6 Z" fill="#E0262A" /></svg>
+        <svg viewBox="-205 -218 410 428" aria-hidden="true"><path d="M-1.42 -201.4 L1.42 -201.4 L1 -189.8 Q0 -188.6 -1 -189.8 Z" fill="#E0262A" /></svg>
       </div>
       <svg viewBox="-205 -218 410 428" aria-hidden="true" class="halter"><circle cx="0" cy="-213" r="5" fill="#2A2118" /><circle cx="0" cy="-213" r="1.8" fill="#C9C2B4" /></svg>
     </div>
@@ -452,7 +452,7 @@
   .scheibe { transform-origin: 50% 50.93%; will-change: transform; }
   .zeiger { transform-origin: 50% 1.17%; pointer-events: none; will-change: transform; }
   .zeiger svg { position: absolute; inset: 0; }
-  .spitze { position: absolute; inset: 0; transform-origin: 50% 3.50%; will-change: transform; }
+  .spitze { position: absolute; inset: 0; transform-origin: 50% 3.97%; will-change: transform; }
   .wsteuer { display: grid; gap: 4px; width: 100%; }
   .wsteuer .zahl { font-size: 14px; text-align: center; }
   .wsteuer input { width: 100%; accent-color: var(--akzent); }

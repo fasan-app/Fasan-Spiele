@@ -18,7 +18,7 @@
   import { kiZug, STUFEN } from './ki';
   import { RAETSEL, type Raetsel } from './raetsel';
   import Rad, { type RadFeld } from '../../ui/rad/Rad.svelte';
-  import { klemme, OMEGA_MIN, RAUSCHEN } from '../../ui/rad/physik';
+  import { klemme, GESTE_MIN, RAUSCHEN } from '../../ui/rad/physik';
   import { Strom } from '../../kern/zufall';
   import { melde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { protokolliere } from '../../kern/protokoll';
@@ -30,7 +30,7 @@
   const TASTEN = ['ABCDEFGH', 'IJKLMNOP', 'QRSTUVWX', 'YZÄÖÜ'].map((z) => z.split(''));
   const geld = (n: number) => format(n);
   const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  const KI_OMEGA_MIN = 600, KI_OMEGA_SPANNE = 1900; // Schwung des Computers: wie eine mittlere bis kräftige Wischgeste
+  const KI_OMEGA_MIN = 800, KI_OMEGA_SPANNE = 1800; // Schwung des Computers: wie eine mittlere bis kräftige Wischgeste
 
   let modus: 'computer' | 'geraet' = $state('computer'), anzahl = $state(3), stufe = $state(3);
   let ansicht: 'start' | 'spiel' = $state('start');
@@ -268,7 +268,7 @@
    */
   async function drehen(omega: number) {
     if (!s || !radKomp) return;
-    if (!(omega >= OMEGA_MIN)) { radText = t('gr.radZuSchwach'); return; } // zu langsam oder gegen den Uhrzeigersinn: Rad bleibt, nochmal versuchen
+    if (!(omega >= GESTE_MIN)) { radText = t('gr.radZuSchwach'); return; } // zu langsam oder gegen den Uhrzeigersinn: Rad bleibt, nochmal versuchen
     radWartet = false; beschaeftigt = true; radText = t('gr.radLaeuft');
     const ziel = await radKomp.drehen(klemme(omega) * (1 + (Strom.frisch().bruch() - 0.5) * RAUSCHEN));
     const f = felder[ziel]!;
