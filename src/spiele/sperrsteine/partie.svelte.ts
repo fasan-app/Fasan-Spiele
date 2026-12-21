@@ -8,6 +8,8 @@ import { Strom } from '../../kern/zufall';
 import { lesen, schreiben } from '../../kern/speicher';
 import { regeln as R, type S, type Z } from './regeln';
 import { kiZug } from './ki';
+import { strategeZug } from './stratege';
+import { protokolliere } from '../../kern/protokoll';
 
 /** Plätze in Sitzreihenfolge: 0 = Mensch am Gerät, 1–5 = Computer dieser Stufe. */
 export interface Modus { plaetze: number[] }
@@ -106,7 +108,12 @@ export class SperrPartie {
     clearTimeout(this.uhr);
     this.uhr = setTimeout(() => {
       this.denkt = false;
-      const zug = kiZug(s, stufe, this.strom);
+      // Stufe 5: der Stratege (feste Regeln, Grund jeder Entscheidung im Protokoll: Einstellungen → Protokoll)
+      let zug: Z;
+      if (stufe >= 5 && s.phase !== 'wurf') {
+        const e = strategeZug(s); zug = e.zug;
+        protokolliere('sperrsteine', 'ki', `seat=${s.aktiv + 1} phase=${s.phase} roll=${s.augen} ${zug.t === 'zug' ? `move=${zug.von}->${zug.nach}` : zug.t === 'sperre' ? `block=${zug.feld}` : ''} ${e.grund}`);
+      } else zug = kiZug(s, stufe, this.strom);
       this.anwenden(zug, true);
     }, warte);
   }
