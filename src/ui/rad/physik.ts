@@ -51,6 +51,16 @@ export const feldVon = (winkel: number, felder: number): number => {
   return Math.floor(((((-winkel) % 360) + 360) % 360) / seg) % felder;
 };
 
+/**
+ * Feld, auf das die Zunge zeigt – so liest man es am echten Rad ab (Nutzer 21.12.: „landete grafisch auf Aussetzen, das andere Feld
+ * wurde gezählt“). Bleibt das Rad an einem Grenzzapfen stehen, ist die Zunge zur Seite gebogen und ihre Spitze liegt neben dem Zapfen,
+ * nicht über der Radachse. Maßgeblich ist darum die Lage der Spitze; der Radwinkel allein lag in 17 % der Drehungen im Nachbarfeld.
+ */
+export function feldAnZunge(winkel: number, zunge: number, felder: number): number {
+  const [x, y] = zungenPunkt(zunge, 1);
+  return feldVon(winkel - Math.atan2(x, -y) * 180 / Math.PI, felder);
+}
+
 /** Ein Schritt der Zunge: Kraft aufs Rad und die Ereignisse dieses Schritts. */
 export interface ZungenSchritt { kraft: number; stift: boolean; schnapp: boolean; /** Biegung beim Abschnalzen (0…1): bestimmt die Lautstärke */ biegung: number }
 
@@ -149,6 +159,24 @@ export class Zunge {
     this.kontakt = kontakt;
     return { kraft, stift: stift && Math.abs(w) > 0, schnapp, biegung };
   }
+  /**
+   * Feld, auf das die Zunge bei Radwinkel `a` zeigt. Liegt ein Grenzzapfen an oder unter der Zunge, entscheidet seine Seite (die sich
+   * jeder Zapfen merkt): Zapfen links → Zunge rechts davon → Feld rechts der Grenze. Das gilt auch, wenn die Spitze gerade auf dem
+   * Zapfen liegt. Sonst die Lage der Spitze.
+   */
+  feld(a: number, felder: number): number {
+    const i0 = Math.round(-a / this.abstand);
+    let best: { k: number; seite: number; x: number } | null = null;
+    for (let k = i0 - 3; k <= i0 + 3; k++) {
+      const i = ((k % this.anzahl) + this.anzahl) % this.anzahl;
+      if (i % this.je !== 0 || this.seite[i] === 0) continue;
+      const phi = (k * this.abstand + a) * Math.PI / 180, x = Math.abs(GEO.ZAPFEN_KREIS * Math.sin(phi));
+      if (Math.cos(phi) <= 0 || x > Math.abs(this.p) + GEO.ZAPFEN_GROSS + 1.5) continue; // nicht an der Zunge
+      if (!best || x < best.x) best = { k: i / this.je, seite: this.seite[i]!, x };
+    }
+    if (best) return (((best.seite < 0 ? best.k : best.k - 1) % felder) + felder) % felder;
+    return feldAnZunge(a, this.p, felder);
+  }
 }
 
 /**
@@ -180,7 +208,7 @@ export function simuliere(felder: number, start: number, omega0: number, zungeSt
     while (winkel.length / TAKT <= t) { winkel.push(a); zunge.push(z.p); }
     if (w === 0 && Math.abs(z.pv) < 0.5 && (z.kontakt || Math.abs(z.p) < 0.02)) { ruhe += dt; if (ruhe > 0.25) break; } else ruhe = 0;
   }
-  return { winkel: Float32Array.from(winkel), zunge: Float32Array.from(zunge), anschlaege, dauer: t, ende: a, feld: feldVon(a, felder), omega0, zurueck, zungeEnde: z.p };
+  return { winkel: Float32Array.from(winkel), zunge: Float32Array.from(zunge), anschlaege, dauer: t, ende: a, feld: z.feld(a, felder), omega0, zurueck, zungeEnde: z.p };
 }
 
 /** Klemmt eine gemessene Wischgeschwindigkeit auf den zulässigen Bereich (Grad/s). */

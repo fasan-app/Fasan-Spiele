@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
-import { freiraum, GEO, zielBahn, klemme, OMEGA_MAX, OMEGA_MIN, RAUSCHEN, simuliere, zapfenJe } from '../src/ui/rad/physik';
+import { freiraum, GEO, zungenPunkt, zielBahn, klemme, OMEGA_MAX, OMEGA_MIN, RAUSCHEN, simuliere, zapfenJe } from '../src/ui/rad/physik';
 
 /** Kleinster Abstand Zapfenrand–Zunge über die ganze Bahn (negativ: Zapfen steckt in der Zunge). */
 function eindringen(felder: number, b: ReturnType<typeof simuliere>) {
@@ -77,6 +77,22 @@ describe('Glücksrad-Physik', () => {
       expect(Math.abs(b.omega0 / klemme(om) - 1)).toBeLessThan(0.5);
     }
   }, 120_000);
+  it('gezählt wird das Feld, auf das die Zunge zeigt – auch wenn sie gebogen am Grenzzapfen steht (Nutzer 21.12.)', () => {
+    // unabhängig geprüft: Steht ein Grenzzapfen unter der Zunge, entscheidet, auf welcher Seite des Zapfens die Spitze liegt
+    const F = 24, seg = 360 / F; let amZapfen = 0, x = 7;
+    const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 1500; i++) {
+      const b = simuliere(F, r() * 360, OMEGA_MIN + r() * (OMEGA_MAX - OMEGA_MIN)), n = b.winkel.length;
+      const a = b.winkel[n - 1]!, [sx] = zungenPunkt(b.zunge[n - 1]!, 1);
+      const k = Math.round(((-a % 360) + 360) % 360 / seg), bildschirm = (k * seg + a) * Math.PI / 180;
+      const zx = GEO.ZAPFEN_KREIS * Math.sin(bildschirm);
+      if (Math.abs(zx) < 6) { // Grenzzapfen k liegt unter der Zunge
+        amZapfen++;
+        expect(b.feld).toBe(((sx > zx ? k : k - 1) % F + F) % F);
+      }
+    }
+    expect(amZapfen).toBeGreaterThan(150);
+  });
   it('ist deterministisch', () => {
     expect(simuliere(9, 3, 880).ende).toBe(simuliere(9, 3, 880).ende);
   });
