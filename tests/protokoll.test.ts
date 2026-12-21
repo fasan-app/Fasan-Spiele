@@ -30,4 +30,12 @@ describe('Protokoll', () => {
     await protokollLeeren();
     expect(await protokollLesen()).toEqual([]);
   });
+  it('Kopie: neueste Zeile zuerst, nie länger als die Grenze, das Neueste fällt nie weg (Nutzer 21.12.)', () => {
+    const z = Array.from({ length: 600 }, (_, i) => ({ t: 1_800_000_000_000 + i * 1000, spiel: 'gluecksrad', art: 'zug', text: `nr=${i} ${'x'.repeat(60)}` }));
+    const k = protokollText(z, 'kopf', 18000), zeilen = k.split('\n');
+    expect(k.length).toBeLessThanOrEqual(18000 + 80);
+    expect(zeilen[0]).toContain('kopf');
+    expect(zeilen[1]).toContain('nr=599 ');
+    expect(protokollText(z, '', Infinity).split('\n')).toHaveLength(601);
+  });
 });

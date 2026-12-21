@@ -6,13 +6,22 @@
   import { einst, aendern, type Stil, type Optik } from './einstellungen.svelte';
   import { melde } from '../ui/rueckmeldung';
   import { t, SPRACHEN } from '../texte';
+  import { VERSION, COMMIT } from './version.svelte';
   import { protokollLesen, protokollLeeren, protokollText } from '../kern/protokoll';
   let protokollZeilen = $state(0), protokollKopiert = $state(false), protokollFehler = $state(false);
   const protokollZaehlen = async () => { protokollZeilen = (await protokollLesen()).length; };
   void protokollZaehlen();
   async function protokollKopieren() {
     protokollFehler = false;
-    try { await navigator.clipboard.writeText(protokollText(await protokollLesen())); protokollKopiert = true; setTimeout(() => (protokollKopiert = false), 2500); } catch { protokollFehler = true; }
+    try { await navigator.clipboard.writeText(protokollText(await protokollLesen(), protokollKopf())); protokollKopiert = true; setTimeout(() => (protokollKopiert = false), 2500); } catch { protokollFehler = true; }
+  }
+  const protokollKopf = () => `fasan-spiele ${VERSION} · ${COMMIT}`;
+  /// Ganzes Protokoll als Datei: wird nie abgeschnitten (Kopieren hat eine Höchstlänge)
+  async function protokollDatei() {
+    const text = protokollText(await protokollLesen(), protokollKopf(), Infinity);
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.href = url; a.download = `fasan-protokoll-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.txt`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   async function protokollLoeschen() { await protokollLeeren(); await protokollZaehlen(); }
   const STILE: Stil[] = ['ruhe', 'spieltisch', 'bauhaus'];
@@ -104,6 +113,7 @@
     <p class="leise">{t('prot.text', protokollZeilen)}</p>
     <div class="reihe">
       <button class="knopf leise" disabled={!protokollZeilen} onclick={protokollKopieren}>{protokollKopiert ? t('profil.kopiert') : t('prot.kopieren')}</button>
+      <button class="knopf leise" disabled={!protokollZeilen} onclick={protokollDatei}>{t('prot.datei')}</button>
       <button class="knopf leise" disabled={!protokollZeilen} onclick={protokollLoeschen}>{t('prot.leeren')}</button>
     </div>
     {#if protokollFehler}<p class="leise" role="status">{t('lobby.kopierFehler')}</p>{/if}

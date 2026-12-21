@@ -30,6 +30,7 @@ Freie Spielesammlung der Fasan-Familie im Browser (TypeScript, Svelte 5, Vite; M
   11. **Realismus vor dem Bauen (Nutzer 21.12.: „nicht 0815“):** Für alles, was sich bewegt oder klingt, zuerst aufschreiben, was der echte Gegenstand tut (Kräfte, Massen, wann welches Geräusch), dann bauen und mit Bildfolge/Messung belegen.
   12. **Eine Baustelle bis zum Ende,** dann die nächste. Nie zwei Test-/Vorschau-Läufe gleichzeitig (sie beenden sich gegenseitig den Server).
 - **Vor jedem Push `npm run e2e` (Lehre 04.12.):** Die CI veröffentlicht nur bei grüner Bedien-Prüfung. Drei Pushes am 04.12. liefen nicht live (Sprachzustand als Svelte-Rune brach den Import in Playwright; Knöpfe unter 40 px). Danach Live-Stand prüfen: `curl -s https://fasan-app.github.io/Fasan-Spiele/ | grep -o 'index-[^.]*\.js'`, im Skript steht `<Version> · <commit> (Version steht in package.json, bei jedem Push hochzählen)`.
+- **Angehängte Protokolle zuerst auf Vollständigkeit prüfen (Lehre 21.12.):** Größe, Zeitraum, letzte Zeile vollständig? Fehlt der Zeitraum, den der Nutzer meint, das sofort sagen, nicht aus Altem schließen.
 - Commits als `Fasan <fasan-app@users.noreply.github.com>`.
 - Nur erfundene Daten in Tests und auf Bildschirmfotos.
 - Jede Änderung im Browser ansehen (Bildschirmfotos selbst prüfen). Leistung auf Android und iOS messen; ohne iPhone gilt iOS als ungeprüft (Beschluss 03.12.).
