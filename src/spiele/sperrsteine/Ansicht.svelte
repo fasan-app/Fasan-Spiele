@@ -44,6 +44,8 @@
     wegUhr = setTimeout(() => w3d?.weg(), ruhig ? 700 : 1100); // liegt kurz, dann frei für das Brett
   }
   onDestroy(() => clearTimeout(wegUhr));
+  // Du bist mit Würfeln dran: der Würfel liegt vor deinem Haus bereit (aufnehmen, bewegen, loslassen = werfen)
+  $effect(() => { if (kann && z?.phase === 'wurf' && !ende && w3d) { clearTimeout(wegUhr); w3d.bereitlegen(hausX(z.aktiv) / (BREITE * C), 0.84); } });
   // Zeit je Feld beim Laufen (Hüpfer und kurzes Aufsetzen, wie von Hand gesetzt), im Spielmenü einstellbar (Nutzer 20.12.)
   const TEMPI = { gemaechlich: 340, normal: 230, flott: 150 } as const;
   let tempo = $state<keyof typeof TEMPI>('normal');
@@ -397,7 +399,7 @@
       <rect x={hausX(z!.aktiv) - HAUS_B / 2 - 4} y={HAUS_Y0 - 4} width={HAUS_B + 8} height={HAUS_H + 8} rx="30" fill="none" stroke={wahl === -1 ? 'var(--akzent)' : 'var(--text)'} stroke-opacity={wahl === -1 ? 1 : 0.35} stroke-width="5" stroke-dasharray={wahl === -1 ? '0' : '9 8'} />
     {/if}
   </svg>
-  <Wuerfel3D bind:this={w3d} {kante} />
+  <Wuerfel3D bind:this={w3d} {kante} greifbar={kann && z?.phase === 'wurf' && !ende} onwurf={() => wuerfeln()} />
   </div>
 {/snippet}
 

@@ -21,6 +21,7 @@ export function dreh(x: number, y: number, z: number, w: number): M3 {
   return [c + x * x * v, x * y * v - z * s, x * z * v + y * s, y * x * v + z * s, c + y * y * v, y * z * v - x * s, z * x * v - y * s, z * y * v + x * s, c + z * z * v];
 }
 const EINS: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+const transponiert = (a: M3): M3 => [a[0], a[3], a[6], a[1], a[4], a[7], a[2], a[5], a[8]];
 /** Flächennormalen im Würfel (gegenüber ergibt 7): 1 +z, 6 −z, 2 +y, 5 −y, 3 +x, 4 −x */
 export const NORMALE: Record<number, [number, number, number]> = { 1: [0, 0, 1], 6: [0, 0, -1], 2: [0, 1, 0], 5: [0, -1, 0], 3: [1, 0, 0], 4: [-1, 0, 0] };
 /** Drehung, die Fläche `a` nach oben (+z) bringt */
@@ -36,7 +37,15 @@ export function obenAuf(m: M3): number {
  * Bahn für einen Wurf mit Ergebnis `augen`, Kantenlänge `s`, von (x0, y0) Richtung Ruhelage etwa (x1, y1). `zufall` liefert Werte in
  * [0, 1) (nur für die Optik). `takt`: Stützstellen je Sekunde.
  */
-export function wurfBahn(augen: number, s: number, x0: number, y0: number, x1: number, y1: number, zufall: () => number = Math.random, takt = 60): WurfBahn {
+export interface WurfStart {
+  /** Lage in der Hand (Drehung) beim Loslassen: die Bahn beginnt genau so, ohne Sprung */
+  m?: M3;
+  /** Höhe in der Hand (Pixel) */
+  h?: number;
+  /** Wie kräftig nach oben geworfen (0 = fallen lassen, 1 = normaler Wurf) */
+  hub?: number;
+}
+export function wurfBahn(augen: number, s: number, x0: number, y0: number, x1: number, y1: number, zufall: () => number = Math.random, takt = 60, hand: WurfStart = {}): WurfBahn {
   const G = 2600, E = 0.42, REIB = 0.62; // Fallbeschleunigung px/s², Rückprall, verbleibende Bodengeschwindigkeit je Aufschlag
   const rollen = 1 + (zufall() < 0.55 ? 1 : 0);
   // Richtung und Strecke: Flug und Sprünge nehmen den Weg bis vor die Ruhelage, die Kippbewegungen den Rest
@@ -44,7 +53,7 @@ export function wurfBahn(augen: number, s: number, x0: number, y0: number, x1: n
   const weg = Math.hypot(dx, dy) || 1; dx /= weg; dy /= weg;
   const luft = Math.max(s, weg - rollen * s);
   // Höhen: Abwurf aus der Hand, danach drei Sprünge
-  const h0 = 2.2 * s, vz0 = 0.9 * Math.sqrt(2 * G * s);
+  const h0 = hand.h ?? 2.2 * s, vz0 = (hand.hub ?? 1) * 0.9 * Math.sqrt(2 * G * s);
   const huepfer: { T: number; vz: number; h0: number }[] = [];
   { const T = (vz0 + Math.sqrt(vz0 * vz0 + 2 * G * h0)) / G; huepfer.push({ T, vz: vz0, h0 }); }
   let vAuf = Math.sqrt(vz0 * vz0 + 2 * G * h0);
@@ -56,7 +65,7 @@ export function wurfBahn(augen: number, s: number, x0: number, y0: number, x1: n
   const rollDauer = 0.16;
   const kippAchse: [number, number, number] = [-dy, dx, 0]; // z × d: oben kippt in Laufrichtung
   const flugAchse = () => { const a = zufall() * Math.PI * 2, b = (zufall() - 0.5) * 1.4; const v: [number, number, number] = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]; return v; };
-  const winkel = [2.6 + zufall() * 1.2, 1.2 + zufall() * 0.6, 0.5 + zufall() * 0.3, 0.15 + zufall() * 0.15].map((u) => u * Math.PI);
+  const winkel = [2.6 + zufall() * 1.2, 1.2 + zufall() * 0.6, 0.5 + zufall() * 0.3, 0.15 + zufall() * 0.15].map((u, i) => u * Math.PI * (i === 0 ? 0.35 + 0.65 * Math.min(1, hand.hub ?? 1) : 1)); // sanft geworfen dreht er weniger
   const achsen = huepfer.map(() => flugAchse());
   const gier = dreh(0, 0, 1, zufall() * Math.PI * 2);
   const ende = mal(gier, OBEN[augen]!);
@@ -70,9 +79,29 @@ export function wurfBahn(augen: number, s: number, x0: number, y0: number, x1: n
   const bilder: WurfBild[] = [], aufschlaege: Aufschlag[] = [];
   const abschnitte: { dauer: number; bild: (u: number) => Omit<WurfBild, 't'> }[] = [];
   let x = x0, y = y0, v = v0;
+  // Lage aus der Hand: Unterschied zur rückwärts gebauten Startlage wird über die ganze Flugzeit gleichmäßig abgebaut (stetig, kein Sprung)
+  let korr: { ax: [number, number, number]; w: number } | null = null;
+  if (hand.m) {
+    const r = mal(hand.m, transponiert(hopStart[0]!)), w = Math.acos(Math.max(-1, Math.min(1, (r[0] + r[4] + r[8] - 1) / 2)));
+    if (w > 1e-6) {
+      const sw = 2 * Math.sin(w);
+      let ax: [number, number, number] = [(r[7] - r[5]) / sw, (r[2] - r[6]) / sw, (r[3] - r[1]) / sw];
+      if (Math.abs(sw) < 1e-4) { // 180°: Achse aus der Diagonale
+        const xx = Math.sqrt(Math.max(0, (r[0] + 1) / 2)), yy = Math.sqrt(Math.max(0, (r[4] + 1) / 2)), zz = Math.sqrt(Math.max(0, (r[8] + 1) / 2));
+        ax = [xx, r[1] >= 0 ? yy : -yy, r[2] >= 0 ? zz : -zz];
+      }
+      const l = Math.hypot(...ax) || 1; korr = { ax: [ax[0] / l, ax[1] / l, ax[2] / l], w };
+    }
+  }
+  const flug = huepfer.reduce((x, h) => x + h.T, 0);
+  let bisher = 0;
   huepfer.forEach((hp, k) => {
-    const sx = x, sy = y, vv = v, a = achsen[k]!, m0 = hopStart[k]!, phi = winkel[k]!;
-    abschnitte.push({ dauer: hp.T, bild: (u) => { const t = u * hp.T; return { x: sx + dx * vv * t, y: sy + dy * vv * t, h: Math.max(0, hp.h0 + hp.vz * t - (G * t * t) / 2), m: mal(dreh(a[0], a[1], a[2], phi * u), m0) }; } });
+    const sx = x, sy = y, vv = v, a = achsen[k]!, m0 = hopStart[k]!, phi = winkel[k]!, t0 = bisher;
+    abschnitte.push({ dauer: hp.T, bild: (u) => {
+      const t = u * hp.T, m = mal(dreh(a[0], a[1], a[2], phi * u), m0), rest = 1 - (t0 + t) / flug;
+      return { x: sx + dx * vv * t, y: sy + dy * vv * t, h: Math.max(0, hp.h0 + hp.vz * t - (G * t * t) / 2), m: korr ? mal(dreh(korr.ax[0], korr.ax[1], korr.ax[2], korr.w * rest), m) : m };
+    } });
+    bisher += hp.T;
     x += dx * v * hp.T; y += dy * v * hp.T; v *= REIB;
   });
   for (let r = 0; r < rollen; r++) {

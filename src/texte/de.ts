@@ -1080,7 +1080,7 @@ export const de = {
   'sperr.alleAmGeraet': 'Alle am Gerät',
   'sperr.wuerfeln': 'Würfeln',
   'sperr.augen': 'Augenzahl {0}',
-  'sperr.hinweis.wurf': 'Tippe auf den Würfel.',
+  'sperr.hinweis.wurf': 'Würfel nehmen und werfen – oder „Würfeln“.',
   'sperr.hinweis.figur': 'Tippe eine Figur oder dein Haus.',
   'sperr.hinweis.ziel': 'Tippe das markierte Ziel.',
   'sperr.hinweis.sperre': 'Setze den Sperrstein auf ein freies Feld.',

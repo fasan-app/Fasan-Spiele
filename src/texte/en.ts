@@ -1046,7 +1046,7 @@ export const en: Tabelle = {
   'sperr.alleAmGeraet': 'All on one device',
   'sperr.wuerfeln': 'Roll',
   'sperr.augen': 'Rolled {0}',
-  'sperr.hinweis.wurf': 'Tap the die.',
+  'sperr.hinweis.wurf': 'Pick up the die and throw – or “Roll”.',
   'sperr.hinweis.figur': 'Tap a piece or your home.',
   'sperr.hinweis.ziel': 'Tap the marked target.',
   'sperr.hinweis.sperre': 'Place the roadblock on a free square.',
