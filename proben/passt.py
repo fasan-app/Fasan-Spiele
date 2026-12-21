@@ -9,7 +9,7 @@ with sync_playwright() as p:
     br = starten(p); c = kontext(br); pg = c.new_page()
     for b, h in [(360, 600), (360, 640), (390, 700), (412, 780)]:
         pg.set_viewport_size({'width': b, 'height': h}); bereit(pg, f'#/spiel/{spiel}')
-        k = pg.get_by_role('button', name='Play', exact=True)
+        k = pg.locator('.vorschalt .haupt')
         if k.count(): k.first.click()
         pg.wait_for_timeout(900)
         r = pg.evaluate(f"() => {{ const e = document.querySelector('{unten}'), b = e?.getBoundingClientRect(), f = document.querySelector('.rahmen'); return {{ scroll: f.scrollHeight - f.clientHeight, unten: b ? Math.round(b.bottom) : null }}; }}")

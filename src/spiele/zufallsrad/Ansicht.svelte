@@ -50,13 +50,13 @@
   <Rad bind:this={rad} felder={radFelder} name="zufallsrad" wartet={!dreht && !wieder && !bearbeiten} onschwung={(v) => void drehen(v)}
     onaufnahme={() => (hatWiederholung = true)} onwiederende={() => (wieder = false)} />
   <p class="ergebnis" aria-live="polite">{dreht ? t('zufallsrad.dreht') : hinweis ?? ergebnis ?? t('zufallsrad.hinweis')}</p>
+  <p class="leise fair">{t('zufallsrad.jedesFeldHatDie')}</p>
   <div class="reihe">
     <button class="knopf" onclick={knopfDrehen} disabled={dreht || wieder}>{t('gr.drehen')}</button>
     {#if hatWiederholung}<button class="knopf leise" onclick={wiederholung} disabled={dreht || wieder}>{t('gr.wiederholung')}</button>{/if}
     <button class="knopf leise" onclick={() => (bearbeiten = !bearbeiten)} disabled={dreht || wieder}>{t(bearbeiten ? 'allg.fertig' : 'zufallsrad.aendern')}</button>
   </div>
   <p class="leise verlauf" aria-hidden={!verlauf.length}>{verlauf.length ? t('zufallsrad.zuletzt', verlauf.join(' · ')) : '\u00a0'}</p>
-  <p class="leise klein">{t('zufallsrad.jedesFeldHatDie')}</p>
   {#if bearbeiten}
     <div class="karte bearbeiten">
       <div class="reihe">{#each Object.keys(VORLAGEN) as v (v)}<button class="chip" onclick={() => (felder = [...VORLAGEN[v]!])}>{v}</button>{/each}</div>
@@ -72,8 +72,10 @@
 
 <style>
   /* Rad mit Nahsicht so groß, dass Ergebnis und Knöpfe darunter ohne Scrollen sichtbar bleiben */
-  .rad-seite { display: grid; justify-items: center; gap: var(--a3); --rw: min(92vw, 460px, calc((100dvh - 300px) / 1.544)); }
-  .ergebnis { font-size: 26px; font-weight: 800; margin: 0; text-align: center; line-height: 1.2; height: 2.4em; display: grid; place-items: center; overflow: hidden; }
+  .rad-seite { display: grid; justify-items: center; gap: var(--a3); --rw: min(92vw, 460px, calc((100dvh - 330px) / 1.544)); }
+  .ergebnis { font-size: 22px; font-weight: 800; margin: 0; text-align: center; line-height: 1.2; height: 2.4em; display: grid; place-items: center; overflow: hidden; }
+  /* Fairness-Hinweis klein unter dem Ergebnis, zwei Zeilen fest (kein eigener Block mehr, der das Rad aus dem Bild schiebt) */
+  .fair { margin: -8px 0 0; font-size: 12px; line-height: 15px; height: 30px; overflow: hidden; text-align: center; max-width: 46ch; }
   .reihe { display: flex; gap: var(--a2); flex-wrap: wrap; justify-content: center; }
   .bearbeiten { display: grid; gap: var(--a2); width: min(100%, 520px); }
   .feld { display: flex; gap: var(--a2); align-items: center; }
@@ -81,7 +83,5 @@
   .feld input { flex: 1; min-height: 44px; border-radius: var(--r1); border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); padding: 0 var(--a3); font: inherit; }
   .weg { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: var(--flaeche2); color: var(--text); font-size: 20px; cursor: pointer; }
   .chip { min-height: 40px; padding: 0 var(--a3); border-radius: 999px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; }
-  .verlauf { margin: 0; text-align: center; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-  .klein { font-size: 14px; }
-  p.klein { max-width: 46ch; text-align: center; margin: 0; }
+  .verlauf { margin: 0; text-align: center; line-height: 20px; height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; font-size: 14px; }
 </style>

@@ -29,6 +29,7 @@ def starten(pw, name=None):
 
 def kontext(br, init=None, **kw):
     a = dict(HANDY); a.update(kw)
+    if os.environ.get('FASAN_SPRACHE'): a['locale'] = os.environ['FASAN_SPRACHE']  # z. B. de-DE wie die E2E-Prüfung
     ctx = br.new_context(**a)
     ctx.add_init_script(SCHUTZ)
     if init: ctx.add_init_script(init)

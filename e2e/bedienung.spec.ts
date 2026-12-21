@@ -14,6 +14,8 @@ const WEGE = AUSWAHL === 'alle' ? [...RAHMEN, ...SPIELWEGE.map((i) => `#/spiel/$
   : ['#/', ...AUSWAHL.split(',').filter((i) => SPIELWEGE.includes(i)).map((i) => `#/spiel/${i}`)];
 // Zellen in Spielbrettern dürfen kleiner sein (Minensuche, Fluten, Blöcke, Zahlentafel …), dort zählt die Brettgröße
 const ZELLEN = '.feld, .zelle, .block, .lampe, .stein, .farbe, .taste, .b';
+/** Spiele, die vollständig auf einen Handybildschirm passen müssen (Brett/Rad mit Bedienleiste unten) */
+const PASSEN = ['sperrsteine', 'gluecksrad', 'zufallsrad', 'vier', 'dame', 'muehle'];
 
 async function pruefe(page: Page, weg: string, nachStart = false) {
   const fehler: string[] = [];
@@ -26,6 +28,20 @@ async function pruefe(page: Page, weg: string, nachStart = false) {
   }
   const breite = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   expect(breite[0], `${weg}: ragt seitlich heraus`).toBeLessThanOrEqual(breite[1]! + 1);
+  // Auch der Spielrahmen selbst darf nie seitlich scrollen (Nutzer 20.12.: gedrehtes Rad machte ihn breiter)
+  const rahmen = await page.evaluate(() => { const r = document.querySelector('.rahmen'); return r ? [r.scrollWidth, r.clientWidth] : [0, 0]; });
+  expect(rahmen[0], `${weg}: Spielrahmen scrollt seitlich`).toBeLessThanOrEqual(rahmen[1]! + 1);
+  // Brett- und Radspiele passen ohne Scrollen auf den Bildschirm, die Bedienleiste liegt sichtbar unten (Nutzer 21.12.: Knöpfe fielen
+  // ohne Vollbild aus dem Bild). Geprüft wird das laufende Spiel auf dem kleinsten Handy (360 × 600).
+  if (nachStart && PASSEN.some((p) => weg === `#/spiel/${p}`)) {
+    const groesse = page.viewportSize();
+    if (groesse && groesse.width < 500) {
+      await page.setViewportSize({ width: 360, height: 600 }); await page.waitForTimeout(250);
+      const lage = await page.evaluate(() => { const r = document.querySelector('.rahmen')!; return { scroll: r.scrollHeight - r.clientHeight }; });
+      expect(lage.scroll, `${weg}: Spiel passt nicht auf 360 × 600 (Rahmen scrollt um ${lage.scroll} px)`).toBeLessThanOrEqual(1);
+      await page.setViewportSize(groesse);
+    }
+  }
   const probleme = await page.evaluate((zellen) => {
     const aus: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>('button, a[href], input, [role="radio"]')) {

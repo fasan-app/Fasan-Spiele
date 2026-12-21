@@ -775,7 +775,7 @@ export const de = {
   // ── zufallsrad ──
   'zufallsrad.feldHinzufuegen': 'Feld hinzufügen',
   'zufallsrad.speichern': 'Speichern',
-  'zufallsrad.jedesFeldHatDie': 'Jedes Feld hat die gleiche Chance. Das Ergebnis kommt aus dem Zufallsgenerator des Geräts; wie stark du wischst, ändert nur die Drehung.',
+  'zufallsrad.jedesFeldHatDie': 'Jedes Feld hat die gleiche Chance: das Ergebnis kommt aus dem Zufall des Geräts, nicht vom Wisch.',
   'zufallsrad.zufallsradDrehen': 'Zufallsrad drehen',
   'vier.zugVon': 'Zug {0} von {1}',
   'buehne.punktzahl': '{0} Punkte',

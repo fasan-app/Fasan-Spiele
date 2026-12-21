@@ -614,6 +614,16 @@
   .drehen { min-height: 48px; font-size: 17px; gap: var(--a2); flex: 1 1 0; min-width: 0; width: auto; }
   .tastatur { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(4, minmax(36px, 1fr)); gap: 5px; }
   @media (max-height: 680px) { .hinweis { display: none; } }
+  /* Kleine Handys (unter 640 px Höhe, ohne Vollbild): Punktestand in einer Zeile, Status enger – alles passt ohne Scrollen */
+  @media (max-height: 639px) {
+    .sp { padding: 3px var(--a2); grid-template-columns: 1fr auto; align-items: baseline; column-gap: 6px; }
+    .sp .sname { grid-column: 1 / -1; }
+    .srunde { font-size: 18px; }
+    .skonto { font-size: 13px; white-space: nowrap; justify-content: flex-end; }
+    .status { min-height: 44px; }
+    .status .m2 { font-size: 13px; line-height: 16px; -webkit-line-clamp: 2; line-clamp: 2; }
+    .tastatur { grid-template-rows: repeat(4, minmax(32px, 1fr)); gap: 4px; }
+  }
   .taste { position: relative; min-height: 36px; border-radius: var(--r1); border: 2px solid var(--linie); background: var(--flaeche); color: var(--text); font-size: 18px; font-weight: 800; cursor: pointer; padding: 0; transition: background var(--dauer), opacity var(--dauer); }
   .taste.vokal { background: color-mix(in srgb, #3B82F6 14%, var(--flaeche)); }
   .taste .preis { position: absolute; bottom: 1px; left: 0; right: 0; font-size: 9px; font-weight: 600; color: var(--leise); }

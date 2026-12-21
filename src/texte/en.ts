@@ -745,7 +745,7 @@ export const en: Tabelle = {
   'ziele.ziel': 'Target',
   'zufallsrad.feldHinzufuegen': 'Add section',
   'zufallsrad.speichern': 'Save',
-  'zufallsrad.jedesFeldHatDie': 'Every section has the same chance. The result comes from the device’s random number generator; how hard you swipe only changes the spin.',
+  'zufallsrad.jedesFeldHatDie': 'Every section has the same chance: the result comes from the device’s randomness, not the swipe.',
   'zufallsrad.zufallsradDrehen': 'Spin the random wheel',
   'vier.zugVon': 'Move {0} of {1}',
   'buehne.punktzahl': '{0} points',
