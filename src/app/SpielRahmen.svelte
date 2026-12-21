@@ -81,7 +81,7 @@
 </dialog>
 
 <style>
-  .rahmen { position: fixed; inset: 0; overflow-y: auto; overflow-x: clip; /* nie seitlich scrollen (Nutzer 20.12.: gedrehtes Rad machte den Rahmen breiter) */ overscroll-behavior: contain; background: var(--grund);
+  .rahmen { position: fixed; inset: 0; bottom: auto; height: var(--rahmen-h, 100%); /* bleibt gleich hoch, wenn die Tastatur kommt (ui/tastatur.ts) */ overflow-y: auto; overflow-x: clip; /* nie seitlich scrollen (Nutzer 20.12.: gedrehtes Rad machte den Rahmen breiter) */ overscroll-behavior: contain; background: var(--grund);
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .innen { max-width: 960px; margin: 0 auto; padding: var(--a2) var(--a4) var(--a6); min-height: 100%; display: flex; flex-direction: column; }
   .blattplatz { position: sticky; bottom: 0; height: 0; z-index: 25; }

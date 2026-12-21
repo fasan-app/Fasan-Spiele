@@ -431,7 +431,9 @@
       <button class="knopf drehen" onclick={() => void radAuf(true)} disabled={!kannDrehen}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-width="1.4" /></svg>
         {t('gr.amRadDrehen')}</button>
-        {#if hatAufnahme}<button class="knopf leise aufnahme" disabled={beschaeftigt} onclick={wiederAuf}>{t('gr.wiederholung')}</button>{/if}
+        {#if hatAufnahme}<button class="knopf leise aufnahme" disabled={beschaeftigt} onclick={wiederAuf} aria-label={t('gr.wiederholung')} title={t('gr.wiederholung')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M10 9l5 3-5 3z" fill="currentColor" /></svg>
+        </button>{/if}
     </div>
 
     <div class="tastatur" role="group" aria-label={t('gr.buchstaben')}>
@@ -606,7 +608,9 @@
   .m1 { font-weight: 700; min-height: 1.35em; }
   .m2 { font-size: 14px; min-height: 1.35em; }
   .drehzeile { display: flex; gap: 8px; }
-  .drehzeile .aufnahme { min-height: 48px; flex: 0 0 auto; white-space: nowrap; }
+  /* Wiederholung als Zeichen-Knopf: die Zeile darf nie breiter als der Bildschirm werden (Nutzer 20.12.: Tasten rechts abgeschnitten) */
+  .drehzeile .aufnahme { min-height: 48px; width: 56px; flex: 0 0 56px; padding: 0; }
+  .drehzeile .aufnahme svg { width: 26px; height: 26px; }
   .drehen { min-height: 48px; font-size: 17px; gap: var(--a2); flex: 1 1 0; min-width: 0; width: auto; }
   .tastatur { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(4, minmax(36px, 1fr)); gap: 5px; }
   @media (max-height: 680px) { .hinweis { display: none; } }

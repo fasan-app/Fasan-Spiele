@@ -29,6 +29,7 @@
   let bewegt = $state(-1); // Zugzahl, deren Zug gerade gezeigt wird (nur nach echtem Ziehen, nicht nach dem Laden)
   let alt = $state.raw<S | null>(null);
   let beruhigt = $state(true); // Würfel ist ausgerollt, Eingaben gelten
+  let knopfAugen = $state<number | null>(null); // Augen auf dem Knopf: erst wenn der Würfel liegt (vorher rollt er noch)
   let wurfUhr: ReturnType<typeof setTimeout> | undefined;
   let wuerfelEl: SVGSVGElement | undefined = $state();
   // Würfel in 3D (ui/Wuerfel3D, Bahn aus ui/wuerfelwurf): fliegt von der Spielerseite über das Brett, springt, kippt über die Kante und
@@ -43,7 +44,10 @@
     wegUhr = setTimeout(() => w3d?.weg(), ruhig ? 700 : 1100); // liegt kurz, dann frei für das Brett
   }
   onDestroy(() => clearTimeout(wegUhr));
-  const SCHRITT_MS = 230; // Zeit je Feld beim Laufen: Hüpfer und kurzes Aufsetzen, wie von Hand gesetzt
+  // Zeit je Feld beim Laufen (Hüpfer und kurzes Aufsetzen, wie von Hand gesetzt), im Spielmenü einstellbar (Nutzer 20.12.)
+  const TEMPI = { gemaechlich: 340, normal: 230, flott: 150 } as const;
+  let tempo = $state<keyof typeof TEMPI>('normal');
+  const SCHRITT_MS = $derived(TEMPI[tempo]);
   let pfad = $state.raw<{ von: number; nach: number; felder: number[] } | null>(null);
 
   /** Ein Zug kam an (eigene Partie oder Raum): Bewegung, Würfel und Klang. */
@@ -51,7 +55,8 @@
       bewegt = nr; alt = vorher; wahl = null; vorschau = null; zieh = null;
       if (zug.t === 'wurf') {
         beruhigt = false; clearTimeout(wurfUhr);
-        void werfeAnim(nachher.augen, vorher.aktiv).then(() => (beruhigt = true));
+        knopfAugen = null;
+        void werfeAnim(nachher.augen, vorher.aktiv).then(() => { beruhigt = true; knopfAugen = nachher.augen; });
         partie.belegtBis = performance.now() + (wenigerBewegung() ? 300 : 1500);
         if (nachher.letzte.art === 'aussetzen') setTimeout(() => melde('falsch'), wenigerBewegung() ? 300 : 1400);
         wuerfelEl?.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.18)', offset: .55 }, { transform: 'rotate(360deg) scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
@@ -63,9 +68,10 @@
         const ruhig = wenigerBewegung(), lauf = ruhig ? 0 : felder.length * SCHRITT_MS;
         // Je Feld ein Aufsetzen genau beim Landen (Hüpfer 78 % des Schritts), das letzte am deutlichsten
         felder.forEach((_, i) => setTimeout(() => spieleKlang('holz', i === felder.length - 1 ? 0.95 : 0.35 + Math.random() * 0.2, 0.9 + Math.random() * 0.25), ruhig ? 0 : i * SCHRITT_MS + SCHRITT_MS * 0.78));
-        if (e.art === 'zug' && e.geschlagen !== null) setTimeout(() => spieleKlang('aufprall', 1), lauf + 20);
+        if (e.art === 'zug' && e.geschlagen !== null) setTimeout(() => { spieleKlang('aufprall', 1); spieleKlang('holz', 1, 0.75); vibriere(45); }, Math.max(0, lauf - 40));
+        if (e.art === 'zug' && e.geschlagen !== null) setTimeout(() => spieleKlang('holz', 0.8, 1.05), lauf + 140 + 620 * 0.78); // landet im Haus
         if (e.art === 'zug' && e.sperre) setTimeout(() => spieleKlang('tafel', 0.9, 0.9), lauf);
-        partie.belegtBis = performance.now() + lauf + (e.art === 'zug' && e.geschlagen !== null ? 700 : 150);
+        partie.belegtBis = performance.now() + lauf + (e.art === 'zug' && e.geschlagen !== null ? 900 : 150);
       } else spieleKlang('holz', 0.7, 0.8);
   }
   function feiern(sieg: boolean | null) {
@@ -114,6 +120,7 @@
   onMount(() => {
     void lesen<keyof typeof STEINE>('sperrsteine/stein').then((w) => { if (w && w in STEINE) steinFarbe = w; });
     void lesen<keyof typeof PALETTEN>('sperrsteine/farben').then((w) => { if (w && w in PALETTEN) palette = w; });
+    void lesen<keyof typeof TEMPI>('sperrsteine/tempo').then((w) => { if (w && w in TEMPI) tempo = w; });
   });
   const farbStil = $derived.by(() => {
     const st = STEINE[steinFarbe], pl = PALETTEN[palette];
@@ -171,7 +178,10 @@
   function laufweg(p: number, k: number, f: number, x: number, y: number, von: [number, number]): Laufweg {
     const zieht = !!pfad && !!alt && p === alt.aktiv && alt.fig[p]![k] === pfad.von && f === pfad.nach;
     if (zieht) return { id: laenge, schritt: SCHRITT_MS, punkte: [[von[0] - x, von[1] - y], ...pfad!.felder.slice(0, -1).map((g) => [fx(g) - x, fy(g) - y] as [number, number])] };
-    return { id: laenge, schritt: 560, punkte: [[von[0] - x, von[1] - y]], verzoegerung: pfad ? pfad.felder.length * SCHRITT_MS + 120 : 0 };
+    // geschlagen: der Angreifer stößt sie beim Landen in seiner Laufrichtung weg, danach wird sie im hohen Bogen heimgetragen
+    const vorletzt = pfad && pfad.felder.length > 1 ? pfad.felder[pfad.felder.length - 2]! : pfad?.von ?? -1;
+    const ax = vorletzt >= 0 ? fx(vorletzt) : von[0], ay = vorletzt >= 0 ? fy(vorletzt) : von[1] + 60, l = Math.hypot(von[0] - ax, von[1] - ay) || 1;
+    return { id: laenge, schritt: 620, punkte: [[von[0] - x, von[1] - y]], verzoegerung: pfad ? pfad.felder.length * SCHRITT_MS - 40 : 0, stoss: [((von[0] - ax) / l) * 18, ((von[1] - ay) / l) * 18] };
   }
   const MARKEN = ['', 'ring', 'punkt', 'raute'] as const;
 
@@ -323,7 +333,7 @@
       <linearGradient id="platteG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" /><stop offset="1" stop-color="#E8EAF0" /></linearGradient>
       <filter id="schattenS" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="3" dy="4" stdDeviation="2.4" flood-color="#000" flood-opacity=".38" /></filter>
     </defs>
-    <rect class="platte" x="0" y="0" width={BREITE * C} height={HAUS_Y0 + HAUS_H + 14} rx="28" style:stroke={!ende && look !== 'klar' ? `var(--sp${z!.aktiv})` : undefined} style:stroke-width={!ende && look !== 'klar' ? 9 : undefined} />
+    <rect class="platte" x="0" y="0" width={BREITE * C} height={HAUS_Y0 + HAUS_H + 14} rx="28" style:stroke={!ende && look !== 'klar' ? `var(--sp${z!.aktiv})` : undefined} style:stroke-width={!ende && look !== 'klar' ? 22 : undefined} class:duDran={kann} />
     {#each HAUS_X as _, h (h)}
       {@const besitzer = z!.haus.indexOf(h)}
       {@const hx = HAUS_X[h]! * C + C / 2}
@@ -392,11 +402,11 @@
 {/snippet}
 
 {#snippet wuerfelKnopf()}
-  <button class="knopf wurf" disabled={!(kann && z!.phase === 'wurf')} onclick={() => wuerfeln()} aria-label={z!.augen ? `${t('sperr.wuerfeln')}. ${t('sperr.augen', z!.augen)}` : t('sperr.wuerfeln')}>
+  <button class="knopf wurf" class:auffordern={kann && z!.phase === 'wurf'} disabled={!(kann && z!.phase === 'wurf')} onclick={() => wuerfeln()} aria-label={knopfAugen ? `${t('sperr.wuerfeln')}. ${t('sperr.augen', knopfAugen)}` : t('sperr.wuerfeln')}>
     <svg bind:this={wuerfelEl} viewBox="0 0 48 48" class="wuerfel" aria-hidden="true">
       <rect x="3" y="3" width="42" height="42" rx="9" class="w-korper" />
       <rect class="wglanz" x="4.5" y="4.5" width="39" height="39" rx="8.5" />
-      {#each PUNKTE[z!.augen] ?? [] as [dx, dy], i (i)}<circle class="auge" cx={24 + dx * 11 + (abw(i, 31) - 0.5) * 0.8} cy={24 + dy * 11 + (abw(i, 33) - 0.5) * 0.8} r={4 + abw(i, 35) * 0.5} />{/each}
+      {#each PUNKTE[knopfAugen ?? 0] ?? [] as [dx, dy], i (i)}<circle class="auge" cx={24 + dx * 11 + (abw(i, 31) - 0.5) * 0.8} cy={24 + dy * 11 + (abw(i, 33) - 0.5) * 0.8} r={4 + abw(i, 35) * 0.5} />{/each}
     </svg>
     <span>{t('sperr.wuerfeln')}</span>
   </button>
@@ -425,6 +435,7 @@
           <Wahl titel={t('vorschalt.staerke')} werte={[1, 2, 3, 4, 5].map((k) => ({ wert: k, text: t(`ki.stufe${k}` as 'ki.stufe1') }))} bind:wert={stufe} merke="sperrsteine/stufe" />
           <p class="leise klein">{t('brett.computerSiehtNur')}</p>
         </div>
+        <Wahl titel={t('sperr.lauftempo')} werte={(['gemaechlich', 'normal', 'flott'] as const).map((w) => ({ wert: w, text: t(`sperr.tempo.${w}`) }))} bind:wert={tempo} merke="sperrsteine/tempo" />
         <Wahl titel={t('sperr.farbeSteine')} werte={(['weiss', 'schwarz', 'grau', 'rot'] as const).map((w) => ({ wert: w, text: t(`sperr.stein.${w}`) }))} bind:wert={steinFarbe} merke="sperrsteine/stein" />
         <Wahl titel={t('sperr.farbenSpieler')} werte={(['standard', 'klassisch', 'kraeftig', 'erdig'] as const).map((w) => ({ wert: w, text: t(`sperr.palette.${w}`) }))} bind:wert={palette} merke="sperrsteine/farben" />
         <div class="farbprobe" style={farbStil} aria-hidden="true">
@@ -441,7 +452,7 @@
   {/if}
 {:else}
   <div class="spiel" class:seite style={farbStil}>
-    <div class="status" aria-live="polite">
+    <div class="status" class:duDran={kann} style:--dran="var(--sp{z?.aktiv ?? 0})" aria-live="polite">
       <p class="z1">
         <svg class="punkt" viewBox="0 0 20 20" aria-hidden="true" style:opacity={ende ? 0 : 1}><circle cx="10" cy="10" r="9" style:fill="var(--sp{z!.aktiv})" /></svg>
         <span>{zeile1}</span>
@@ -530,7 +541,18 @@
   .wurf:disabled span { opacity: .55; }
   .ziel { pointer-events: none; animation: puls 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes puls { 50% { opacity: .55; } }
+  /* Wer dran ist (Nutzer 20.12.: Rahmen zu dünn, Aufforderung deutlicher): Status in Spielerfarbe, dicker Brettrand, und wenn du dran
+     bist pulsiert, was du tun musst – Würfelknopf, ziehbare Figuren, Felder für den Sperrstein */
+  .status { border-radius: var(--r2); padding: 6px 8px; border: 3px solid color-mix(in srgb, var(--dran) 55%, transparent); background: color-mix(in srgb, var(--dran) 12%, transparent); }
+  .status.duDran { border-width: 4px; border-color: var(--dran); background: color-mix(in srgb, var(--dran) 22%, transparent); animation: statuspuls 1.6s ease-in-out infinite; }
+  @keyframes statuspuls { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--dran) 25%, transparent); } }
+  .platte.duDran { animation: randpuls 1.6s ease-in-out infinite; }
+  @keyframes randpuls { 50% { stroke-opacity: .45; } }
+  .wurf.auffordern { animation: knopfpuls 1.2s ease-in-out infinite; }
+  @keyframes knopfpuls { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--akzent) 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--akzent) 0%, transparent); } 35% { filter: brightness(1.15); } }
+  .waehlbar { animation: figurpuls 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes figurpuls { 50% { transform: scale(1.12); } }
   .sperre { animation: erscheinen 260ms ease-out; transform-box: fill-box; transform-origin: center; }
   @keyframes erscheinen { from { opacity: 0; transform: scale(.5); } }
-  @media (prefers-reduced-motion: reduce) { .ziel, .sperre { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ziel, .sperre, .status.duDran, .platte.duDran, .wurf.auffordern, .waehlbar { animation: none; } }
 </style>

@@ -63,9 +63,11 @@ export interface Laufweg {
   schritt: number;
   /** Wartezeit vor dem Start (z. B. geschlagene Figur: erst wenn der Angreifer gelandet ist) */
   verzoegerung?: number;
+  /** Geschlagen: erst ein Stoß in diese Richtung (Brett-Einheiten, vom Angreifer weg), dann im hohen Bogen heim */
+  stoss?: [number, number];
 }
 /** Dauer eines Laufwegs in ms (für Ablauf und Computer: erst weiter, wenn die Figur steht) */
-export const laufDauer = (w: Laufweg | null): number => (w && w.punkte.length ? (w.verzoegerung ?? 0) + w.punkte.length * w.schritt + 90 : 0);
+export const laufDauer = (w: Laufweg | null): number => (w && w.punkte.length ? (w.verzoegerung ?? 0) + (w.stoss ? 140 : 0) + w.punkte.length * w.schritt + 90 : 0);
 
 /**
  * Svelte-Aktion: Figur hüpft Feld für Feld zum Ziel, wie von Hand gesetzt. Je Feld: anheben (größer, schneller werdend langsamer),
@@ -81,17 +83,27 @@ export function schreiten(n: Element, w: Laufweg | null) {
     if (!w || w.id === id) return;
     id = w.id;
     if (!w.punkte.length || wenigerBewegung()) return;
-    const weg: [number, number][] = [...w.punkte, [0, 0]], n = weg.length - 1, dauer = n * w.schritt + 90;
+    const stoss = w.stoss, vor = stoss ? 140 : 0; // geschlagen: kurzer Stoß, die Figur rutscht weg und kippt leicht
+    const weg: [number, number][] = [...w.punkte, [0, 0]], n = weg.length - 1, dauer = vor + n * w.schritt + 90;
     const hub = 0.78; // Anteil des Schritts in der Luft, der Rest steht die Figur
     const k: Keyframe[] = [];
-    const tr = (x: number, y: number, s: number) => `translate(${x}px, ${y}px) scale(${s})`;
+    const tr = (x: number, y: number, s: number, r = 0) => `translate(${x}px, ${y}px) scale(${s}) rotate(${r}deg)`;
+    if (stoss) {
+      const [ax, ay] = weg[0]!;
+      k.push({ offset: 0, transform: tr(ax, ay, 1), easing: 'cubic-bezier(.1,.9,.3,1)' });
+      k.push({ offset: 55 / dauer, transform: tr(ax + stoss[0], ay + stoss[1], 0.94, stoss[0] > 0 ? 14 : -14), easing: 'ease-out' });
+      weg[0] = [ax + stoss[0], ay + stoss[1]];
+      k.push({ offset: vor / dauer, transform: tr(weg[0][0], weg[0][1], 1, stoss[0] > 0 ? 8 : -8), easing: 'cubic-bezier(.3,.6,.5,1)' });
+    }
     for (let i = 0; i < n; i++) {
-      const [ax, ay] = weg[i]!, [bx, by] = weg[i + 1]!, t0 = (i * w.schritt) / dauer, ts = w.schritt / dauer;
-      k.push({ offset: t0, transform: tr(ax, ay, 1), easing: 'cubic-bezier(.3,.6,.5,1)' });
-      k.push({ offset: t0 + ts * hub * 0.5, transform: tr((ax + bx) / 2, (ay + by) / 2 - 7, 1.13), easing: 'cubic-bezier(.5,0,.7,.4)' });
+      const [ax, ay] = weg[i]!, [bx, by] = weg[i + 1]!, t0 = (vor + i * w.schritt) / dauer, ts = w.schritt / dauer;
+      const r0 = stoss && i === 0 ? (stoss[0] > 0 ? 8 : -8) : 0, lang = Math.hypot(bx - ax, by - ay) > 150;
+      if (!(stoss && i === 0)) k.push({ offset: t0, transform: tr(ax, ay, 1, r0), easing: 'cubic-bezier(.3,.6,.5,1)' });
+      // weiter Weg (heimgetragen): hoch heben, wie mit der Hand weggenommen
+      k.push({ offset: t0 + ts * hub * 0.5, transform: tr((ax + bx) / 2, (ay + by) / 2 - (lang ? 40 : 7), lang ? 1.32 : 1.13, r0 / 2), easing: 'cubic-bezier(.5,0,.7,.4)' });
       k.push({ offset: t0 + ts * hub, transform: tr(bx, by, i === n - 1 ? 0.95 : 0.98), easing: 'ease-out' });
     }
-    k.push({ offset: (n * w.schritt) / dauer, transform: tr(0, 0, 1.02), easing: 'ease-out' }); // Nachfedern
+    k.push({ offset: (vor + n * w.schritt) / dauer, transform: tr(0, 0, 1.02), easing: 'ease-out' }); // Nachfedern
     k.push({ offset: 1, transform: tr(0, 0, 1) });
     lauf?.cancel();
     lauf = el.animate(k, { duration: dauer, delay: w.verzoegerung ?? 0, fill: 'backwards' });

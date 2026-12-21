@@ -10,6 +10,8 @@ import '../ui/stil.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { laden } from './einstellungen.svelte';
+import { tastaturBeobachten } from '../ui/tastatur';
+tastaturBeobachten();
 import { dauerhaftBitten } from '../kern/speicher';
 import { anmelden } from './version.svelte';
 import { knopfklangStarten } from '../ui/knopfklang';

@@ -23,9 +23,9 @@
 </div>
 
 <style>
-  .blatt { position: absolute; left: 0; right: 0; bottom: 0; z-index: 25; max-width: 640px; margin: 0 auto; background: var(--flaeche);
+  .blatt { position: absolute; left: 0; right: 0; bottom: var(--tastatur, 0px); /* über der Tastatur (ui/tastatur.ts); kein fixed (Firefox-Adressleiste) */ z-index: 25; max-width: 640px; margin: 0 auto; background: var(--flaeche);
     border-radius: var(--r3) var(--r3) 0 0; border: 2px solid var(--linie); border-bottom: 0; box-shadow: 0 -10px 30px rgb(0 0 0 / .24);
-    padding: var(--a4) var(--a4) calc(var(--a4) + env(safe-area-inset-bottom)); max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--a4) var(--a4) calc(var(--a4) + env(safe-area-inset-bottom)); max-height: min(62dvh, calc(var(--sicht-h, 100dvh) - 24px)); overflow-y: auto; overscroll-behavior: contain;
     opacity: 0; visibility: hidden; transition: opacity var(--dauer) ease-out, visibility 0s linear var(--dauer); }
   .blatt.offen { opacity: 1; visibility: visible; transition: opacity var(--dauer) ease-out, visibility 0s; animation: blatt-auf calc(var(--dauer) * 1.1) cubic-bezier(.2, .8, .2, 1); }
   @keyframes blatt-auf { from { transform: translateY(12px); } }
