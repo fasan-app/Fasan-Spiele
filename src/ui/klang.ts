@@ -132,24 +132,68 @@ export const zapfenStatistik = { gespielt: 0, verworfen: 0 };
 /** Deterministischer Zufall (kein Math.random): jede Sitzung klingt gleich. */
 function lcg(seed: number): () => number { let x = seed >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); }
 
-function zapfenBaue(ctx: AudioContext): AudioBuffer[] {
-  const sr = ctx.sampleRate, n = Math.floor(sr * 0.07), liste: AudioBuffer[] = [];
+/**
+ * Klack eines Radzapfens, nachgebaut wie der echte Vorgang (Nutzer 21.12.: „Sound immer noch schlecht“): Die Zunge (Gummi/Leder)
+ * rutscht vom Zapfen und schlägt zurück. Anregung ist ein sehr kurzer Rauschstoß (kein Sinuston), der drei breite Eigenschwingungen
+ * des Blatts und des Holzzapfens anstößt (≈1,1 / 2,4 / 4,3 kHz, niedrige Güte → trocken, holzig), dazu ein kurzer tiefer Stoß in den
+ * schweren Radkörper (≈130 Hz) und 7–9 ms später ein leiser zweiter Schlag, wenn das Blatt an den nächsten Zapfen bzw. seinen
+ * Anschlag klatscht. Sechs leicht verschiedene Varianten. Exportiert nur für die Klangprobe (proben/radklang.py).
+ */
+export function zapfenBaue(ctx: AudioContext): AudioBuffer[] {
+  const sr = ctx.sampleRate, n = Math.floor(sr * 0.09), liste: AudioBuffer[] = [];
+  const reso = (f: number, q: number) => { const r = Math.exp(-Math.PI * f / (q * sr)), w = 2 * Math.PI * f / sr; return { a1: 2 * r * Math.cos(w), a2: -r * r, g: 1 - r, y1: 0, y2: 0 }; };
   for (let v = 0; v < ZAPFEN_VARIANTEN; v++) {
     const r = lcg(7919 * (v + 1)), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
-    const f1 = 1750 * (1 + (r() - 0.5) * 0.05), f2 = 3900 * (1 + (r() - 0.5) * 0.06), f3 = 640 * (1 + (r() - 0.5) * 0.05), f4 = 230 * (1 + (r() - 0.5) * 0.04), f5 = 2650 * (1 + (r() - 0.5) * 0.05);
+    const moden = [reso(1100 * (1 + (r() - 0.5) * 0.08), 7), reso(2400 * (1 + (r() - 0.5) * 0.08), 6), reso(4300 * (1 + (r() - 0.5) * 0.1), 4)];
+    const mGew = [1, 0.7, 0.35], koerper = reso(130 * (1 + (r() - 0.5) * 0.06), 2.5), nach = 0.007 + r() * 0.002;
     let lp = 0;
     for (let i = 0; i < n; i++) {
       const t = i / sr, rausch = r() * 2 - 1;
-      lp += 0.35 * (rausch - lp); // gedämpftes Rauschen: das „Tick“ des Anschlags
-      const knack = (rausch - lp) * Math.exp(-t * 900) * 0.5;
-      const ton = Math.sin(2 * Math.PI * f1 * t) * Math.exp(-t * 260) * 0.55 + Math.sin(2 * Math.PI * f2 * t) * Math.exp(-t * 520) * 0.18 + Math.sin(2 * Math.PI * f3 * t) * Math.exp(-t * 170) * 0.3
-        + Math.sin(2 * Math.PI * f4 * t) * Math.exp(-t * 70) * 0.12 + Math.sin(2 * Math.PI * f5 * t) * Math.exp(-t * 380) * 0.1; // f4: Körper des Rades, f5: dünnes Blatt
-      const an = Math.min(1, i / (sr * 0.0004)); // 0,4 ms Anstieg: kein Knacken
-      d[i] = (knack + ton) * an;
+      // Anregung: Hauptschlag (1,2 ms) und leiser Nachschlag des Blatts
+      const stoss = rausch * (Math.exp(-t / 0.0012) + (t > nach ? 0.35 * Math.exp(-(t - nach) / 0.0008) : 0));
+      let y = 0;
+      moden.forEach((m, k) => { const o = m.a1 * m.y1 + m.a2 * m.y2 + m.g * stoss; m.y2 = m.y1; m.y1 = o; y += o * mGew[k]!; });
+      lp += 0.08 * (stoss - lp);
+      const kb = koerper.a1 * koerper.y1 + koerper.a2 * koerper.y2 + koerper.g * lp * 6; koerper.y2 = koerper.y1; koerper.y1 = kb;
+      const klick = (rausch - lp) * Math.exp(-t / 0.0004) * 0.25; // Kante des Anschlags
+      const an = Math.min(1, i / (sr * 0.0002));
+      d[i] = (y * 2.2 + kb * 0.9 + klick) * an;
     }
+    // auf gleiche Spitze bringen (Varianten gleich laut)
+    let max = 0; for (let i = 0; i < n; i++) max = Math.max(max, Math.abs(d[i]!));
+    for (let i = 0; i < n; i++) d[i] = d[i]! / (max || 1) * 0.9;
     liste.push(buf);
   }
   return liste;
+}
+
+/**
+ * Laufgeräusch des schweren Rades: tiefes Lagerbrummen (Rauschen unter ≈180 Hz, schwankt leicht je Umdrehung) und leises Luftrauschen
+ * (≈2,5 kHz breit), beide mit der Drehzahl lauter; das Brummen wächst etwa linear, die Luft quadratisch. `setze(gradProSekunde)` je Bild.
+ */
+export function radLauf(ctx: AudioContext): { setze: (v: number) => void; stopp: () => void } {
+  const k = klangKette(ctx), sr = ctx.sampleRate, n = sr * 2, buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0), r = lcg(4711);
+  for (let i = 0; i < n; i++) d[i] = r() * 2 - 1;
+  const quelle = ctx.createBufferSource(); quelle.buffer = buf; quelle.loop = true;
+  const tief = ctx.createBiquadFilter(); tief.type = 'lowpass'; tief.frequency.value = 180; tief.Q.value = 0.9;
+  const tief2 = ctx.createBiquadFilter(); tief2.type = 'lowpass'; tief2.frequency.value = 450;
+  const brumm = ctx.createGain(); brumm.gain.value = 0;
+  const luftF = ctx.createBiquadFilter(); luftF.type = 'bandpass'; luftF.frequency.value = 2500; luftF.Q.value = 0.6;
+  const luft = ctx.createGain(); luft.gain.value = 0;
+  quelle.connect(tief).connect(tief2).connect(brumm).connect(k.ein);
+  quelle.connect(luftF).connect(luft).connect(k.ein);
+  quelle.start();
+  let aus = false;
+  return {
+    setze(v: number) {
+      if (aus) return;
+      const x = Math.min(1, Math.abs(v) / 3000), t = ctx.currentTime, schwanken = 1 + 0.12 * Math.sin((t * Math.abs(v)) / 360 * 2 * Math.PI);
+      brumm.gain.setTargetAtTime(0.3 * x * schwanken, t, 0.05); // deutlich unter dem Klack (Spitze ≈ 0,7)
+      luft.gain.setTargetAtTime(0.05 * x * x, t, 0.08);
+      tief.frequency.setTargetAtTime(150 + 250 * x, t, 0.1); // schneller → heller; Handylautsprecher geben erst ab ≈300 Hz etwas wieder
+    },
+    stopp() { if (aus) return; aus = true; const t = ctx.currentTime; brumm.gain.setTargetAtTime(0, t, 0.08); luft.gain.setTargetAtTime(0, t, 0.08); quelle.stop(t + 0.6); },
+  };
 }
 
 /** Ein Zapfenklack. Höchstens ~160 je Sekunde und 10 gleichzeitig; Überzähliges fällt weg (zählt in zapfenStatistik). */

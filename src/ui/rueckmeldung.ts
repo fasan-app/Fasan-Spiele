@@ -3,7 +3,7 @@
 // Chromium (W3C-Umsetzungsbericht); auf dem iPhone löst ein verstecktes Schalter-Element beim Tippen die Taptic Engine aus (Safari 18).
 // Darum ist jede Rückmeldung zusätzlich sichtbar. Audiotyp „ambient“: respektiert den Stummschalter, unterbricht keine Musik. MPL-2.0
 import { einst } from '../app/einstellungen.svelte';
-import { spiele, marimba, type Rezept } from './klang';
+import { spiele, marimba, radLauf, type Rezept } from './klang';
 import { protokolliere } from '../kern/protokoll';
 
 type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende';
@@ -11,16 +11,18 @@ type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende';
 let ctx: AudioContext | null = null, beobachtet = false, weckt = false;
 /**
  * Angehaltenen Kontext wieder anwerfen. Firefox auf Android hält ihn manchmal an (Audiofokus, Bildschirm aus) und resume() bleibt
- * danach hängen – Protokoll 19.12.: ab da „audio=suspended, played=0“ in jedem Spiel. Läuft er nach 400 ms noch nicht, wird er
- * verworfen; die nächste Berührung legt einen frischen an (das darf der Browser bei einer Nutzergeste immer).
+ * danach hängen – Protokoll 19.12.: ab da „audio=suspended, played=0“ in jedem Spiel. Lief er schon einmal und läuft nach 1 s noch
+ * nicht wieder, wird er verworfen; die nächste Berührung legt einen frischen an. Ein frischer Kontext, der noch nie lief, wird nie
+ * verworfen: Das Öffnen des Audioausgangs kann auf dem Handy länger dauern, und Verwerfen hätte sonst eine Schleife ohne Ton erzeugt.
  */
+const liefSchon = new WeakSet<AudioContext>();
 function wecken(c: AudioContext): void {
   if (weckt) return;
   weckt = true;
   const versuch = c.resume().catch(() => {});
-  void Promise.race([versuch, new Promise((ok) => setTimeout(ok, 400))]).then(() => {
+  void Promise.race([versuch, new Promise((ok) => setTimeout(ok, 1000))]).then(() => {
     weckt = false;
-    if (c === ctx && c.state !== 'running' && document.visibilityState === 'visible') {
+    if (c === ctx && c.state !== 'running' && liefSchon.has(c) && document.visibilityState === 'visible') {
       protokolliere('audio', 'verworfen', `audio=${c.state}`);
       ctx = null; void c.close().catch(() => {});
     }
@@ -43,10 +45,10 @@ function audio(art: TonArt = 'inhalt'): AudioContext | null {
       const c = ctx;
       protokolliere('audio', 'neu', `audio=${c.state} page=${document.visibilityState}`);
       // Browser (Handy) unterbrechen den Ton gern (Bildschirm, Anruf, anderer Tab): sofort wieder aufnehmen
-      c.addEventListener('statechange', () => { protokolliere('audio', 'state', `audio=${c.state} page=${document.visibilityState}`); if (c === ctx && c.state !== 'running' && c.state !== 'closed' && document.visibilityState === 'visible') void c.resume().catch(() => {}); });
+      c.addEventListener('statechange', () => { if (c.state === 'running') liefSchon.add(c); protokolliere('audio', 'state', `audio=${c.state} page=${document.visibilityState}`); if (c === ctx && c.state !== 'running' && c.state !== 'closed' && document.visibilityState === 'visible') void c.resume().catch(() => {}); });
       if (!beobachtet) { beobachtet = true; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); }); }
     }
-    if (ctx.state !== 'running') wecken(ctx);
+    if (ctx.state === 'running') liefSchon.add(ctx); else wecken(ctx);
     return ctx;
   } catch { return null; }
 }
@@ -89,6 +91,9 @@ export const tonZustand = (): string => (ctx ? ctx.state : 'keiner');
 
 /// Gemeinsamer Audio-Kontext für Spiele mit eigener Klangerzeugung (z. B. Bühne). null, wenn Ton aus ist.
 export function audioKontext(): AudioContext | null { return audio(); }
+
+/// Laufgeräusch eines Rades (Glücksrad, Zufallsrad); null, wenn Spielton aus ist.
+export function radLaufStarten(): ReturnType<typeof radLauf> | null { const a = audio('spiel'); return a ? radLauf(a) : null; }
 
 /// Ein einzelner Ton (z. B. Ton-Folge): immer gleiche Klangfarbe (Marimba), damit vorgemacht und nachgespielt gleich klingen.
 export function spieleTon(frequenz: number, dauer = 0.4): void {

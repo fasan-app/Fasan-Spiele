@@ -24,7 +24,7 @@ def katalog_ids():
 
 def starten(pw, name=None):
     name = name or BROWSER
-    if name == 'firefox': return pw.firefox.launch()
+    if name == 'firefox': return pw.firefox.launch(firefox_user_prefs={'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0} if os.environ.get('FASAN_AUTOPLAY') else None)
     return pw.chromium.launch(executable_path='/usr/bin/google-chrome')
 
 def kontext(br, init=None, **kw):

@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { spieleKlang, tonBereit, tonZustand, vibriere } from '../rueckmeldung';
+  import { radLaufStarten, spieleKlang, tonBereit, tonZustand, vibriere } from '../rueckmeldung';
   import { zapfenStatistik } from '../klang';
   import { protokolliere } from '../../kern/protokoll';
   import { t, zahl } from '../../texte';
@@ -176,7 +176,7 @@
     for (const an of [aw, az, as]) if (an) an.currentTime = Math.min(bisher, dauer - 1); // so weit ist das Rad während der Rechnung schon gelaufen
     let k = 0, aktiv = true, vorher = performance.now(), langsamster = 0, uebersprungen = 0, vibr = 0;
     while (k < bahn.anschlaege.length && bahn.anschlaege[k]!.t * 1000 < bisher * dauerMs / dauer) k++; // in der Überbrückung Vergangenes nicht nachspielen
-    const statistik0 = { ...zapfenStatistik };
+    const statistik0 = { ...zapfenStatistik }, lauf = radLaufStarten();
     const horch = () => {
       if (!aktiv) return;
       const jetzt = performance.now();
@@ -198,13 +198,14 @@
         return [bahn.winkel[i0]! + (bahn.winkel[i0 + 1]! - bahn.winkel[i0]!) * f, bahn.zunge[i0]! + (bahn.zunge[i0 + 1]! - bahn.zunge[i0]!) * f] as const;
       };
       const [a1, p1] = probe(t), [a0] = probe(Math.max(0, t - 1 / 60)), tempo = (a1 - a0) * 60;
+      lauf?.setze(tempo);
       if (tempo < 200) zeichneNah(a1, p1);
       else { const n = teilbilder(Math.abs(a1 - a0)); nahUnscharf(Array.from({ length: n }, (_, q) => probe(Math.max(0, t - (1 / 60) * (n - 1 - q) / (n - 1))))); }
       requestAnimationFrame(horch);
     };
     requestAnimationFrame(horch);
     const ende = () => {
-      aktiv = false;
+      aktiv = false; lauf?.stopp();
       const g = zapfenStatistik.gespielt - statistik0.gespielt, v = zapfenStatistik.verworfen - statistik0.verworfen;
       protokolliere(name, 'ton', `spin field=${bahn.feld} omega=${Math.round(omega)} hits=${bahn.anschlaege.length} played=${g} dropped=${v} skipped=${uebersprungen} bridgeMs=${Math.round(bisher)} longestFrameMs=${Math.round(langsamster)} audio=${tonZustand()}`);
     };
@@ -317,18 +318,20 @@
   $effect(() => {
     if (!wLaeuft) return;
     let vorher = performance.now(), id = 0;
+    const geraeusch = radLaufStarten();
     const lauf = (jetzt: number) => {
       const alt = wT;
       wT = Math.min(wDauer, wT + (jetzt - vorher) / 1000 * wTempo); vorher = jetzt;
       // Klang wie beim echten Drehen: jedes Abschnalzen, das in diesem Bild lag (höchstens drei, sonst Stoß)
       const ton = letzte!.bahn.anschlaege.filter((x) => x.t > alt && x.t <= wT).slice(-3);
       for (const x of ton) klangAnschlag(x.art, Math.abs(x.v), x.b ?? 0);
+      { const [a1] = lageBei(wT), [a0] = lageBei(Math.max(0, wT - 1 / 60)); geraeusch?.setze((a1 - a0) * 60 * wTempo); }
       wZeige(wTempo < 1 ? 1 / 2000 : 1 / 60); // Zeitlupe wie eine Hochgeschwindigkeitskamera: kurze Belichtung, die Zunge bleibt scharf
       if (wT >= wDauer) { wLaeuft = false; wZeige(); return; }
       id = requestAnimationFrame(lauf);
     };
     id = requestAnimationFrame(lauf);
-    return () => cancelAnimationFrame(id);
+    return () => { cancelAnimationFrame(id); geraeusch?.stopp(); };
   });
   async function wStandbild() {
     if (!letzte) return;
@@ -343,7 +346,7 @@
 
   // ---- Finger: Das Rad folgt 1:1, die Geschwindigkeit der letzten 100 ms beim Loslassen ist der Schwung ----
   // Die Zunge rechnet dabei mit derselben Klasse wie die Bahn (physik.ts): Zapfen drücken sie, sie rutscht ab, schnalzt und schwingt nach.
-  type Zieh = { id: number; x: number; y: number; mx: number; my: number; gr: number; t0: number; w: number; proben: { t: number; w: number }[]; bewegt: number; z: Zunge; a: number; rt: number; schleife: number };
+  type Zieh = { lauf: ReturnType<typeof radLaufStarten>; id: number; x: number; y: number; mx: number; my: number; gr: number; t0: number; w: number; proben: { t: number; w: number }[]; bewegt: number; z: Zunge; a: number; rt: number; schleife: number };
   let zieh: Zieh | null = null;
   const winkelVon = (z: Zieh, e: PointerEvent) => Math.atan2(e.clientX - z.mx, -(e.clientY - z.my)) / GRAD;
   const lage = () => { if (scheibe) scheibe.style.transform = `rotate(${winkel}deg)`; };
@@ -357,14 +360,14 @@
       const e = z.z.schritt(dt / n, z.a + d * i / n, w);
       if (e.stift || e.schnapp) { if (klangAnschlag(e.schnapp ? 'schnapp' : 'stift', Math.abs(w), e.biegung)) vibriere(Math.round(4 + 8 * e.biegung)); }
     }
-    z.a = winkel; z.rt = jetzt;
+    z.a = winkel; z.rt = jetzt; z.lauf?.setze(w);
     zungeStellen(z.z.p); zeichneNah(winkel, z.z.p);
     z.schleife = requestAnimationFrame(ziehSchleife);
   }
   function runter(e: PointerEvent) {
     if (!wartet || dreht || !wurzel) return;
     const r = wurzel.getBoundingClientRect();
-    zieh = { id: e.pointerId, x: e.clientX, y: e.clientY, mx: r.left + r.width * 0.5, my: r.top + r.height * 0.5093, gr: r.width, t0: e.timeStamp, w: 0, proben: [], bewegt: 0, z: new Zunge(abstand, zungeRest, je), a: winkel, rt: performance.now(), schleife: 0 };
+    zieh = { lauf: radLaufStarten(), id: e.pointerId, x: e.clientX, y: e.clientY, mx: r.left + r.width * 0.5, my: r.top + r.height * 0.5093, gr: r.width, t0: e.timeStamp, w: 0, proben: [], bewegt: 0, z: new Zunge(abstand, zungeRest, je), a: winkel, rt: performance.now(), schleife: 0 };
     zieh.w = winkelVon(zieh, e); zieh.proben.push({ t: e.timeStamp, w: winkel });
     try { wurzel.setPointerCapture(e.pointerId); } catch { /* Zeiger weg */ }
     tonBereit(); vibriere(6); // Rückmeldung: Rad ist gegriffen
@@ -389,7 +392,7 @@
   function hoch(e: PointerEvent) {
     const z = zieh;
     if (!z || e.pointerId !== z.id) return;
-    zieh = null; cancelAnimationFrame(z.schleife);
+    zieh = null; cancelAnimationFrame(z.schleife); z.lauf?.stopp(); // ab hier übernimmt die Drehung ihr eigenes Laufgeräusch
     try { wurzel?.releasePointerCapture(e.pointerId); } catch { /* Zeiger weg */ }
     if (dreht || !wartet) return;
     const a = z.proben[0]!, b = z.proben[z.proben.length - 1]!, dt = b.t - a.t;
