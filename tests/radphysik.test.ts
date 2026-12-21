@@ -43,14 +43,14 @@ describe('Glücksrad-Physik', () => {
   });
   it('die Zunge schnalzt je Zapfen genau einmal ab und schwingt danach auf beide Seiten', () => {
     const b = simuliere(24, 0, 900);
-    expect(b.anschlaege.filter((a) => a.art === 'schnapp').length).toBeGreaterThan(40 / 3); // ein Zapfen je Feldgrenze
+    expect(b.anschlaege.filter((a) => a.art === 'schnapp').length).toBeGreaterThan(40); // drei Zapfen je Feld
     expect(Math.min(...b.zunge)).toBeLessThan(-0.2);
     expect(Math.max(...b.zunge)).toBeGreaterThan(3);
     console.log('zunge max', Math.max(...b.zunge).toFixed(2), 'min', Math.min(...b.zunge).toFixed(2));
   });
   it('Zunge bleibt im Rahmen, Bahn endet in Ruhe, Auslauf wird langsamer', () => {
     const b = simuliere(12, 5, 1000), st = b.anschlaege.filter((a) => a.art === 'stift').map((a) => a.v);
-    expect(Math.max(...b.zunge)).toBeLessThanOrEqual(16.01); // Halterplatte
+    expect(Math.max(...b.zunge)).toBeLessThanOrEqual(9); // Halterplatte
     expect(st.at(-1)!).toBeLessThan(st[0]! / 2);
     expect(Math.abs(b.winkel.at(-1)! - b.winkel.at(-20)!)).toBeLessThan(0.5);
   });

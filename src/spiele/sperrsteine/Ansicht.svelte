@@ -489,7 +489,7 @@
   .status { display: grid; gap: 2px; }
   .status p { margin: 0; text-align: center; text-wrap: balance; hyphens: manual; overflow-wrap: normal; }
   .z1 { height: 24px; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: var(--a2); }
-  .z2 { height: 40px; font-size: 14px; line-height: 20px; }
+  .z2 { height: 20px; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .punkt { width: 16px; height: 16px; flex: none; transition: opacity var(--dauer); }
   .spiel.seite { height: calc(100dvh - 92px); flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 260px); grid-template-rows: auto 1fr auto; column-gap: var(--a4); }
   .spiel.seite .flaeche { grid-column: 1; grid-row: 1 / 4; min-height: 0; }
@@ -528,7 +528,8 @@
   /* Farbe der Sperrsteine aus dem Spielmenü, in jedem Brettdesign (Lichtverlauf wie gedrechselt) */
   .sperr .stein, .sperr.holz .stein, .sperr.glas .stein { fill: url(#steinF); stroke: color-mix(in srgb, var(--s3) 70%, transparent); stroke-width: 1.5; }
   .kreuz { stroke: var(--kr); }
-  .brettbox { position: relative; width: 100%; height: 100%; }
+  /* Brett füllt die Fläche, ohne sie aus seiner Breite heraus höher zu machen (sonst fallen die Knöpfe unten aus dem Bild) */
+  .brettbox { position: absolute; inset: 0; }
   .sperr { inset: 0; width: 100%; height: 100%; max-width: 720px; margin: 0 auto; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
   .leiste { display: grid; grid-template-columns: 1fr 1fr; gap: var(--a2); align-items: center; }
   .leiste .knopf { padding: 0 var(--a2); min-width: 0; }
@@ -543,9 +544,10 @@
   @keyframes puls { 50% { opacity: .55; } }
   /* Wer dran ist (Nutzer 20.12.: Rahmen zu dünn, Aufforderung deutlicher): Status in Spielerfarbe, dicker Brettrand, und wenn du dran
      bist pulsiert, was du tun musst – Würfelknopf, ziehbare Figuren, Felder für den Sperrstein */
-  .status { border-radius: var(--r2); padding: 6px 8px; border: 3px solid color-mix(in srgb, var(--dran) 55%, transparent); background: color-mix(in srgb, var(--dran) 12%, transparent); }
-  .status.duDran { border-width: 4px; border-color: var(--dran); background: color-mix(in srgb, var(--dran) 22%, transparent); animation: statuspuls 1.6s ease-in-out infinite; }
-  @keyframes statuspuls { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--dran) 25%, transparent); } }
+  /* Größe ist immer gleich (Rand 3 px, keine Schatten nach außen): nur Farben wechseln, nichts springt */
+  .status { border-radius: var(--r2); padding: 2px 8px; border: 3px solid color-mix(in srgb, var(--dran) 45%, transparent); background: color-mix(in srgb, var(--dran) 10%, transparent); }
+  .status.duDran { border-color: var(--dran); background: color-mix(in srgb, var(--dran) 22%, transparent); animation: statuspuls 1.6s ease-in-out infinite; }
+  @keyframes statuspuls { 50% { background: color-mix(in srgb, var(--dran) 34%, transparent); } }
   .platte.duDran { animation: randpuls 1.6s ease-in-out infinite; }
   @keyframes randpuls { 50% { stroke-opacity: .45; } }
   .wurf.auffordern { animation: knopfpuls 1.2s ease-in-out infinite; }

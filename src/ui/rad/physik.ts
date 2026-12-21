@@ -12,18 +12,18 @@
 // nach der Geschwindigkeit beim jeweiligen Anschlag. Zahlen und Rechenweg stehen in docs/recherche (Abschnitt Glücksrad).
 
 /** Zapfen je Feld (an den Grenzen und dazwischen, wie am echten Rad). */
-export const ZAPFEN = 1; // wie im Fernsehen: ein Zapfen an jeder Feldgrenze (Nutzer 20.12.: Zunge groß, jeder Zapfen eine Hürde)
-/** Zapfen je Feld: großes Rad einer an jeder Feldgrenze; kleine Räder mehr, damit rund 24 Zapfen bremsen wie beim echten Rad */
-export const zapfenJe = (felder: number): number => (felder >= 20 ? ZAPFEN : Math.max(ZAPFEN, Math.round(24 / felder)));
+export const ZAPFEN = 3; // wie im Fernsehen: Zapfen an jeder Feldgrenze und zwei dazwischen (Nutzer 21.12.)
+/** Zapfen je Feld: großes Rad einer an jeder Feldgrenze; kleine Räder mehr, damit rund 72 Zapfen bremsen wie beim echten Rad */
+export const zapfenJe = (felder: number): number => (felder >= 20 ? ZAPFEN : Math.max(ZAPFEN, Math.round(72 / felder)));
 export const SCHRITT = 1 / 960; // größter Rechenschritt in Sekunden (bei schnellem Rad kleiner, damit kein Zapfen übersprungen wird)
 export const TAKT = 960; // gespeicherte Stützstellen je Sekunde (Abspielen läuft linear dazwischen)
-let FEDER = 40; // Rad-Beschleunigung (Grad/s²) je Einheit Zungenausschlag: die große Zunge kostet an jedem Zapfen spürbar Schwung (feste Energie je Zapfen → zum Ende hin von Zapfen zu Zapfen langsamer)
-let STOSS = 0.01; // Massenverhältnis Zunge/Rad: so viel Schwung nimmt jeder Aufprall (bremst vor allem schnelle Drehung)
-let ZAEHIGKEIT = 0.25; // 1/s: Luft und Lager
-let TROCKEN = 6; // Grad/s²: trockene Reibung, klein (sonst bremst das Rad gleichmäßig statt an den Zapfen)
-let ZUNGE_FREI = 24674; // Eigenfrequenz² der freien Zunge (25 Hz): großes, biegsames Blatt
-let ZUNGE_DAEMPF = 40; // Dämpfung: wenige sichtbare Schwünge
-let ANSCHLAG = 16; // Einheiten: weiter biegt sich das Blatt nicht (Halterplatte), es prallt weich zurück
+let FEDER = 1.5; // Rad-Beschleunigung (Grad/s²) je Einheit Zungenausschlag: das Rad ist schwer, die Zunge leicht – sie zählt nur, wenn das Rad fast genau am Zapfen ausläuft (Nutzer 21.12.)
+let STOSS = 0.0015; // Massenverhältnis Zunge/Rad: so wenig Schwung nimmt jeder Aufprall
+let ZAEHIGKEIT = 0.5; // 1/s: Lager und Luft, geschwindigkeitsabhängig – das schwere Rad wird gleichmäßig anteilig langsamer, der Auslauf zieht sich
+let TROCKEN = 4; // Grad/s²: trockene Lagerreibung, bringt das Rad zuletzt zum Stehen
+let ZUNGE_FREI = 63165; // Eigenfrequenz² der freien Zunge (40 Hz): leichtes, steifes Blatt
+let ZUNGE_DAEMPF = 60; // Dämpfung: wenige sichtbare Schwünge
+let ANSCHLAG = 5.5; // Einheiten: weiter biegt sich das Blatt nicht (Halterplatte)
 const MAX_ZEIT = 16; // Sekunden
 /** Nur für Abstimmung und Tests */
 export function setzePhysik(w: Partial<Record<'FEDER' | 'STOSS' | 'ZAEHIGKEIT' | 'TROCKEN' | 'ZUNGE_FREI' | 'ZUNGE_DAEMPF' | 'ANSCHLAG', number>>) {
@@ -32,7 +32,7 @@ export function setzePhysik(w: Partial<Record<'FEDER' | 'STOSS' | 'ZAEHIGKEIT' |
 
 export interface Anschlag { t: number; /** Radgeschwindigkeit beim Anschlag in Grad/s (mit Vorzeichen). */ v: number; art: 'stift' | 'schnapp'; /** Biegung beim Abschnalzen 0…1 */ b?: number }
 /** Mindest- und Höchstgeschwindigkeit eines Schwungs in Grad/s: darunter dreht das Rad nicht richtig (Original: mindestens eine Umdrehung). */
-export const OMEGA_MIN = 750, OMEGA_MAX = 3000;
+export const OMEGA_MIN = 480, OMEGA_MAX = 3000;
 /** Ab diesem Wisch (Grad/s) dreht das Rad überhaupt; schwächere, aber gültige Würfe werden auf OMEGA_MIN gehoben (zwei Umdrehungen). */
 export const GESTE_MIN = 400;
 /** Krypto-Rauschen auf der Geschwindigkeit (Anteil, ± die Hälfte): macht das Feld unvorhersagbar, ohne den Schwung zu entwerten. */
@@ -61,10 +61,10 @@ export interface ZungenSchritt { kraft: number; stift: boolean; schnapp: boolean
  * und wird dabei in der Länge kürzer (die Spitze hebt sich um 0,6·δ²/L). Nur so kann ein Zapfen unter der Spitze durch: Er kommt
  * erst vorbei, wenn sich die Spitze weit genug gehoben hat. Dieselben Zahlen zeichnen Rad und Nahsicht.
  */
-export const GEO = { HALTER_Y: -213, ZUNGE_L: 24, ZAPFEN_KREIS: 190, ZAPFEN_GROSS: 3.4, ZAPFEN_KLEIN: 2.8 } as const;
+export const GEO = { HALTER_Y: -213, ZUNGE_L: 20, ZAPFEN_KREIS: 190, ZAPFEN_GROSS: 3.4, ZAPFEN_KLEIN: 2.8 } as const;
 const N_KURVE = 14;
 /** Halbe Blattdicke bei s (0 Fuß, 1 Spitze) */
-export const blattHalb = (s: number): number => (3.6 - 1.6 * s) / 2;
+export const blattHalb = (s: number): number => (3.2 - 1.6 * s) / 2;
 /** Punkt der gebogenen Zunge bei s ∈ [0,1] für Ausschlag δ (Einheiten, + = Spitze nach rechts). */
 export function zungenPunkt(d: number, s: number): [number, number] {
   const L = GEO.ZUNGE_L, b = (3 * s * s - s * s * s) / 2, kurz = (d * d) / (2 * L) * (3 * s ** 3 - 2.25 * s ** 4 + 0.45 * s ** 5);
