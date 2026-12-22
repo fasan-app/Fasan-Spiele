@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import { leereEingabe, type Arcade, type Eingabe, type Klangart } from './motor';
   import { lesen, schreiben } from '../../kern/speicher';
-  import { melde, spieleTon, tonBereit } from '../../ui/rueckmeldung';
+  import { melde, spieleTon, tonBereit, meldeEnde, neuerRekord } from '../../ui/rueckmeldung';
   import { einst } from '../../app/einstellungen.svelte';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { Rekorder, Abspieler, type Aufnahme } from './aufnahme';
@@ -45,7 +45,7 @@
     punkte = 0; neuerBestwert = false; phase = 'laeuft';
   }
   async function ende() {
-    phase = 'vorbei'; melde('ende');
+    phase = 'vorbei'; meldeEnde(!!spiel && neuerRekord(spiel.punkte, bestwert));
     if (spiel && rekorder) {
       // die letzten fünf Partien je Spiel bleiben als Wiederholung (nur Eingaben, wenige KB)
       const a: Aufnahme = { v: 1, id, option, samen, schritte: rekorder.schritt, punkte: spiel.punkte, zeit: Date.now(), aenderungen: rekorder.aenderungen };

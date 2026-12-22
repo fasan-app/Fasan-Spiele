@@ -6,7 +6,7 @@ import { einst } from '../app/einstellungen.svelte';
 import { spiele, marimba, radLauf, klangVorladen, ladeProben, type Rezept } from './klang';
 import { protokolliere } from '../kern/protokoll';
 
-type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende';
+type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende' | 'schluss';
 
 let ctx: AudioContext | null = null, beobachtet = false, weckt = false;
 /**
@@ -56,12 +56,12 @@ function audio(art: TonArt = 'inhalt'): AudioContext | null {
 }
 
 // Klang je Art: Rezepte aus klang.ts (Familie Holz, Marimba, Vibrafon)
-const REZEPT: Record<Art, Rezept> = { tick: 'klick', setzen: 'holz', falsch: 'fehler', dran: 'dran', gut: 'erfolg', ende: 'fanfare' };
-const MUSTER: Record<Art, number[]> = { tick: [8], setzen: [18], falsch: [20, 60, 20], dran: [40, 80, 40], gut: [15, 40, 15], ende: [30, 60, 60] };
+const REZEPT: Record<Art, Rezept> = { tick: 'klick', setzen: 'holz', falsch: 'fehler', dran: 'dran', gut: 'erfolg', ende: 'fanfare', schluss: 'signal' };
+const MUSTER: Record<Art, number[]> = { tick: [8], setzen: [18], falsch: [20, 60, 20], dran: [40, 80, 40], gut: [15, 40, 15], ende: [30, 60, 60], schluss: [30] };
 
-function ton(art: Art): void {
+function ton(art: Art, staerke: number): void {
   const a = audio(art === 'tick' ? 'klicks' : 'spiel');
-  if (a) spiele(a, REZEPT[art]);
+  if (a) spiele(a, REZEPT[art], staerke);
 }
 
 let schalter: HTMLLabelElement | null = null;
@@ -82,7 +82,14 @@ function vibration(art: Art): void {
   schalter.click();
 }
 
-export function melde(art: Art): void { ton(art); vibration(art); }
+export function melde(art: Art, staerke = 1): void { ton(art, staerke); vibration(art); }
+
+/// Ende einer Partie: Fanfare nur bei Sieg oder neuem Rekord, sonst ein ruhiger Schlusston (Nutzer 22.12.). Jubel nach einer
+/// Niederlage wirkt wie Spott und nutzt sich ab.
+export function meldeEnde(gewonnen: boolean): void { melde(gewonnen ? 'ende' : 'schluss'); }
+
+/// Rekord, der gefeiert wird: übertrifft einen früheren Wert (die allererste Partie zählt nicht).
+export const neuerRekord = (punkte: number, bisher: number): boolean => bisher > 0 && punkte > bisher;
 
 /// Ton bereit machen – muss in einer Nutzeraktion (Tippen) passieren. Browser lassen Ton erst nach einer Geste zu; ohne diesen
 /// Aufruf blieben Töne stumm, die später per Zeitgeber starten (gefunden bei der Ton-Folge: vorgemacht stumm, nachgespielt hörbar).

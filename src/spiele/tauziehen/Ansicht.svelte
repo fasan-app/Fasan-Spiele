@@ -5,7 +5,7 @@
   import Vorschalt from '../../ui/Vorschalt.svelte';
   import Wahl from '../../ui/Wahl.svelte';
   import { t } from '../../texte';
-  import { melde, tonBereit } from '../../ui/rueckmeldung';
+  import { melde, tonBereit, meldeEnde } from '../../ui/rueckmeldung';
   const STUFEN = [{ k: 'arcade.opt.gemuetlich', hz: 4.5 }, { k: 'arcade.opt.normal', hz: 6.5 }, { k: 'tauziehen.flink', hz: 8.5 }] as const;
   let modus: 'computer' | 'zwei' = $state('computer'), stufe = $state(1);
   let phase: 'wahl' | 'zaehlen' | 'laeuft' | 'ende' = $state('wahl');
@@ -31,7 +31,7 @@
   function zug(wer: 0 | 1) {
     if (phase !== 'laeuft') return;
     seil += wer === 0 ? 1 : -1;
-    if (Math.abs(seil) >= ZIEL) { sieger = seil > 0 ? 0 : 1; phase = 'ende'; clearTimeout(takt); melde('ende'); }
+    if (Math.abs(seil) >= ZIEL) { sieger = seil > 0 ? 0 : 1; phase = 'ende'; clearTimeout(takt); meldeEnde(sieger === 0 || modus === 'zwei'); }
   }
   $effect(() => () => clearTimeout(takt));
   const anteil = $derived(seil / ZIEL); // −1 … 1

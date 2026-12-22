@@ -8,7 +8,7 @@
   import Rahmen from '../brett/Rahmen.svelte';
   import Stein from '../brett/Stein.svelte';
   import { Partie } from '../brett/partie.svelte';
-  import { melde } from '../../ui/rueckmeldung';
+  import { melde, meldeEnde } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { herein, hereinDauer, hinaus, stueck } from '../brett/bewegung';
   import { dameRegeln as R, VARIANTEN, wertungsKlasse, besitzer, istDame, muss, reihe, spalte, schlagfelder, type DameZug } from './regeln';
@@ -29,7 +29,7 @@
       // Wertung (A31): nur gegen den Computer und nur mit einer Vorlage; freie Regelsätze werden nie gebucht (kern/wertung.ts)
       const k = info.zustand ? wertungsKlasse(info.zustand) : '';
       if (info.modus?.art === 'computer' && k && gewertet(k)) void buchen('dame', k, sieg === null ? 'unentschieden' : sieg ? 'sieg' : 'niederlage');
-      melde(sieg === false ? 'tick' : 'ende');
+      meldeEnde(sieg === true);
       if (sieg) setTimeout(() => konfetti(140), 400); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.dame'), 5), 400);
     },
   });

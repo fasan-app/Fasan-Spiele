@@ -5,7 +5,7 @@
   import { konfetti } from './effekte';
   import type { Snippet } from 'svelte';
   import { bilanz, ergebnisse, geraetKennung, median, speichern, type Art, type Ergebnis, type Massstab } from '../kern/messung';
-  import { melde, tonBereit } from './rueckmeldung';
+  import { melde, tonBereit, meldeEnde } from './rueckmeldung';
   import { einheit, zahl, prozent, t } from '../texte';
   import Vorschalt from './Vorschalt.svelte';
   import Werte from './Werte.svelte';
@@ -45,9 +45,10 @@
       letztes = { spiel, art, wert: median(werte), zeit: Date.now(), geraet, details: { versuche: werte.length, fehler }, einheit: massstab.einheit, besser: massstab.besser };
       const frueher = liste.filter((e) => e.geraet === geraet).map((e) => e.wert);
       liste = await speichern(letztes);
-      melde('ende');
-      // neuer Bestwert auf diesem Gerät: kurz feiern
-      if (frueher.length && (massstab.besser === 'kleiner' ? letztes.wert < Math.min(...frueher) : letztes.wert > Math.max(...frueher))) konfetti(90);
+      // neuer Bestwert auf diesem Gerät: kurz feiern; Schlusston erst nach dem Ton des letzten Versuchs
+      const rekord = frueher.length > 0 && (massstab.besser === 'kleiner' ? letztes.wert < Math.min(...frueher) : letztes.wert > Math.max(...frueher));
+      setTimeout(() => meldeEnde(rekord), 450);
+      if (rekord) konfetti(90);
       phase = 'fertig';
     }
   }

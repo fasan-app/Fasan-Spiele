@@ -7,29 +7,29 @@
   import { lesen, schreiben } from '../../kern/speicher';
   import { zufallsBytes } from '../../kern/zufall';
   import { bytesToHex } from '@noble/hashes/utils.js';
-  import { melde, spieleKlang } from '../../ui/rueckmeldung';
+  import { melde, spieleKlang, meldeEnde, neuerRekord } from '../../ui/rueckmeldung';
   import { schiebe, start, type Richtung, type Z2048 } from './regeln';
 
   let s: Z2048 = $state(start(bytesToHex(zufallsBytes(16))));
-  let beste = $state(0), zielGesehen = $state(false), gestartet = $state(false), bereit = $state(false);
+  let beste = $state(0), bisher = 0, zielGesehen = $state(false), gestartet = $state(false), bereit = $state(false);
   void (async () => {
     const g = await lesen<Z2048>('partie/2048');
     if (g && !g.vorbei) { s = g; gestartet = g.punkte > 0; } // angefangene Partie: ohne Umweg weiterspielen
-    beste = (await lesen<number>('rekord/2048')) ?? 0;
+    beste = (await lesen<number>('rekord/2048')) ?? 0; bisher = beste;
     zielGesehen = s.ziel; bereit = true;
   })();
 
   async function zug(r: Richtung) {
     const n = schiebe(s, r);
     if (!n) return;
-    const gewinn = n.punkte - s.punkte;
+    const gewinn = n.punkte - s.punkte, zielErreicht = n.ziel && !s.ziel;
     s = n;
     if (gewinn > 0) spieleKlang('stift', 0.6 + Math.min(0.4, gewinn / 512), 0.8 + Math.min(1, Math.log2(gewinn) / 8)); else melde('tick');
     if (s.punkte > beste) { beste = s.punkte; void schreiben('rekord/2048', beste); }
-    if (s.vorbei) melde('ende');
+    if (s.vorbei) meldeEnde(neuerRekord(s.punkte, bisher)); else if (zielErreicht) meldeEnde(true);
     await schreiben('partie/2048', $state.snapshot(s));
   }
-  function neuesSpiel() { s = start(bytesToHex(zufallsBytes(16))); zielGesehen = false; void schreiben('partie/2048', $state.snapshot(s)); }
+  function neuesSpiel() { bisher = beste; s = start(bytesToHex(zufallsBytes(16))); zielGesehen = false; void schreiben('partie/2048', $state.snapshot(s)); }
   const TASTEN: Record<string, Richtung> = { ArrowUp: 'hoch', ArrowDown: 'runter', ArrowLeft: 'links', ArrowRight: 'rechts', w: 'hoch', s: 'runter', a: 'links', d: 'rechts' };
   let x0 = 0, y0 = 0;
   // Feste Farbreihe (hell → kräftig), Schrift dunkel auf hellen, weiß auf kräftigen Steinen: Kontrast mind. 4,5:1

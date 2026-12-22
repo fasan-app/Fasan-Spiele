@@ -10,7 +10,7 @@
   import Wahl from '../../ui/Wahl.svelte';
   import Werte from '../../ui/Werte.svelte';
   import Glanz from '../../ui/Glanz.svelte';
-  import { melde, spieleKlang, vibriere } from '../../ui/rueckmeldung';
+  import { melde, spieleKlang, vibriere, meldeEnde } from '../../ui/rueckmeldung';
   import { konfetti } from '../../ui/effekte';
   import { schreiten, wenigerBewegung, type Laufweg } from '../brett/bewegung';
   import Wuerfel3D from '../../ui/Wuerfel3D.svelte';
@@ -77,7 +77,7 @@
       } else spieleKlang('holz', 0.7, 0.8);
   }
   function feiern(sieg: boolean | null) {
-    melde(sieg === false ? 'tick' : 'ende');
+    meldeEnde(sieg !== false);
     if (sieg !== false) setTimeout(() => konfetti(140), 400);
   }
   const partie = new SperrPartie({ zug: (zug, vorher, nachher) => reagieren(zug, vorher, nachher, partie.laenge), ende: (_s, sieg) => feiern(sieg) });

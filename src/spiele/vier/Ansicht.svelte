@@ -13,7 +13,7 @@
   import { Strom } from '../../kern/zufall';
   import { Zugkette, type Kopf } from '../../kern/zugkette';
   import { lesen, schreiben } from '../../kern/speicher';
-  import { melde } from '../../ui/rueckmeldung';
+  import { melde, meldeEnde } from '../../ui/rueckmeldung';
   import Glanz from '../../ui/Glanz.svelte';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { zeichneVier, farben as stilFarben } from './bild';
@@ -53,7 +53,7 @@
   const raum = new OnlineRaum<VierZustand, number>('vier', vierRegeln, { min: 2, max: 2 }, {
     zug: (spalte, _alt, neu) => { wartet.push(setTimeout(() => melde('setzen'), weniger() ? 0 : fallDauer(oberste(neu, spalte)))); },
     ende: (sieg) => {
-      melde(sieg ? 'ende' : 'tick');
+      meldeEnde(!!sieg);
       if (sieg) setTimeout(() => konfetti(140), 500); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.brett'), 5), 500);
     },
   });
@@ -161,9 +161,9 @@
       const duGewinnst = sieger.length === 1 && kette.kopf.spieler[sieger[0]!] === 'du';
       bilanz[k] = sieger.length === 0 ? [s, u + 1, n] : duGewinnst ? [s + 1, u, n] : [s, u, n + 1];
       await schreiben('bilanz/vier', $state.snapshot(bilanz));
-      melde(duGewinnst ? 'ende' : 'tick');
+      meldeEnde(duGewinnst);
       if (duGewinnst) setTimeout(() => konfetti(140), 500); else if (sieger.length) setTimeout(() => ruetteln(document.querySelector('svg.brett'), 5), 500);
-    } else { melde('ende'); if (sieger.length) setTimeout(() => konfetti(140), 500); }
+    } else { meldeEnde(sieger.length > 0); if (sieger.length) setTimeout(() => konfetti(140), 500); }
   }
 
   function beenden() { modus = null; kette = null; zustand = null; denkt = false; anfrage++; void schreiben(SPEICHER, null); }

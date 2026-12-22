@@ -33,7 +33,7 @@
     laeuft = false; clearInterval(wecker); clearTimeout(phaseT);
     const min = Math.round((minuten * 60 - Math.max(rest, 0)) / 60);
     if (min > 0) { await anhaengen('atem/sitzungen', { zeit: Date.now(), min }); gesamt += min; }
-    if (fertig) melde('ende');
+    if (fertig) melde('schluss', 0.4);
   }
   onDestroy(() => { clearInterval(wecker); clearTimeout(phaseT); });
   const dauer = $derived((ein ? TAKTE[takt]![0] : TAKTE[takt]![1]) * 1000);

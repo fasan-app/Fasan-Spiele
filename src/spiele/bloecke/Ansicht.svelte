@@ -9,7 +9,7 @@
   import Werte from '../../ui/Werte.svelte';
   import { Strom } from '../../kern/zufall';
   import { lesen, schreiben } from '../../kern/speicher';
-  import { melde } from '../../ui/rueckmeldung';
+  import { melde, meldeEnde, neuerRekord } from '../../ui/rueckmeldung';
   import { SPIELFARBEN, ZEICHEN } from '../farben';
   import { GROESSEN, gruppe, neu, punkteFuer, rest, tippe, vorbei, type Bloecke } from './regeln';
 
@@ -32,7 +32,7 @@
     const k = `${x},${y}`;
     if (!maus && wahl.zweimal && !zeige.has(k)) { zeige = new Set(g.map(([a, c]) => `${a},${c}`)); melde('tick'); return; }
     s = tippe(s, x, y)!; zeige = new Set(); melde('setzen');
-    if (vorbei(s)) { melde('ende'); if (s.punkte > beste) { beste = s.punkte; void schreiben(schl, beste); } }
+    if (vorbei(s)) { meldeEnde(neuerRekord(s.punkte, beste)); if (s.punkte > beste) { beste = s.punkte; void schreiben(schl, beste); } }
   }
   function ueber(x: number, y: number) { const g = gruppe(s, x, y); zeige = new Set(g.length >= 2 ? g.map(([a, c]) => `${a},${c}`) : []); }
   let zeigerArt = 'mouse', gestartet = $state(false);

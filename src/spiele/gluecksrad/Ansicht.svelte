@@ -20,7 +20,7 @@
   import Rad, { type RadFeld } from '../../ui/rad/Rad.svelte';
   import { klemme, GESTE_MIN, RAUSCHEN } from '../../ui/rad/physik';
   import { Strom } from '../../kern/zufall';
-  import { melde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
+  import { melde, meldeEnde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { protokolliere } from '../../kern/protokoll';
   import { konfetti, ruetteln, still } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
@@ -233,7 +233,8 @@
     else if (l.art === 'geloest') {
       const nl = verzug.size;
       for (let k = 0; k < nl; k++) setTimeout(() => spieleKlang('tafel', 0.8), 200 + k * 140);
-      setTimeout(() => { melde('ende'); konfetti(110); }, 300 + nl * 140);
+      const vonMensch = arten[vor.aktiv] === 'mensch'; // löst der Computer, kein Jubel
+      setTimeout(() => { meldeEnde(vonMensch); konfetti(110); }, 300 + nl * 140);
       await warte(1200 + nl * 140);
     }
     else await warte(250);

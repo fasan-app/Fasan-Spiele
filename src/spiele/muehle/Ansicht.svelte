@@ -8,7 +8,7 @@
   import Rahmen from '../brett/Rahmen.svelte';
   import Stein from '../brett/Stein.svelte';
   import { Partie } from '../brett/partie.svelte';
-  import { melde } from '../../ui/rueckmeldung';
+  import { melde, meldeEnde } from '../../ui/rueckmeldung';
   import { konfetti, ruetteln } from '../../ui/effekte';
   import { herein, hereinDauer, hinaus } from '../brett/bewegung';
   import { PUNKTE, NACHBARN, STEINE, muehleRegeln as R, springt, vorSchlag, type MuehleZug } from './regeln';
@@ -28,7 +28,7 @@
       partie.belegtBis = performance.now() + d + (zz.schlag !== null ? 120 + 420 : 0);
     },
     ende: (sieg) => {
-      melde(sieg === false ? 'tick' : 'ende');
+      meldeEnde(sieg === true);
       if (sieg) setTimeout(() => konfetti(140), 400); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.muehle'), 5), 400);
     },
   });
