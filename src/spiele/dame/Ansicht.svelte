@@ -9,7 +9,7 @@
   import Stein from '../brett/Stein.svelte';
   import { Partie } from '../brett/partie.svelte';
   import { melde, meldeEnde } from '../../ui/rueckmeldung';
-  import { konfetti, ruetteln } from '../../ui/effekte';
+  import { ruetteln } from '../../ui/effekte';
   import { herein, hereinDauer, hinaus, stueck } from '../brett/bewegung';
   import { dameRegeln as R, VARIANTEN, wertungsKlasse, besitzer, istDame, muss, reihe, spalte, schlagfelder, type DameZug } from './regeln';
   import type { Ende } from '../../kern/regeln';
@@ -30,7 +30,7 @@
       const k = info.zustand ? wertungsKlasse(info.zustand) : '';
       if (info.modus?.art === 'computer' && k && gewertet(k)) void buchen('dame', k, sieg === null ? 'unentschieden' : sieg ? 'sieg' : 'niederlage');
       meldeEnde(sieg === true);
-      if (sieg) setTimeout(() => konfetti(140), 400); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.dame'), 5), 400);
+      if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.dame'), 5), 400);
     },
   });
   void partie.laden();

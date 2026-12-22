@@ -77,7 +77,7 @@
     const p = stand ? `${stand.nr}/${stand.phase}` : '';
     if (p === letztePhase) return;
     letztePhase = p;
-    if (stand?.phase === 'fertig' && stand.ergebnis?.sieger === stand.ich) melde('ende');
+    if (stand?.phase === 'fertig' && stand.ergebnis?.sieger === stand.ich) melde('gut'); // je Runde kurz, die Fanfare gehört ans Partieende
   });
 
   function druck(zeitpunkt: number) { if (br && stand) br.druecken(stand.nr, zeitpunkt); }

@@ -11,7 +11,6 @@
   import { lesen, schreiben } from '../../kern/speicher';
   import { tonBereit, melde } from '../../ui/rueckmeldung';
   import { einst } from '../../app/einstellungen.svelte';
-  import { konfetti } from '../../ui/effekte';
 
   const INSTRUMENTE: { id: Instrument; name: string; text: string; svg: string }[] = [
     { id: 'gitarre', get name() { return t('buehne.gitarre'); }, get text() { return t('buehne.gitarre.text'); }, svg: '<path d="M30 6l4 4-9 9" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M21 17c-3-1-7 0-9 3-1 2-1 3-3 4-4 2-5 7-2 10s8 2 10-2c1-2 2-2 4-3 3-2 4-6 3-9z" fill="currentColor"/><circle cx="15" cy="27" r="2.6" fill="var(--flaeche)"/>' },
@@ -52,7 +51,6 @@
     if (neu) { rekorde[k] = { punkte: e.punkte, sterne: Math.max(s, alt?.sterne ?? 0) }; await schreiben('buehne/rekorde', rekorde); }
     ergebnis = { ...e, sterne: s, quote, neu };
     phase = 'ergebnis'; melde(s >= 3 ? 'ende' : 'gut');
-    if (s >= 4 || (neu && alt)) setTimeout(() => konfetti(s >= 5 ? 200 : 110), 250);
   }
 </script>
 

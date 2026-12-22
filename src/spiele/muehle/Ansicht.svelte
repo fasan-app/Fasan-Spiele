@@ -9,7 +9,7 @@
   import Stein from '../brett/Stein.svelte';
   import { Partie } from '../brett/partie.svelte';
   import { melde, meldeEnde } from '../../ui/rueckmeldung';
-  import { konfetti, ruetteln } from '../../ui/effekte';
+  import { ruetteln } from '../../ui/effekte';
   import { herein, hereinDauer, hinaus } from '../brett/bewegung';
   import { PUNKTE, NACHBARN, STEINE, muehleRegeln as R, springt, vorSchlag, type MuehleZug } from './regeln';
   import type { Ende } from '../../kern/regeln';
@@ -29,7 +29,7 @@
     },
     ende: (sieg) => {
       meldeEnde(sieg === true);
-      if (sieg) setTimeout(() => konfetti(140), 400); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.muehle'), 5), 400);
+      if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.muehle'), 5), 400);
     },
   });
   void partie.laden();

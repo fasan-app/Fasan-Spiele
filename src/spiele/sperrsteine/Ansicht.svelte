@@ -11,7 +11,6 @@
   import Werte from '../../ui/Werte.svelte';
   import Glanz from '../../ui/Glanz.svelte';
   import { melde, spieleKlang, vibriere, meldeEnde } from '../../ui/rueckmeldung';
-  import { konfetti } from '../../ui/effekte';
   import { schreiten, wenigerBewegung, type Laufweg } from '../brett/bewegung';
   import Wuerfel3D from '../../ui/Wuerfel3D.svelte';
   import { lesen } from '../../kern/speicher';
@@ -78,7 +77,6 @@
   }
   function feiern(sieg: boolean | null) {
     meldeEnde(sieg !== false);
-    if (sieg !== false) setTimeout(() => konfetti(140), 400);
   }
   const partie = new SperrPartie({ zug: (zug, vorher, nachher) => reagieren(zug, vorher, nachher, partie.laenge), ende: (_s, sieg) => feiern(sieg) });
   void partie.laden();

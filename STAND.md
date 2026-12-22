@@ -1,5 +1,7 @@
 # Stand Fasan Spiele
 
+**22.12. (0.5.37):** Konfetti aus allen Spielen entfernt (Nutzer: „billig“), Funktion gelöscht. Glücksrad ohne Jubel, wenn der Computer löst; Buzzer je gewonnener Runde `erfolg`. Bis zur Auswahl des neuen Siegmoments (A48) bleibt beim Sieg nur Fanfare, Vibration und die markierte Gewinnlinie.
+
 **22.12. (0.5.36):** Fanfare nur noch bei Sieg oder neuem Rekord (`meldeEnde`, `neuerRekord` in `ui/rueckmeldung.ts`; die allererste Partie zählt nicht als Rekord). Sonst Schlusston `signal`: Arcade, 2048, Blöcke, Messspiele, Tauziehen gegen den Computer, Niederlage/Unentschieden in Vier, Dame, Mühle, Sperrsteine, Glücksrad wenn der Computer löst. 2048: Fanfare auch beim Erreichen von 2048 (bisher stumm). Schlange: Rekord jetzt mit Fanfare statt Fehlerton. Zufallsrad: `erfolg`. Atemübung: Schlusston mit 40 % Lautstärke. Offen: Glücksrad wirft auch Konfetti, wenn der Computer löst; Buzzer spielt die Fanfare je gewonnener Runde.
 
 **22.12. (0.5.35):** Klangfamilie vollständig (14 von 14 per Gehör gewählt): Fanfare = Harfenlauf in den Schlussakkord, Fehler = zwei gezupfte Geigentöne abwärts; beide mit echten Instrumenten (VSCO 2 CE, CC0; `proben/klang/runde4.py`). Alte Live-Synthese samt Hall aus `ui/klang.ts` entfernt. Neue Fanfare blendet eine noch laufende aus. Hinweis: Der Fehlerton liegt tief (rund 25 % der Energie über 350 Hz), auf dem Handy auf Hörbarkeit achten. Offen: iPhone; Fanfare auch bei Spielenden ohne Sieg (A47).

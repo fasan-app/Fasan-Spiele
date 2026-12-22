@@ -22,7 +22,7 @@
   import { Strom } from '../../kern/zufall';
   import { melde, meldeEnde, spieleTon, spieleKlang, tonBereit } from '../../ui/rueckmeldung';
   import { protokolliere } from '../../kern/protokoll';
-  import { konfetti, ruetteln, still } from '../../ui/effekte';
+  import { ruetteln, still } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { t, gross, format, type Schluessel } from '../../texte';
 
@@ -234,11 +234,11 @@
       const nl = verzug.size;
       for (let k = 0; k < nl; k++) setTimeout(() => spieleKlang('tafel', 0.8), 200 + k * 140);
       const vonMensch = arten[vor.aktiv] === 'mensch'; // löst der Computer, kein Jubel
-      setTimeout(() => { meldeEnde(vonMensch); konfetti(110); }, 300 + nl * 140);
+      setTimeout(() => meldeEnde(vonMensch), 300 + nl * 140);
       await warte(1200 + nl * 140);
     }
     else await warte(250);
-    if (t.phase === 'ende') { const sieger = regeln.ende(t)!.sieger; if (sieger.includes(0) && modus === 'computer') konfetti(160); void werten(t, sieger); }
+    if (t.phase === 'ende') { const sieger = regeln.ende(t)!.sieger; void werten(t, sieger); }
     beschaeftigt = false;
   }
 

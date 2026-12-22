@@ -2,7 +2,6 @@
 <!-- Fasan Spiele – Ablauf für Trainingsspiele: Vortest → Training → Nachtest → Bilanz. Eine Messung = mehrere Versuche, Wert = Median.
      Ehrlich: Verbesserung gilt für genau diese Aufgabe und dieses Gerät. -->
 <script lang="ts">
-  import { konfetti } from './effekte';
   import type { Snippet } from 'svelte';
   import { bilanz, ergebnisse, geraetKennung, median, speichern, type Art, type Ergebnis, type Massstab } from '../kern/messung';
   import { melde, tonBereit, meldeEnde } from './rueckmeldung';
@@ -45,10 +44,9 @@
       letztes = { spiel, art, wert: median(werte), zeit: Date.now(), geraet, details: { versuche: werte.length, fehler }, einheit: massstab.einheit, besser: massstab.besser };
       const frueher = liste.filter((e) => e.geraet === geraet).map((e) => e.wert);
       liste = await speichern(letztes);
-      // neuer Bestwert auf diesem Gerät: kurz feiern; Schlusston erst nach dem Ton des letzten Versuchs
+      // neuer Bestwert auf diesem Gerät: Fanfare; Schlusston erst nach dem Ton des letzten Versuchs
       const rekord = frueher.length > 0 && (massstab.besser === 'kleiner' ? letztes.wert < Math.min(...frueher) : letztes.wert > Math.max(...frueher));
       setTimeout(() => meldeEnde(rekord), 450);
-      if (rekord) konfetti(90);
       phase = 'fertig';
     }
   }

@@ -8,7 +8,6 @@
   import { melde } from '../../ui/rueckmeldung';
   import Rad, { type RadFeld } from '../../ui/rad/Rad.svelte';
   import { klemme, GESTE_MIN } from '../../ui/rad/physik';
-  import { konfetti } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { zufallsBytes } from '../../kern/zufall';
 
@@ -38,7 +37,7 @@
     const ziel = zahl(felder.length), innen = zahl(1000) / 1000;
     const feld = await rad.drehen(klemme(omega), { feld: ziel, innen });
     dreht = false; ergebnis = felder[feld] ?? null;
-    if (ergebnis) { verlauf = [ergebnis, ...verlauf].slice(0, 8); melde('gut'); konfetti(90, { x: innerWidth / 2, y: innerHeight * 0.4 }); }
+    if (ergebnis) { verlauf = [ergebnis, ...verlauf].slice(0, 8); melde('gut'); }
   }
   /** Knopf: Schwung wie ein kräftiger Wisch, leicht verschieden (rein optisch) */
   const knopfDrehen = () => void drehen(1100 + zahl(900));

@@ -15,7 +15,7 @@
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde, meldeEnde } from '../../ui/rueckmeldung';
   import Glanz from '../../ui/Glanz.svelte';
-  import { konfetti, ruetteln } from '../../ui/effekte';
+  import { ruetteln } from '../../ui/effekte';
   import { zeichneVier, farben as stilFarben } from './bild';
   import { tipp, type Tipp } from './tipps';
   import { VideoAufnahme, standbild } from '../../ui/medien';
@@ -54,7 +54,7 @@
     zug: (spalte, _alt, neu) => { wartet.push(setTimeout(() => melde('setzen'), weniger() ? 0 : fallDauer(oberste(neu, spalte)))); },
     ende: (sieg) => {
       meldeEnde(!!sieg);
-      if (sieg) setTimeout(() => konfetti(140), 500); else if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.brett'), 5), 500);
+      if (sieg === false) setTimeout(() => ruetteln(document.querySelector('svg.brett'), 5), 500);
     },
   });
   onMount(() => { if (raumTag) void raum.oeffnen(raumTag); else void vorwaermen('vier'); });
@@ -162,8 +162,8 @@
       bilanz[k] = sieger.length === 0 ? [s, u + 1, n] : duGewinnst ? [s + 1, u, n] : [s, u, n + 1];
       await schreiben('bilanz/vier', $state.snapshot(bilanz));
       meldeEnde(duGewinnst);
-      if (duGewinnst) setTimeout(() => konfetti(140), 500); else if (sieger.length) setTimeout(() => ruetteln(document.querySelector('svg.brett'), 5), 500);
-    } else { meldeEnde(sieger.length > 0); if (sieger.length) setTimeout(() => konfetti(140), 500); }
+      if (!duGewinnst && sieger.length) setTimeout(() => ruetteln(document.querySelector('svg.brett'), 5), 500);
+    } else meldeEnde(sieger.length > 0);
   }
 
   function beenden() { modus = null; kette = null; zustand = null; denkt = false; anfrage++; void schreiben(SPEICHER, null); }

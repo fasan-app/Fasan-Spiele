@@ -8,7 +8,7 @@
   import { lesen, schreiben } from '../../kern/speicher';
   import { melde, spieleTon, tonBereit, meldeEnde, neuerRekord } from '../../ui/rueckmeldung';
   import { einst } from '../../app/einstellungen.svelte';
-  import { konfetti, ruetteln } from '../../ui/effekte';
+  import { ruetteln } from '../../ui/effekte';
   import { Rekorder, Abspieler, type Aufnahme } from './aufnahme';
   import { standbild, VideoAufnahme } from '../../ui/medien';
   import Vorschalt from '../../ui/Vorschalt.svelte';
@@ -52,7 +52,7 @@
       aufnahmen = [a, ...aufnahmen].slice(0, 5); rekorder = null;
       await schreiben(`wiederholung/${id}`, aufnahmen);
     }
-    if (spiel && spiel.punkte > bestwert) { const alt = bestwert; bestwert = spiel.punkte; neuerBestwert = true; await schreiben(schluessel(), bestwert); if (alt > 0) konfetti(130); }
+    if (spiel && spiel.punkte > bestwert) { bestwert = spiel.punkte; neuerBestwert = true; await schreiben(schluessel(), bestwert); }
   }
   const TON: Record<Klangart, [number, number]> = { tick: [660, 0.05], treffer: [880, 0.08], boom: [110, 0.25], punkt: [1320, 0.07], verloren: [196, 0.4], stufe: [988, 0.25] };
   function klang(k: Klangart) {

@@ -11,7 +11,7 @@
   import { FRAGEN as ALLE, QUIZ_KATEGORIEN, QUIZ_FARBEN, QUELLEN_ART, punkte, tempoBonus, mischeAntworten, type Frage, type QuizKategorie } from './fragen';
   import { Strom } from '../../kern/zufall';
   import { melde, tonBereit } from '../../ui/rueckmeldung';
-  import { konfetti, ruetteln } from '../../ui/effekte';
+  import { ruetteln } from '../../ui/effekte';
   import { lesen, schreiben } from '../../kern/speicher';
   import { t, tn, format, datum as datumText } from '../../texte';
 
@@ -115,7 +115,7 @@
   async function ende() {
     stopZeit(); phase = 'ende';
     const s = summe;
-    if (s > bestwert) { if (bestwert > 0) konfetti(120); bestwert = s; await schreiben('quiz/bestwert-duell', s); }
+    if (s > bestwert) { bestwert = s; await schreiben('quiz/bestwert-duell', s); }
   }
   const summe = $derived(protokoll.reduce((s, p) => s + p.punkte, 0));
   const richtigAnz = $derived(protokoll.filter((p) => p.ok).length);
