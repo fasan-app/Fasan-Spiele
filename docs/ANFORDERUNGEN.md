@@ -91,3 +91,8 @@ Wunsch: e2e darf bei kleiner Änderung nicht mehr alles prüfen. Stand: erledigt
 - Sperrsteine: Würfel minderwertig. Stand: 3D-Würfel mit Flug, Aufschlägen, Kippen, Licht und Schatten.
 - Alle übrigen Spiele: Animationen auf denselben Anspruch prüfen. Stand: offen.
 
+
+## A47 Klangfamilie (22.12., Nutzer)
+- Alle 14 Töne „schlecht“, neue Geräusche erstellen. Stand: 10 gewählt und eingebaut (0.5.33); 4 abgelehnt (Würfelwurf, Fanfare, Ratewand-Tafel, Fehler), Runde 2 liegt zum Anhören vor.
+- Alle Töne müssen übergeordnet eine Familie bilden. Stand: Leitklang Holz, Leder, Marimba, Vibrafon in C-Dur; jeder neue Ton nur aus diesen Bausteinen (`proben/klang/`).
+- Offen: Töne der Bühne (Instrumente) und Arcade-Tonhöhen auf die Familie prüfen; Karte hat noch kein Spiel, das sie nutzt.

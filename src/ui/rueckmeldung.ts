@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// Fasan Spiele – Rückmeldung: Ton (Web Audio, selbst erzeugt, keine Dateien) und Vibration. Vibration gibt es im Browser nur in
+// Fasan Spiele – Rückmeldung: Ton (Web Audio, selbst berechnete Klänge aus klang.ts) und Vibration. Vibration gibt es im Browser nur in
 // Chromium (W3C-Umsetzungsbericht); auf dem iPhone löst ein verstecktes Schalter-Element beim Tippen die Taptic Engine aus (Safari 18).
 // Darum ist jede Rückmeldung zusätzlich sichtbar. Audiotyp „ambient“: respektiert den Stummschalter, unterbricht keine Musik. MPL-2.0
 import { einst } from '../app/einstellungen.svelte';
-import { spiele, marimba, radLauf, type Rezept } from './klang';
+import { spiele, marimba, radLauf, klangVorladen, ladeProben, type Rezept } from './klang';
 import { protokolliere } from '../kern/protokoll';
 
 type Art = 'tick' | 'setzen' | 'falsch' | 'dran' | 'gut' | 'ende';
@@ -30,6 +30,7 @@ function wecken(c: AudioContext): void {
 }
 // Jede Berührung ist eine Nutzergeste: hängt der Ton, hier neu anwerfen (nicht erst, wenn ein Spiel einen Ton will)
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { if (einst.ton && (!ctx || ctx.state !== 'running')) audio('inhalt'); }, { capture: true, passive: true });
+if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(() => { if (einst.ton) klangVorladen(); }, 1500), { once: true });
 export type TonArt = 'klicks' | 'spiel' | 'inhalt';
 function audio(art: TonArt = 'inhalt'): AudioContext | null {
   if (!einst.ton) return null;
@@ -43,6 +44,7 @@ function audio(art: TonArt = 'inhalt'): AudioContext | null {
     if (!ctx) {
       ctx = new AudioContext();
       const c = ctx;
+      void ladeProben(c);
       protokolliere('audio', 'neu', `audio=${c.state} page=${document.visibilityState}`);
       // Browser (Handy) unterbrechen den Ton gern (Bildschirm, Anruf, anderer Tab): sofort wieder aufnehmen
       c.addEventListener('statechange', () => { if (c.state === 'running') liefSchon.add(c); protokolliere('audio', 'state', `audio=${c.state} page=${document.visibilityState}`); if (c === ctx && c.state !== 'running' && c.state !== 'closed' && document.visibilityState === 'visible') void c.resume().catch(() => {}); });
@@ -53,7 +55,7 @@ function audio(art: TonArt = 'inhalt'): AudioContext | null {
   } catch { return null; }
 }
 
-// Klang je Art: Rezepte aus klang.ts (Rauschen, Holz-Resonanzen, FM-Glocken statt nackter Sinus-/Rechtecktöne)
+// Klang je Art: Rezepte aus klang.ts (Familie Holz, Marimba, Vibrafon)
 const REZEPT: Record<Art, Rezept> = { tick: 'klick', setzen: 'holz', falsch: 'fehler', dran: 'dran', gut: 'erfolg', ende: 'fanfare' };
 const MUSTER: Record<Art, number[]> = { tick: [8], setzen: [18], falsch: [20, 60, 20], dran: [40, 80, 40], gut: [15, 40, 15], ende: [30, 60, 60] };
 
