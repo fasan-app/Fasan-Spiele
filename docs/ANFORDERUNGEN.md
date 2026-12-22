@@ -96,3 +96,4 @@ Wunsch: e2e darf bei kleiner Änderung nicht mehr alles prüfen. Stand: erledigt
 - Alle 14 Töne „schlecht“, neue Geräusche erstellen. Stand: 10 gewählt und eingebaut (0.5.33); 4 abgelehnt (Würfelwurf, Fanfare, Ratewand-Tafel, Fehler), Runde 2 liegt zum Anhören vor.
 - Alle Töne müssen übergeordnet eine Familie bilden. Stand: Leitklang Holz, Leder, Marimba, Vibrafon in C-Dur; jeder neue Ton nur aus diesen Bausteinen (`proben/klang/`).
 - Offen: Töne der Bühne (Instrumente) und Arcade-Tonhöhen auf die Familie prüfen; Karte hat noch kein Spiel, das sie nutzt.
+- Töne psychologisch fundiert recherchieren statt raten (Nutzer 22.12. 14:28). Stand: Recherche in `docs/recherche/2026-12-22-klangfamilie-psychoakustik.md`, Runde 3 der vier offenen Töne daraus abgeleitet, Auswahl offen.
