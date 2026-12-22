@@ -222,8 +222,8 @@
     protokolliere('gluecksrad', 'zug', zugZeile(vor, z, l.art));
     if (l.art === 'treffer' || (l.art === 'vokal' && l.anzahl)) {
       const n = l.anzahl;
-      // jedes Täfelchen klackt und läutet in der Mitte seiner Drehung, Töne steigen mit jedem Täfelchen
-      for (let k = 0; k < n; k++) setTimeout(() => spieleKlang('tafel', 1, 1 + 0.06 * k), 200 + k * 260);
+      // jedes Täfelchen klackt und läutet in der Mitte seiner Drehung, immer derselbe hohe Ton wie im Fernsehen
+      for (let k = 0; k < n; k++) setTimeout(() => spieleKlang('tafel'), 200 + k * 260);
       setTimeout(() => melde('gut'), 120 + n * 260);
       // alle Konsonanten gefunden: akustisches Signal wie im Studio
       if (!konsonantenOffen(t).length) setTimeout(() => spieleKlang('signal'), 500 + n * 260);
@@ -232,7 +232,7 @@
     } else if (l.art === 'fehlt' || l.art === 'falsch' || (l.art === 'vokal' && !l.anzahl)) { melde('falsch'); await warte(700); }
     else if (l.art === 'geloest') {
       const nl = verzug.size;
-      for (let k = 0; k < nl; k++) setTimeout(() => spieleKlang('tafel', 0.8, 1 + 0.03 * k), 200 + k * 140);
+      for (let k = 0; k < nl; k++) setTimeout(() => spieleKlang('tafel', 0.8), 200 + k * 140);
       setTimeout(() => { melde('ende'); konfetti(110); }, 300 + nl * 140);
       await warte(1200 + nl * 140);
     }

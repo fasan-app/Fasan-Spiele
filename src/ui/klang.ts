@@ -2,7 +2,7 @@
 // Fasan Spiele – zentrale Klangfamilie (Web Audio): Buchenholz, Leder, Marimba, Vibrafon, alles in C-Dur (Auswahl des Nutzers per Gehör,
 // 22.12.). Die Klänge sind vorab berechnet (proben/klang/synth.py) und liegen als kleine Dateien bei; Raum und Pegel stecken schon
 // darin, darum laufen sie am Hall vorbei. Mehrere Fassungen je Klang, nie zweimal dieselbe hintereinander. Keine fremden Server.
-// Noch alt: fanfare, tafel, fehler (live erzeugt), wuerfel (Aufnahmen); Auswahl läuft. Alle Spiele nutzen nur diese Rezepte.
+// Würfel: echte Aufnahme, an den Kontakten geschnitten. Noch alt und live erzeugt: fanfare, fehler (Auswahl läuft). Alle Spiele nutzen nur diese Rezepte.
 
 export type Rezept = 'klick' | 'zapfen' | 'stift' | 'holz' | 'aufprall' | 'wuerfel' | 'karte' | 'erfolg' | 'fanfare' | 'tafel' | 'signal' | 'fehler' | 'dran' | 'knopf';
 
@@ -83,10 +83,10 @@ function glocke(k: Kette, t: number, f: number, laut: number, ab: number): void 
 const URLS = import.meta.glob('./proben-klang/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const GRUPPE: Partial<Record<Rezept, string>> = {
   holz: 'holz', aufprall: 'aufprall', karte: 'karte', klick: 'klick', knopf: 'knopf', stift: 'stift',
-  dran: 'dran', erfolg: 'erfolg', signal: 'signal', wuerfel: 'wurf',
+  dran: 'dran', erfolg: 'erfolg', signal: 'signal', wuerfel: 'wuerfel', tafel: 'tafel',
 };
 /** Melodische Klänge behalten Tonhöhe und Pegel genau, sonst passen sie nicht zueinander. */
-const GESTIMMT = new Set<Rezept>(['dran', 'erfolg', 'signal']);
+const GESTIMMT = new Set<Rezept>(['dran', 'erfolg', 'signal', 'tafel']);
 interface Probe { puffer: AudioBuffer; ab: number }
 const dateien = new Map<string, Promise<ArrayBuffer>>();
 let proben = new Map<string, Probe[]>();
@@ -226,12 +226,6 @@ export function spiele(ctx: AudioContext, rezept: Rezept, staerke = 1, hoehe = 1
     return;
   }
   switch (rezept) {
-    case 'tafel': { // Drehkörper der Ratewand: mechanisches Klacken plus helles Läuten, steigt mit jeder Tafel (hoehe)
-      rauschStoss(k, t, 'bandpass', 2200, 2.5, 0.22 * s, 0.02);
-      mode(k, t, streu(420), 0.12 * s, 0.05);
-      glocke(k, t + 0.012, 1318 * hoehe, 0.15 * s, 0.55);
-      break;
-    }
     case 'fehler': { // weiches, tiefes „Bonk“ statt Rechteck-Schnarren
       const o = ctx.createOscillator(); o.type = 'triangle';
       o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.18);

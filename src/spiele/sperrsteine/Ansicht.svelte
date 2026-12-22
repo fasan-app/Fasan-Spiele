@@ -72,7 +72,7 @@
         felder.forEach((_, i) => setTimeout(() => spieleKlang('holz', i === felder.length - 1 ? 0.95 : 0.35 + Math.random() * 0.2, 0.9 + Math.random() * 0.25), ruhig ? 0 : i * SCHRITT_MS + SCHRITT_MS * 0.78));
         if (e.art === 'zug' && e.geschlagen !== null) setTimeout(() => { spieleKlang('aufprall', 1); spieleKlang('holz', 1, 0.75); vibriere(45); }, Math.max(0, lauf - 40));
         if (e.art === 'zug' && e.geschlagen !== null) setTimeout(() => spieleKlang('holz', 0.8, 1.05), lauf + 140 + 620 * 0.78); // landet im Haus
-        if (e.art === 'zug' && e.sperre) setTimeout(() => spieleKlang('tafel', 0.9, 0.9), lauf);
+        if (e.art === 'zug' && e.sperre) setTimeout(() => spieleKlang('holz', 1, 0.82), lauf);
         partie.belegtBis = performance.now() + lauf + (e.art === 'zug' && e.geschlagen !== null ? 900 : 150);
       } else spieleKlang('holz', 0.7, 0.8);
   }

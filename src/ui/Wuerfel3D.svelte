@@ -69,8 +69,8 @@
       }), opt));
     }
     if (!ruhig) for (const a of b.aufschlaege) uhren.push(setTimeout(() => {
-      // Holz auf Holz: kleiner Würfel klingt höher; Kippen über die Kante nur leise
-      spieleKlang('holz', a.art === 'boden' ? 0.35 + a.staerke * 0.6 : a.staerke, a.art === 'boden' ? 1.25 + Math.random() * 0.15 : 1.4);
+      // Echte Aufnahme je Aufschlag, mit ihrem natürlichen Nachklappern; Kippen über die Kante leiser
+      spieleKlang('wuerfel', a.art === 'boden' ? 0.4 + a.staerke * 0.6 : a.staerke);
       if (a.art === 'boden') vibriere(Math.round(4 + a.staerke * 10));
     }, a.t * 1000));
     return new Promise((ok) => uhren.push(setTimeout(ok, dauer)));
@@ -121,7 +121,7 @@
     zeiger = e.pointerId; (e.target as Element).setPointerCapture(e.pointerId);
     griff = { dx: liegt.x - px, dy: liegt.y - py }; zieht = true; hebt = performance.now();
     proben = [{ t: e.timeStamp, x: liegt.x, y: liegt.y }];
-    spieleKlang('holz', 0.25, 1.5); vibriere(6); // vom Tisch genommen
+    spieleKlang('wuerfel', 0.2); vibriere(6); // vom Tisch genommen
     halten(liegt.x, liegt.y, 0, 0);
   }
   function halten(x: number, y: number, vx: number, vy: number) {
